@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>微信</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+    /* ============ 主题变量：预留给「美化」面板统一调节 ============ */
+    :root{
+        --bg-color:var(--c-bg-page);
+        --header-bg:var(--c-bg-card);
+        --border-color:var(--c-line);
+        --text-main:var(--c-text);
+        --text-sub:var(--c-text-2);
+        --red-dot:var(--c-unread);
+        --menu-bg:var(--c-bg-elev);
+        --menu-hover:var(--c-bg-panel);
+        --search-bg:var(--c-bg-input);
+        /* ↓ 置顶会话专属底色（与未置顶区分） */
+        --pinned-bg:#1c1c1e;
+        --pinned-border:var(--c-line);
+        --press-bg:var(--c-bg-press);
+        --wechat-green:var(--c-brand);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+    html,body{height:100%;}
+
+    body{
+        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+        background:var(--c-bg-page);
+        color:var(--text-main);
+        display:flex;
+        justify-content:center;
+        /* 防止整页滚动，滚动只发生在列表内部 */
+        overflow:hidden;
+        overscroll-behavior:none;
+    }
+
+    .app-container{
+        width:100%;
+        max-width:450px;
+        /* 移动端用 dvh 避免地址栏导致的底部被裁 */
+        height:100vh;
+        height:100dvh;
+        display:flex;
+        flex-direction:column;
+        position:relative;
+        background-color:var(--bg-color);
+        overflow:hidden;
+    }
+
+    /* ============ 顶部导航 ============ */
+    .header{
+        height:calc(50px + env(safe-area-inset-top,0px));
+        flex:0 0 auto;
+        background-color:var(--header-bg);
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        padding:env(safe-area-inset-top,0px) 16px 0;
+        border-bottom:.5px solid var(--border-color);
+        z-index:10;
+        position:relative;
+    }
+
+    .header .title{
+        font-size:17px;
+        font-weight:500;
+        position:absolute;
+        left:50%;
+        transform:translateX(-50%);
+        white-space:nowrap;
+        letter-spacing:.2px;
+    }
+
+    .header-icons{
+        display:flex;
+        gap:20px;
+        align-items:center;
+        margin-left:auto;
+        z-index:2;
+    }
+
+    .svg-icon{
+        width:22px;height:22px;
+        fill:var(--text-main);
+        cursor:pointer;
+        user-select:none;
+        flex-shrink:0;
+    }
+
+    /* ============ 会话列表（可上下滑动） ============ */
+    .chat-list{
+        flex:1 1 auto;
+        min-height:0;                /* ← 关键：否则 flex 子项不收缩，列表无法内部滚动 */
+        overflow-y:auto;
+        overflow-x:hidden;
+        -webkit-overflow-scrolling:touch;   /* iOS 惯性滚动 */
+        overscroll-behavior-y:contain;      /* 滚到底不带着整页弹动 */
+        touch-action:pan-y;
+    }
+    .chat-list::-webkit-scrollbar{width:0;height:0;}
+
+    .chat-item{
+        display:flex;
+        padding:12px 16px;
+        position:relative;
+        border-bottom:.5px solid var(--border-color);
+        cursor:pointer;
+        user-select:none;
+        -webkit-user-select:none;
+        background-color:var(--bg-color);
+        transition:background-color .12s ease;
+    }
+    .chat-item:active{background-color:var(--press-bg);}
+
+    /* ↓ 置顶会话：独立底色 + 左侧强调条，一眼可辨 */
+    .chat-item.pinned{
+        background-color:var(--pinned-bg);
+        border-bottom:.5px solid var(--pinned-border);
+    }
+    .chat-item.pinned::before{
+        content:"";
+        position:absolute;
+        left:0;top:0;bottom:0;
+        width:3px;
+        background-color:var(--wechat-green);
+        opacity:.85;
+    }
+    .chat-item.pinned:active{background-color:var(--c-bg-elev);}
+
+    /* 头像 */
+    .avatar{
+        width:48px;height:48px;
+        border-radius:6px;
+        background-color:var(--c-bg-bubble-in);
+        position:relative;
+        margin-right:12px;
+        flex-shrink:0;
+        overflow:hidden;
+        display:flex;justify-content:center;align-items:center;
+    }
+    .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;}
+
+    .avatar.default-single::before{
+        content:"";position:absolute;width:16px;height:16px;border-radius:50%;
+        background-color:var(--c-bg-card);top:10px;
+    }
+    .avatar.default-single::after{
+        content:"";position:absolute;width:30px;height:20px;
+        border-radius:15px 15px 0 0;background-color:var(--c-bg-card);bottom:0;
+    }
+    .avatar.default-group{
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        grid-template-rows:repeat(3,1fr);
+        gap:1px;padding:2px;background-color:var(--c-bg-elev);
+    }
+    .avatar.default-group .grid-item{background-color:var(--c-bg-card);border-radius:1px;}
+
+    /* 头像右上角角标 */
+    .badge{
+        position:absolute;top:-4px;right:-4px;
+        background-color:var(--red-dot);color:#fff;
+        font-size:10px;line-height:1;
+        min-width:18px;height:18px;border-radius:9px;
+        display:flex;align-items:center;justify-content:center;
+        padding:0 4px;border:1px solid var(--bg-color);
+        z-index:2;font-weight:500;
+        font-variant-numeric:tabular-nums;
+    }
+    .badge.hidden{display:none;}
+    /* 免打扰会话只显示小红点，不显示数字（与微信一致） */
+    .badge.dot{
+        min-width:10px;width:10px;height:10px;padding:0;
+        right:-3px;top:-3px;
+    }
+
+    .chat-content{
+        flex:1;min-width:0;
+        display:flex;flex-direction:column;justify-content:center;
+    }
+    .chat-top{
+        display:flex;justify-content:space-between;align-items:center;
+        margin-bottom:6px;gap:8px;
+    }
+    .chat-name{
+        font-size:16px;color:var(--text-main);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .chat-time{
+        font-size:12px;color:var(--text-sub);
+        flex-shrink:0;margin-left:8px;
+    }
+
+    .chat-bottom{
+        display:flex;align-items:center;justify-content:space-between;gap:8px;
+    }
+    .chat-msg{
+        font-size:13px;color:var(--text-sub);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        flex:1;min-width:0;
+    }
+    /* ↓ 喇叭（消息免打扰）图标：仅在 muted 时渲染，且固定在行尾 */
+    .mute-icon{
+        width:14px;height:14px;
+        fill:var(--text-sub);
+        flex-shrink:0;
+        margin-left:auto;
+    }
+
+    /* ============ 底部导航 ============ */
+    .tab-bar{
+        height:56px;
+        flex:0 0 auto;
+        background-color:var(--header-bg);
+        border-top:.5px solid var(--border-color);
+        display:flex;justify-content:space-around;align-items:center;
+        padding-bottom:env(safe-area-inset-bottom);
+        z-index:10;
+    }
+    .tab-item{
+        display:flex;flex-direction:column;align-items:center;
+        color:var(--text-sub);font-size:10px;
+        cursor:pointer;position:relative;width:25%;
+    }
+    .tab-item.active{color:var(--wechat-green);}
+    .tab-item .svg-icon{width:26px;height:26px;margin-bottom:2px;fill:currentColor;}
+    .tab-badge{
+        position:absolute;top:-2px;right:22%;
+        background-color:var(--red-dot);color:#fff;
+        font-size:10px;min-width:16px;height:16px;line-height:16px;
+        border-radius:8px;text-align:center;padding:0 4px;
+        font-variant-numeric:tabular-nums;
+    }
+    .tab-badge.hidden{display:none;}
+
+    /* ============ 弹出菜单 ============ */
+    .dropdown-menu,.context-menu{
+        position:absolute;
+        background-color:var(--menu-bg);
+        border-radius:8px;
+        box-shadow:0 4px 20px rgba(0,0,0,.6);
+        z-index:1000;
+        display:none;
+        flex-direction:column;
+        overflow:hidden;
+    }
+    .dropdown-menu{top:50px;right:16px;width:150px;}
+    .dropdown-menu.show,.context-menu.show{display:flex;}
+    .menu-item{
+        padding:14px 16px;font-size:15px;color:var(--text-main);
+        display:flex;align-items:center;gap:12px;cursor:pointer;
+        border-bottom:.5px solid var(--border-color);
+        user-select:none;
+    }
+    .menu-item:last-child{border-bottom:none;}
+    .menu-item:active,.menu-item:hover{background-color:var(--menu-hover);}
+    .context-menu{width:140px;padding:4px 0;}
+
+    .overlay{
+        position:fixed;inset:0;
+        background:rgba(0,0,0,.4);z-index:999;display:none;
+        backdrop-filter:blur(2px);
+    }
+    .overlay.show{display:block;}
+
+    /* ============ 搜索页 ============ */
+    .search-page{
+        position:absolute;inset:0;
+        background-color:var(--bg-color);
+        z-index:200;
+        display:flex;flex-direction:column;
+        transform:translateY(100%);
+        transition:transform .3s ease;
+    }
+    .search-page.show{transform:translateY(0);}
+
+    .search-header{
+        height:50px;flex:0 0 50px;
+        background-color:var(--header-bg);
+        display:flex;align-items:center;padding:0 12px;gap:12px;
+        border-bottom:.5px solid var(--border-color);
+    }
+    .search-input-wrapper{
+        flex:1;height:32px;background-color:var(--search-bg);
+        border-radius:6px;display:flex;align-items:center;padding:0 10px;
+    }
+    .search-input-wrapper svg{width:16px;height:16px;fill:var(--text-sub);margin-right:8px;flex-shrink:0;}
+    .search-input{
+        flex:1;min-width:0;background:transparent;border:none;outline:none;
+        color:var(--text-main);font-size:14px;
+    }
+    .search-input::placeholder{color:var(--c-text-3);}
+    .search-cancel{color:var(--wechat-green);font-size:15px;cursor:pointer;white-space:nowrap;}
+    .search-results{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:10px;}
+    .search-empty{text-align:center;color:var(--text-sub);font-size:14px;margin-top:40px;}
+    .highlight{color:var(--wechat-green);font-weight:bold;}
+
+    .toast{
+        position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+        background:rgba(0,0,0,.8);color:#fff;padding:10px 24px;
+        border-radius:8px;font-size:14px;z-index:2000;
+        opacity:0;transition:opacity .2s;pointer-events:none;
+        max-width:70vw;text-align:center;
+    }
+    .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<script src="migrate-old.js?v=7"></script>
+<script>location.replace('wechat-page1-v7.html');</script>
+
+
+<div class="app-container" id="app">
+
+    <!-- 顶部导航 -->
+    <header class="header">
+        <!-- 未读数由脚本动态写入；无未读时为「微信」 -->
+        <div class="title" id="headerTitle">微信</div>
+        <div class="header-icons">
+            <svg class="svg-icon" id="searchBtn" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg class="svg-icon" id="addBtn" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        </div>
+    </header>
+
+    <!-- 右上角加号下拉菜单 -->
+    <div class="dropdown-menu" id="dropdownMenu">
+        <div class="menu-item" data-action="group">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1-2.73 2.71-2.73 7.08 0 9.79s7.15 2.71 9.88 0C18.32 15.65 19 14.08 19 12.1h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.5-9.11 0-12.58s9.21-3.48 12.72 0L21 3.1v7.02z"/></svg>
+            发起群聊
+        </div>
+        <div class="menu-item" data-action="friend">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            添加朋友
+        </div>
+        <div class="menu-item" data-action="scan">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm1.5 1.5H19V16h-1.5v-1.5zm0 0h1.5v1.5H19v-1.5zm-3 1.5h1.5v1.5H16V16zm0 1.5h1.5v1.5H16v-1.5zm1.5 0h1.5v1.5H19v-1.5zm0 1.5h1.5v1.5H19v-1.5z"/></svg>
+            扫一扫
+        </div>
+        <div class="menu-item" data-action="pay">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+            收付款
+        </div>
+    </div>
+
+    <!-- 会话列表（内容超出可上下滑动） -->
+    <main class="chat-list" id="chatList"></main>
+
+    <!-- 底部导航 -->
+    <nav class="tab-bar">
+        <div class="tab-item active">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+            <div>微信</div>
+            <div class="tab-badge hidden" id="tabBadge">0</div>
+        </div>
+        <div class="tab-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <div>通讯录</div>
+        </div>
+        <div class="tab-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            <div>发现</div>
+        </div>
+        <div class="tab-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+            <div>我</div>
+        </div>
+    </nav>
+
+    <!-- 长按操作菜单 -->
+    <div class="context-menu" id="contextMenu">
+        <div class="menu-item" data-ctx="markUnread">标为未读</div>
+        <div class="menu-item" id="pinMenuItem" data-ctx="pin">置顶该聊天</div>
+        <div class="menu-item" data-ctx="unfollow">不再关注</div>
+        <div class="menu-item" data-ctx="hide">不显示该聊天</div>
+        <div class="menu-item" data-ctx="delete">删除该聊天</div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- 搜索全屏页 -->
+    <div class="search-page" id="searchPage">
+        <div class="search-header">
+            <div class="search-input-wrapper">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索聊天记录">
+            </div>
+            <div class="search-cancel" id="searchCancelBtn">取消</div>
+        </div>
+        <div class="search-results" id="searchResults">
+            <div class="search-empty">输入关键字开始搜索</div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* =========================================================
+   数据层：后续接字卡时，把 chatData 换成字卡解析结果即可
+   pinned  : 置顶
+   muted   : 消息免打扰（决定喇叭图标 + 角标小红点）
+   unread  : 未读数（>0 才显示角标；总和决定标题括号）
+   ========================================================= */
+/* 第24轮：本页仅作旧链接兼容跳转，不再内置任何示例梦角 / 示例群会话 */
+let chatData = [];
+
+const chatListEl   = document.getElementById('chatList');
+const addBtn       = document.getElementById('addBtn');
+const searchBtn    = document.getElementById('searchBtn');
+const dropdownMenu = document.getElementById('dropdownMenu');
+const contextMenu  = document.getElementById('contextMenu');
+const pinMenuItem  = document.getElementById('pinMenuItem');
+const overlay      = document.getElementById('overlay');
+const toastEl      = document.getElementById('toast');
+const headerTitle  = document.getElementById('headerTitle');
+const tabBadge     = document.getElementById('tabBadge');
+
+/* 底部导航串联：微信 / 通讯录 / 发现 / 我 */
+document.querySelectorAll('.tab-bar .tab-item').forEach(function(el, i){
+    el.addEventListener('click', function(){
+        if(i === 3){ location.replace('profile.html?who=me&name=' + encodeURIComponent('我')); return; }
+        if(i === 0){ if(!el.classList.contains('active')) location.reload(); return; }
+        toast(i === 1 ? '通讯录页后续接入' : '发现页后续接入');
+    });
+});
+
+const searchPage     = document.getElementById('searchPage');
+const searchInput    = document.getElementById('searchInput');
+const searchCancelBtn= document.getElementById('searchCancelBtn');
+const searchResultsEl= document.getElementById('searchResults');
+
+let longPressTimer = null;
+let activeChatId = null;
+let longPressFired = false;
+
+/* ---------- 未读总数 → 标题括号 + 底部角标 ---------- */
+function updateUnreadCounters(){
+    const total = chatData.reduce((sum,c)=> sum + (c.unread > 0 ? c.unread : 0), 0);
+    /* 没有未读就不显示括号 */
+    headerTitle.textContent = total > 0 ? `微信(${total > 99 ? '99+' : total})` : '微信';
+    if(total > 0){
+        tabBadge.textContent = total > 99 ? '99+' : String(total);
+        tabBadge.classList.remove('hidden');
+    }else{
+        tabBadge.classList.add('hidden');
+    }
+}
+
+/* ---------- 渲染列表 ---------- */
+function renderChats(){
+    chatListEl.innerHTML = '';
+
+    // 置顶优先，其余保持原有时间顺序（sort 稳定）
+    const sorted = chatData
+        .map((c,i)=> ({c, i}))
+        .sort((a,b)=>{
+            if(a.c.pinned !== b.c.pinned) return a.c.pinned ? -1 : 1;
+            return a.i - b.i;
+        })
+        .map(x=> x.c);
+
+    sorted.forEach(chat=>{
+        const item = document.createElement('div');
+        item.className = 'chat-item' + (chat.pinned ? ' pinned' : '');   // ← 置顶专属底色
+        item.dataset.id = chat.id;
+
+        // 角标：未读>0 才出现；免打扰只显示小红点
+        let badgeHTML = '';
+        if(chat.unread > 0){
+            badgeHTML = chat.muted
+                ? `<div class="badge dot"></div>`
+                : `<div class="badge">${chat.unread > 99 ? '99+' : chat.unread}</div>`;
+        }
+
+        // 喇叭：只有 muted 才渲染
+        const muteHTML = chat.muted
+            ? `<svg class="mute-icon" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>`
+            : '';
+
+        item.innerHTML = `
+            <div class="avatar-wrap" style="position:relative;flex-shrink:0;">
+                ${getAvatarHTML(chat)}
+                ${badgeHTML}
+            </div>
+            <div class="chat-content">
+                <div class="chat-top">
+                    <span class="chat-name">${escapeHTML(chat.name)}</span>
+                    <span class="chat-time">${escapeHTML(chat.time)}</span>
+                </div>
+                <div class="chat-bottom">
+                    <span class="chat-msg">${escapeHTML(chat.message)}</span>
+                    ${muteHTML}
+                </div>
+            </div>`;
+
+        item.addEventListener('click', ()=>{
+            if(longPressFired){ longPressFired = false; return; }
+            if(contextMenu.classList.contains('show')) return;
+            // 进入会话即清未读（真实微信行为）
+            const chat0 = chatData.find(c=> c.id === chat.id);
+            if(chat0 && chat0.unread > 0){
+                chat0.unread = 0;
+                renderChats();
+            }
+            location.replace('chat.html?name=' + encodeURIComponent(chat.name)
+                          + '&g=' + (chat.gradIdx || 0)
+                          + '&u=' + (chat.unread > 0 ? chat.unread : 0));
+        });
+
+        bindLongPress(item);
+        chatListEl.appendChild(item);
+    });
+
+    updateUnreadCounters();
+}
+
+function getAvatarHTML(chat){
+    if(chat.avatar){
+        return `<div class="avatar"><img src="${chat.avatar}" class="avatar-img" alt=""></div>`;
+    }
+    if(chat.isGroup){
+        return `<div class="avatar default-group">
+            <div class="grid-item"></div><div class="grid-item"></div><div class="grid-item"></div>
+            <div class="grid-item"></div><div class="grid-item"></div><div class="grid-item"></div>
+            <div class="grid-item"></div><div class="grid-item"></div><div class="grid-item"></div>
+        </div>`;
+    }
+    return `<div class="avatar default-single"></div>`;
+}
+
+function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+/* ---------- 搜索 ---------- */
+searchBtn.addEventListener('click', ()=>{
+    searchPage.classList.add('show');
+    setTimeout(()=> searchInput.focus(), 300);
+});
+searchCancelBtn.addEventListener('click', ()=>{
+    searchPage.classList.remove('show');
+    searchInput.value = '';
+    searchResultsEl.innerHTML = '<div class="search-empty">输入关键字开始搜索</div>';
+});
+searchInput.addEventListener('input', e=>{
+    const kw = e.target.value.trim();
+    if(!kw){
+        searchResultsEl.innerHTML = '<div class="search-empty">输入关键字开始搜索</div>';
+        return;
+    }
+    const lower = kw.toLowerCase();
+    const results = chatData.filter(c=>
+        c.name.toLowerCase().includes(lower) || c.message.toLowerCase().includes(lower)
+    );
+    renderSearchResults(results, kw);
+});
+
+function renderSearchResults(results, keyword){
+    searchResultsEl.innerHTML = '';
+    if(results.length === 0){
+        searchResultsEl.innerHTML = '<div class="search-empty">无搜索结果</div>';
+        return;
+    }
+    const re = new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'gi');
+    results.forEach(chat=>{
+        const item = document.createElement('div');
+        item.className = 'chat-item';
+        item.innerHTML = `
+            ${getAvatarHTML(chat)}
+            <div class="chat-content">
+                <div class="chat-top"><span class="chat-name">${escapeHTML(chat.name).replace(re, m=>`<span class="highlight">${m}</span>`)}</span></div>
+                <div class="chat-bottom"><span class="chat-msg">${escapeHTML(chat.message).replace(re, m=>`<span class="highlight">${m}</span>`)}</span></div>
+            </div>`;
+        item.addEventListener('click', ()=> toast(`进入与 [${chat.name}] 的聊天界面...`));
+        searchResultsEl.appendChild(item);
+    });
+}
+
+/* ---------- 长按 ---------- */
+function bindLongPress(el){
+    let startX = 0, startY = 0, moved = false;
+
+    const start = e=>{
+        activeChatId = Number(el.dataset.id);
+        longPressFired = false;
+        moved = false;
+        const p = e.touches ? e.touches[0] : e;
+        startX = p.clientX; startY = p.clientY;
+
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(()=>{
+            if(moved) return;
+            longPressFired = true;
+            const chat = chatData.find(c=> c.id === activeChatId);
+            if(chat) pinMenuItem.textContent = chat.pinned ? '取消置顶' : '置顶该聊天';
+            showContextMenu(startX, startY);
+            if(navigator.vibrate) navigator.vibrate(50);
+        }, 450);
+    };
+
+    const move = e=>{
+        const p = e.touches ? e.touches[0] : e;
+        if(Math.abs(p.clientX - startX) > 8 || Math.abs(p.clientY - startY) > 8){
+            moved = true;               // 滑动时取消长按，避免和滚动打架
+            clearTimeout(longPressTimer);
+        }
+    };
+    const cancel = ()=> clearTimeout(longPressTimer);
+
+    el.addEventListener('touchstart', start, {passive:true});
+    el.addEventListener('touchmove',  move,  {passive:true});
+    el.addEventListener('touchend',   cancel);
+    el.addEventListener('touchcancel',cancel);
+
+    el.addEventListener('mousedown', start);
+    el.addEventListener('mousemove', move);
+    el.addEventListener('mouseup',   cancel);
+    el.addEventListener('mouseleave',cancel);
+
+    // 长按后拦住后续 click
+    el.addEventListener('contextmenu', e=> e.preventDefault());
+}
+
+function showContextMenu(x, y){
+    contextMenu.classList.add('show');
+    overlay.classList.add('show');
+
+    const w = 140, h = 220;
+    let left = Math.min(x, window.innerWidth - w - 10);
+    let top  = Math.min(y, window.innerHeight - h - 10);
+    left = Math.max(10, left);
+    top  = Math.max(10, top);
+
+    contextMenu.style.left = left + 'px';
+    contextMenu.style.top  = top  + 'px';
+}
+
+function hideAllMenus(){
+    dropdownMenu.classList.remove('show');
+    contextMenu.classList.remove('show');
+    overlay.classList.remove('show');
+}
+
+addBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    const willShow = !dropdownMenu.classList.contains('show');
+    hideAllMenus();
+    if(willShow){
+        dropdownMenu.classList.add('show');
+        overlay.classList.add('show');
+    }
+});
+
+overlay.addEventListener('click', hideAllMenus);
+
+document.querySelectorAll('.dropdown-menu .menu-item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+        const map = { group:'发起群聊', friend:'添加朋友', scan:'扫一扫', pay:'收付款' };
+        hideAllMenus();
+        if(el.dataset.action === 'scan' && window.WCCNav){ WCCNav.go('scan.html'); return; }
+        toast(map[el.dataset.action] || '');
+    });
+});
+
+/* ---------- 长按菜单动作 ---------- */
+document.querySelectorAll('#contextMenu .menu-item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+        handleContextAction(el.dataset.ctx);
+    });
+});
+
+function handleContextAction(action){
+    const idx = chatData.findIndex(c=> c.id === activeChatId);
+    if(idx === -1){ hideAllMenus(); return; }
+    const chat = chatData[idx];
+
+    switch(action){
+        case 'markUnread':
+            chat.unread = Math.max(1, chat.unread);
+            toast('已标为未读');
+            break;
+        case 'pin':
+            chat.pinned = !chat.pinned;
+            toast(chat.pinned ? '已置顶该聊天' : '已取消置顶');
+            break;
+        case 'unfollow':
+            toast('已不再关注');
+            break;
+        case 'hide':
+            toast('已不显示该聊天');
+            break;
+        case 'delete':
+            chatData.splice(idx,1);
+            toast('已删除该聊天');
+            break;
+    }
+    renderChats();
+    hideAllMenus();
+}
+
+let toastTimer;
+function toast(msg){
+    if(!msg) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 1600);
+}
+
+/* 窗口尺寸变化（横竖屏切换）时重算菜单位置不需要，但列表保持可用 */
+window.addEventListener('resize', ()=> hideAllMenus());
+
+renderChats();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+
+

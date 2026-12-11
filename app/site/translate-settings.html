@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>翻译</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M8 11h9M12.5 9v2c0 4-2.5 7-5.5 8.5M9 15c1.6 2.4 4 4.2 7 5' stroke='%23fff' stroke-width='1.7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M18 22l3.6-8 3.6 8M19.4 19h4.4' stroke='%23fff' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .scroll{padding:14px 12px calc(30px + env(safe-area-inset-bottom))}
+
+  .hero{text-align:center;padding:18px 0 16px}
+  .hero .lg{width:64px;height:64px;margin:0 auto 12px;border-radius:16px;background:var(--c-bg-panel);display:grid;place-items:center;font-size:26px;font-weight:700;color:var(--c-text-2);border:.5px solid var(--c-line)}
+  .hero b{display:block;font-size:17px;font-weight:600}
+
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:2px 14px;margin-bottom:10px}
+  .rw{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:.5px solid var(--c-line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--c-text);font-family:inherit;text-align:left}
+  .rw:first-child{border-top:0}
+  .rw .nm{flex:1;min-width:0;font-size:14.5px}
+  .rw .vl{font-size:13px;color:var(--c-text-3);max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rw .ar{width:8px;height:8px;border-right:1.4px solid var(--c-text-3);border-bottom:1.4px solid var(--c-text-3);transform:rotate(-45deg);flex:0 0 auto;opacity:.7}
+  .hint{font-size:11.5px;color:var(--c-text-3);line-height:1.8;padding:8px 4px 14px;margin:0}
+  .sw{width:44px;height:26px;border-radius:14px;background:var(--c-bg-press);position:relative;flex:0 0 auto;transition:.16s;border:0}
+  .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.16s}
+  .sw.on{background:var(--c-brand)}
+  .sw.on::after{transform:translateX(18px)}
+
+  .pre{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:14px;margin-bottom:10px}
+  .pre .k{font-size:11px;color:var(--c-text-3);margin-bottom:6px}
+  .pre .src{font-size:14px;line-height:1.6;margin-bottom:12px}
+  .pre .dst{font-size:14px;line-height:1.7;color:var(--green,#07C160)}
+  .pre .bar{display:flex;justify-content:flex-end;margin-top:10px}
+  .pre .bar button{height:30px;padding:0 12px;border-radius:8px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text-2);font-size:12px;font-family:inherit}
+
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.2s;z-index:80}
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(101%);width:100%;max-width:520px;background:var(--c-bg-card);border-radius:16px 16px 0 0;z-index:81;transition:transform .24s cubic-bezier(.2,.9,.2,1);padding-bottom:env(safe-area-inset-bottom);max-height:78vh;display:flex;flex-direction:column}
+  .sheet.on{transform:translateX(-50%) translateY(0)}
+  .sheet .sh{display:flex;align-items:center;padding:14px 16px 8px}
+  .sheet .sh b{flex:1;font-size:15px;font-weight:600}
+  .sheet .sh button{border:0;background:none;color:var(--c-text-3);font-size:13px;font-family:inherit}
+  .sheet .list{overflow:auto;padding:0 6px 10px}
+  .opt{display:flex;align-items:center;gap:10px;padding:13px 12px;border-radius:10px;font-size:14.5px}
+  .opt:active{background:var(--c-bg-press)}
+  .opt .t{flex:1;min-width:0}
+  .opt .d{display:block;font-size:11px;color:var(--c-text-3);margin-top:3px}
+  .opt .ck{color:var(--green,#07C160);font-size:15px;opacity:0}
+  .opt.on .ck{opacity:1}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">翻译</div>
+    <div class="sp"></div>
+  </header>
+
+  <main class="scroll">
+    <div class="hero">
+      <div class="lg">文A</div>
+      <b>翻译</b>
+    </div>
+
+    <section class="sec">
+      <button class="rw" id="rowLang">
+        <span class="nm">将文字翻译为</span>
+        <span class="vl" id="langVal">简体中文</span>
+        <i class="ar"></i>
+      </button>
+    </section>
+    <p class="hint">在聊天里长按一条消息可以手动翻译；开启下面的自动翻译后，梦角发来的外文字卡会在气泡下方直接带一行译文，不用再点。</p>
+
+    <section class="sec">
+      <div class="rw">
+        <span class="nm">自动翻译聊天中收到的消息</span>
+        <button class="sw on" id="swAuto" aria-label="自动翻译"></button>
+      </div>
+    </section>
+    <p class="hint" id="autoHint">开启后，所有聊天收到的外文消息都会被自动翻译。</p>
+
+    <section class="sec">
+      <button class="rw" id="rowStyle">
+        <span class="nm">译文口吻</span>
+        <span class="vl" id="styleVal">口语化</span>
+        <i class="ar"></i>
+      </button>
+    </section>
+    <p class="hint">只影响“外文被翻成中文”时的说法，中文原话不会变。选东北话 / 四川话 / 粤语 / 台湾腔，会给句子换上方言词和语气词；选“标准译文”就按字面来。</p>
+
+    <section class="pre">
+      <div class="k">效果预览</div>
+      <div class="src" id="preSrc">Don't rush to explain. Take your time. I'm listening.</div>
+      <div class="dst" id="preDst">—</div>
+      <div class="bar"><button id="preNext">换一句</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <div class="sh"><b id="sheetTtl">选择</b><button id="sheetClose">取消</button></div>
+  <div class="list" id="sheetList"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="trans-store.js?v=1"></script>
+<script>
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var T=window.WCCTrans;
+
+  var PRE=[
+    ["Don't rush to explain. Take your time. I'm listening.", "别急着解释，慢慢说，我在听着。"],
+    ["I really miss you tonight.", "今晚真的挺想你的。"],
+    ["It's raining here. Did you bring an umbrella?", "我这边下雨了，你带伞了吗？"],
+    ["I'm a little tired, but I'm fine.", "有点累，不过没事。"]
+  ];
+  var preIdx=0;
+
+  function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(function(){ el.classList.remove('on'); },1400); }
+
+  function paint(){
+    var c=T.cfg();
+    $('langVal').textContent=T.langName(c.target);
+    $('styleVal').textContent=T.styleName(c.style);
+    $('swAuto').classList.toggle('on', c.auto);
+    $('autoHint').textContent=c.auto?'开启后，所有聊天收到的外文消息都会被自动翻译。':'关闭后不再自动翻译，长按消息仍可手动翻译。';
+    paintPre();
+  }
+
+  function paintPre(){
+    var c=T.cfg();
+    var s=Date.now();
+    $('preSrc').textContent=PRE[preIdx][0];
+    var cn=PRE[preIdx][1];
+    if(c.target==='zh-CN') $('preDst').textContent=T.styleText(cn, c.style);
+    else if(c.target==='zh-TW'||c.target==='zh-HK') $('preDst').textContent=T.toTrad(T.styleText(cn,c.style==='yue'?'plain':c.style), c.target);
+    else $('preDst').textContent='（译文语言为 '+T.langName(c.target)+' 时，这一段会按该语言输出）';
+  }
+
+  /* ---------- 弹层 ---------- */
+  function openSheet(title, items, current, onPick){
+    $('sheetTtl').textContent=title;
+    $('sheetList').innerHTML=items.map(function(it){
+      return '<div class="opt'+(it.id===current?' on':'')+'" data-id="'+it.id+'">'
+        + '<span class="t">'+esc(it.name)+(it.desc?'<span class="d">'+esc(it.desc)+'</span>':'')+'</span>'
+        + '<span class="ck">✓</span></div>';
+    }).join('');
+    $('mask').classList.add('on');
+    $('sheet').classList.add('on');
+    $('sheetList').onclick=function(e){
+      var o=e.target.closest?e.target.closest('.opt'):null;
+      if(!o) return;
+      closeSheet();
+      onPick(o.getAttribute('data-id'));
+    };
+  }
+  function closeSheet(){ $('mask').classList.remove('on'); $('sheet').classList.remove('on'); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  $('rowLang').addEventListener('click',function(){
+    openSheet('将文字翻译为', T.LANGS, T.cfg().target, function(id){
+      T.save({target:id}); paint(); toast('已设为 '+T.langName(id));
+    });
+  });
+  $('rowStyle').addEventListener('click',function(){
+    openSheet('译文口吻', T.STYLES, T.cfg().style, function(id){
+      T.save({style:id}); paint(); toast('译文口吻：'+T.styleName(id));
+    });
+  });
+  $('swAuto').addEventListener('click',function(){
+    var c=T.cfg();
+    T.save({auto:!c.auto}); paint();
+    toast(T.cfg().auto?'已开启自动翻译':'已关闭自动翻译');
+  });
+  $('preNext').addEventListener('click',function(){ preIdx=(preIdx+1)%PRE.length; paintPre(); });
+  $('mask').addEventListener('click',closeSheet);
+  $('sheetClose').addEventListener('click',closeSheet);
+  $('backBtn').addEventListener('click',function(){ if(history.length>1) history.back(); else location.href='settings.html'; });
+
+  paint();
+  window.__transSet={paint:paint};
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<!-- 第61轮：本页原来漏引 nav.js，返回键只能靠 history.back()，
+     从设置多级跳进来时会退到错误的页（用户反馈的「页面乱跳」之一）。 -->
+<script src="nav.js?v=1"></script>
+</body>
+</html>

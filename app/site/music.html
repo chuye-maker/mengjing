@@ -1,0 +1,2929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>一起听</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{
+  --tx:var(--c-text); --sub:var(--c-text-2); --line:var(--c-line);
+  --green:var(--c-brand); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--c-bg-seam);}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;color:var(--tx);}
+.bg{position:fixed;inset:-46px;background-size:cover;background-position:center;filter:blur(42px) saturate(1.35);transform:scale(1.12);z-index:0;transition:background .4s;}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,9,.20),rgba(6,7,9,.52) 40%,rgba(6,7,9,.84));}
+.top{
+  position:fixed;z-index:20;top:0;left:0;right:0;height:calc(96px + env(safe-area-inset-top));
+  padding:calc(38px + env(safe-area-inset-top)) 18px 0;display:flex;align-items:flex-start;justify-content:space-between;
+  pointer-events:none;
+}
+.top .btn{pointer-events:auto;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--c-text);border-radius:50%;}
+.top .btn:active{background:rgba(255,255,255,.12);}
+.top svg{width:23px;height:23px;}
+.dots{display:flex;align-items:center;gap:7px;pointer-events:auto;padding-top:10px;}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35);transition:.25s;}
+.dot.on{width:17px;border-radius:3px;background:#fff;}
+.top-right{display:flex;align-items:center;gap:4px;}
+#lyricsToggle.on{color:#9fe8c0;}
+.stage{position:fixed;inset:0;z-index:5;overflow:hidden;}
+.page{position:absolute;inset:0;transition:transform .38s cubic-bezier(.22,.61,.36,1),opacity .3s;will-change:transform;}
+.page.cover{transform:translateX(100%);}
+.page.lyrics{transform:translateX(0);}
+.page.info{transform:translateX(200%);}
+body[data-page="0"] .page.lyrics{transform:translateX(0);}
+body[data-page="0"] .page.cover{transform:translateX(100%);}
+body[data-page="0"] .page.info{transform:translateX(200%);}
+body[data-page="1"] .page.lyrics{transform:translateX(-100%);}
+body[data-page="1"] .page.cover{transform:translateX(0);}
+body[data-page="1"] .page.info{transform:translateX(100%);}
+body[data-page="2"] .page.lyrics{transform:translateX(-200%);}
+body[data-page="2"] .page.cover{transform:translateX(-100%);}
+body[data-page="2"] .page.info{transform:translateX(0);}
+
+.cover-inner{padding:calc(104px + env(safe-area-inset-top)) 30px 0;display:flex;flex-direction:column;align-items:center;height:100%;}
+.art{width:70vw;height:70vw;max-width:340px;max-height:340px;border-radius:16px;overflow:hidden;position:relative;background:var(--c-bg-panel);box-shadow:0 18px 50px rgba(0,0,0,.38);}
+.art img{width:100%;height:100%;object-fit:cover;display:block;}
+.art .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.9);}
+.art .tagline{position:absolute;left:14px;top:11px;font-size:11px;font-weight:600;letter-spacing:.6px;color:rgba(255,255,255,.78);text-shadow:0 1px 8px rgba(0,0,0,.5);}
+/* 第44轮：B 站源 —— 官方播放器内嵌进封面位，不新增任何 UI 层 */
+.art iframe.bili{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;}
+.art .bili-tip .bt-a{color:#8ab4f8;text-decoration:underline;margin-left:8px}
+.art .bili-tip .bt-txt{opacity:.9}
+.art .bili-tip{position:absolute;left:0;right:0;bottom:0;padding:6px 10px calc(6px + env(safe-area-inset-bottom));font-size:11px;color:rgba(255,255,255,.82);background:linear-gradient(to top,rgba(0,0,0,.55),transparent);text-align:center;pointer-events:none;}
+.meta{width:100%;margin-top:24px;text-align:center;}
+.meta h1{font-size:19px;font-weight:600;line-height:1.35;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.meta .sub{font-size:12.5px;color:var(--sub);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.quick{display:flex;align-items:center;justify-content:space-around;gap:8px;width:100%;margin-top:18px;padding:0 2px;}
+.qbtn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);min-width:52px;}
+.qbtn.on{color:#ff7d95;}
+.progress{margin-top:12px;width:100%;padding:0 2px;}
+.ptrack{height:3px;border-radius:2px;background:rgba(255,255,255,.22);position:relative;cursor:pointer;}
+.pfill{height:3px;border-radius:2px;background:#fff;width:0%;}
+.pthumb{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);left:0;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.ptime{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(240,240,244,.66);margin-top:9px;}
+.controls{width:100%;display:flex;align-items:center;justify-content:space-around;margin-top:14px;padding:0 2px;}
+.ctrl{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--c-text-strong);}
+.ctrl svg{width:25px;height:25px;}
+.ctrl.small svg{width:22px;height:22px;opacity:.86;}
+.play{width:58px;height:58px;border-radius:50%;background:var(--c-bg-card);color:var(--c-text-3);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.3);}
+/* 第33轮：首次自动起播被浏览器策略拦截时，播放键常驻呼吸高亮，提示「轻触开始」 */
+.play.need-tap{animation:wccPlayPulse 1.6s ease-in-out infinite;}
+@keyframes wccPlayPulse{0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.3);}50%{box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 0 10px rgba(255,255,255,.14);}}
+.play svg{width:28px;height:28px;}
+.controls .right-stack{display:flex;flex-direction:column;gap:2px;}
+.controls .right-stack .ctrl{height:32px;}
+
+.lyrics-inner{padding:calc(104px + env(safe-area-inset-top)) 26px 0;height:100%;display:flex;flex-direction:column;}
+.lyr-head{text-align:center;margin-bottom:14px;flex:0 0 auto;}
+.lyr-head .t{font-size:13px;color:rgba(255,255,255,.66);letter-spacing:.6px;}
+.lyr-list{flex:1;overflow-y:auto;padding:12vh 6px 140px;scrollbar-width:none;text-align:center;mask-image:linear-gradient(180deg,transparent,#000 16%,#000 82%,transparent);}
+.lyr-list::-webkit-scrollbar{display:none;}
+.lyr-line{font-size:16px;line-height:1.65;color:rgba(255,255,255,.35);padding:7px 0;transition:color .2s,transform .2s;transform-origin:center;}
+.lyr-line.cur{color:#fff;font-size:18px;font-weight:600;transform:scale(1.02);}
+.lyr-line .tr{display:block;font-size:12.5px;color:rgba(255,255,255,.46);font-weight:400;margin-top:3px;}
+.lyr-line.cur .tr{color:rgba(255,255,255,.72);}
+.lyr-empty{color:rgba(255,255,255,.5);font-size:13px;text-align:center;padding-top:18vh;}
+
+.info-inner{padding:calc(108px + env(safe-area-inset-top)) 18px calc(120px + var(--safe-b));height:100%;overflow-y:auto;scrollbar-width:none;}
+.info-inner::-webkit-scrollbar{display:none;}
+.glass{background:rgba(255,255,255,.10);border:.5px solid rgba(255,255,255,.13);border-radius:16px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 40px rgba(0,0,0,.18);}
+.song-card{display:flex;align-items:center;gap:13px;padding:13px;margin-bottom:14px;}
+.song-card .sc{width:66px;height:66px;border-radius:10px;overflow:hidden;flex:0 0 auto;background:var(--c-bg-panel);}
+.song-card .sc img{width:100%;height:100%;object-fit:cover;}
+.song-card .sc .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;}
+.song-card .sm{min-width:0;flex:1;}
+.song-card .sm .n{font-size:16px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.song-card .sm .a{font-size:12px;color:var(--sub);margin-top:6px;}
+.info-block{padding:18px 18px;margin-bottom:14px;}
+.info-block .bt{font-size:14px;font-weight:600;margin-bottom:14px;letter-spacing:.3px;}
+.person{display:flex;align-items:center;gap:14px;}
+.person .av{width:58px;height:58px;border-radius:12px;overflow:hidden;background:var(--c-bg-bubble-in);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex:0 0 auto;}
+.person .av img{width:100%;height:100%;object-fit:cover;}
+.person .who .n{font-size:16px;font-weight:600;}
+.person .who .s{font-size:11.5px;color:var(--sub);margin-top:5px;}
+.stat-row{display:flex;gap:12px;margin-top:18px;}
+.stat{flex:1;background:rgba(255,255,255,.07);border-radius:12px;padding:12px 12px;}
+.stat .k{font-size:11px;color:var(--sub);}
+.stat .v{font-size:18px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums;}
+.stat .v small{font-size:11px;color:var(--sub);font-weight:400;margin-left:2px;}
+.pref-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;}
+.pref-row .lbl{font-size:12.5px;color:var(--sub);}
+.hearts{display:flex;gap:7px;}
+.heart{font-size:22px;line-height:1;color:rgba(255,255,255,.25);cursor:pointer;transition:.15s;}
+.heart.on{color:#ff7d95;transform:scale(1.05);}
+.fav-btn{font-size:12px;color:var(--sub);border:.5px solid rgba(255,255,255,.22);border-radius:18px;padding:7px 13px;background:transparent;cursor:pointer;}
+.fav-btn.on{color:#ffd479;border-color:rgba(255,212,121,.5);}
+.impress{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+.imp{font-size:12px;line-height:1.5;color:rgba(255,255,255,.82);background:rgba(255,255,255,.09);border:.5px solid rgba(255,255,255,.13);border-radius:9px;padding:7px 10px;}
+.imp-empty{font-size:12px;color:var(--sub);line-height:1.7;}
+.impress-btn{margin-top:12px;width:100%;border:.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:rgba(255,255,255,.82);border-radius:10px;height:38px;font-size:12.5px;font-family:inherit;cursor:pointer;}
+.impress-btn:active{background:rgba(255,255,255,.13);}
+.hint{font-size:11px;color:rgba(255,255,255,.42);line-height:1.6;margin-top:10px;}
+
+/* 右下角展开的按钮 */
+.dock{position:fixed;right:18px;bottom:calc(30px + var(--safe-b));z-index:30;display:flex;flex-direction:column;gap:12px;align-items:flex-end;}
+.dock .b{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.10);border:.5px solid rgba(255,255,255,.16);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;color:var(--c-text-strong);cursor:pointer;}
+.dock .b svg{width:21px;height:21px;}
+.dock .b.primary{background:rgba(255,255,255,.16);}
+.dock .b:active{background:rgba(255,255,255,.24);}
+/* 第59轮：放大镜收纳「联网匹配歌词」「专辑页」，另加「文/A」歌词翻译开关。
+   只新增右下角入口，不改动原有排版与控件位置。 */
+.dock .b.txt{font-size:12px;font-weight:700;letter-spacing:.5px;font-family:inherit;}
+.dock .b.txt.on{background:rgba(127,224,168,.22);border-color:rgba(127,224,168,.5);color:#9BEFC2;}
+.dock .sub{display:none;flex-direction:column;gap:12px;align-items:flex-end;}
+.dock.open .sub{display:flex;}
+.dock .b span.lbl{position:absolute;right:54px;white-space:nowrap;font-size:11px;padding:5px 9px;border-radius:9px;background:rgba(0,0,0,.56);color:#fff;opacity:0;pointer-events:none;transition:.18s;}
+.dock.open .b span.lbl{opacity:1;}
+body.lyr-no-trans .lyr-line .tr{display:none;}
+
+/* 悬浮歌词 */
+.float-lyrics{position:fixed;left:22px;right:22px;bottom:calc(92px + var(--safe-b));z-index:25;pointer-events:none;display:none;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.75);}
+.float-lyrics.show{display:block;}
+.float-lyrics .fl{font-size:15px;line-height:1.5;color:rgba(255,255,255,.55);transition:.25s;}
+.float-lyrics .fl.cur{font-size:18px;font-weight:600;color:#fff;}
+
+/* 悬浮窗 */
+.mini{position:fixed;right:14px;bottom:calc(24px + var(--safe-b));z-index:60;width:176px;height:64px;border-radius:14px;display:none;align-items:center;gap:9px;padding:8px;background:rgba(28,29,33,.72);border:.5px solid rgba(255,255,255,.18);backdrop-filter:blur(22px);box-shadow:0 10px 30px rgba(0,0,0,.4);overflow:hidden;cursor:pointer;}
+.mini.show{display:flex;}
+.mini::before{content:"";position:absolute;inset:-20px;background-image:var(--mini-bg,none);background-size:cover;background-position:center;filter:blur(18px);opacity:.55;z-index:-1;}
+.mini .c{width:46px;height:46px;border-radius:9px;overflow:hidden;flex:0 0 auto;background:var(--c-bg-panel);}
+.mini .c img{width:100%;height:100%;object-fit:cover;}
+.mini .c .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;}
+.mini .mt{min-width:0;flex:1;}
+.mini .mt .n{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mini .mt .a{font-size:10px;color:rgba(255,255,255,.55);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mini .mb{width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.mini .mb svg{width:18px;height:18px;}
+body.mini-mode .stage,body.mini-mode .dock,body.mini-mode .top,body.mini-mode .float-lyrics{opacity:0;pointer-events:none;}
+
+/* 底部抽屉 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none;align-items:flex-end;}
+.mask.show{display:flex;}
+.sheet{width:100%;max-height:78vh;background:var(--c-bg-card);border-radius:18px 18px 0 0;padding:0 0 calc(10px + var(--safe-b));overflow:hidden;display:flex;flex-direction:column;}
+.sheet .handle{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:9px auto 2px;flex:0 0 auto;}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 8px;flex:0 0 auto;}
+.sheet .sh .t{font-size:16px;font-weight:600;}
+.sheet .sh .sub{font-size:11px;color:var(--c-text-2);margin-left:8px;}
+.sheet .acts{display:flex;align-items:center;gap:14px;color:var(--c-text-2);}
+.sheet .acts svg{width:19px;height:19px;}
+.sheet .list{overflow-y:auto;padding-bottom:8px;}
+.song-row{display:flex;align-items:center;gap:11px;padding:11px 18px;border-bottom:.5px solid rgba(255,255,255,.07);cursor:pointer;}
+.song-row:active{background:rgba(255,255,255,.06);}
+.song-row .c{width:40px;height:40px;border-radius:8px;overflow:hidden;flex:0 0 auto;background:var(--c-bg-panel);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;}
+.song-row .c img{width:100%;height:100%;object-fit:cover;}
+.song-row .m{min-width:0;flex:1;}
+.song-row .m .n{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.song-row .m .a{font-size:10.5px;color:var(--c-text-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.song-row.cur .m .n{color:var(--c-acc-4);}
+.song-row .del{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--c-text-2);flex:0 0 auto;}
+.song-row .del svg{width:15px;height:15px;}
+.sheet .searchbar{display:flex;gap:8px;padding:3px 16px 12px;flex:0 0 auto;}
+.sheet .searchbar input{flex:1;height:38px;border-radius:9px;border:.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#eee;padding:0 12px;font-family:inherit;font-size:13px;outline:none;}
+.sheet .searchbar button{height:38px;padding:0 15px;border-radius:9px;border:none;background:var(--c-brand);color:#fff;font-family:inherit;font-size:13px;}
+.sheet .action-row{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 12px;gap:10px;flex:0 0 auto;}
+.sheet .action-row .opt{font-size:12px;color:var(--c-text-2);display:flex;align-items:center;gap:5px;cursor:pointer;}
+.sheet .upload{font-size:12px;color:#8fd8ac;background:rgba(7,193,96,.12);border:.5px solid rgba(7,193,96,.3);padding:7px 12px;border-radius:8px;cursor:pointer;}
+.sheet .hint{padding:0 18px 10px;color:var(--c-text-2);font-size:11px;line-height:1.6;}
+.result-credit{font-size:10.5px;color:var(--c-text-3);padding:0 18px 10px;}
+
+/* 分享面板 */
+.share-list{padding:4px 0 10px;}
+.share-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:.5px solid rgba(255,255,255,.07);cursor:pointer;}
+.share-row:active{background:rgba(255,255,255,.06);}
+.share-row .av{width:40px;height:40px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--c-bg-bubble-in);flex:0 0 auto;}
+.share-row .av img{width:100%;height:100%;object-fit:cover;}
+.share-row .n{font-size:14px;}
+.share-row .s{font-size:10.5px;color:var(--c-text-2);margin-top:3px;}
+.share-row .send{margin-left:auto;font-size:12px;color:var(--c-acc-4);}
+
+.toast{position:fixed;left:50%;bottom:calc(112px + var(--safe-b));transform:translateX(-50%) translateY(6px);background:rgba(0,0,0,.76);color:#fff;font-size:12.5px;padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:.22s;z-index:90;max-width:84%;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@media(min-width:600px){
+  body{max-width:520px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 70px rgba(0,0,0,.55);}
+  .bg{left:calc(50% - 306px);right:calc(50% - 306px);}
+  .top,.stage{left:calc(50% - 260px);right:calc(50% - 260px);}
+  .dock{right:calc(50% - 242px);}
+  .mini{right:calc(50% - 246px);}
+  .float-lyrics{left:calc(50% - 238px);right:calc(50% - 238px);}
+  .mask{left:calc(50% - 260px);right:calc(50% - 260px);width:520px;}
+}
+/* ===== 画面型页面：文字固定在图像上，锁浅色字（防浅色主题下白字不可见）===== */
+html{color-scheme:dark;}
+/* 整页是「封面模糊图」铺底，恒为深色舞台：把底层面板色锁成深色，避免浅色主题下白字落到浅灰底 */
+html,body{--c-bg-seam:#0E1013;--c-bg-page:#0B0D10;--c-bg-card:#17191D;--c-bg-panel:#1B1E23;--c-bg-elev:#22262C;
+  --c-text:#F2F5F7;--c-text-2:rgba(255,255,255,.74);--c-text-3:rgba(255,255,255,.56);--c-text-strong:#FFFFFF;
+  --c-line:rgba(255,255,255,.12);--c-acc-1:#7FE0A8;--c-acc-2:#F2C477;--c-acc-3:#E8CF9C;
+  background:#0B0D10;color:#F2F5F7;}
+.lyr-head .t{color:rgba(255,255,255,.70);}
+.lyr-head{position:relative;}
+.lyr-more{position:absolute;right:0;top:-4px;background:rgba(255,255,255,.10);border:0;color:rgba(255,255,255,.82);font-size:11px;padding:5px 10px;border-radius:11px;font-family:inherit;}
+.lyr-more:active{background:rgba(255,255,255,.2);}
+#lyrMask .sheet{max-height:82vh;}
+#lyrMask .list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 8px;}
+.lyr-lrc{width:100%;min-height:88px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px;line-height:1.6;padding:9px 10px;font-family:inherit;resize:vertical;}
+.lyr-sect{padding:10px 18px 0;font-size:11px;color:var(--c-text-2);}
+.lyr-ok{display:flex;gap:10px;padding:10px 18px 0;}
+.lyr-ok button{flex:1;height:38px;border-radius:10px;border:0;font-family:inherit;font-size:13px;}
+.lyr-ok .p{background:var(--c-brand,#07C160);color:#fff;}
+.lyr-ok .g{background:rgba(255,255,255,.12);color:#fff;}
+.lyr-line{color:rgba(255,255,255,.42);}
+.lyr-line.cur{color:#fff;}
+.lyr-empty{color:rgba(255,255,255,.56);}
+.impress-btn{color:rgba(255,255,255,.86);border-color:rgba(255,255,255,.20);background:rgba(255,255,255,.08);}
+.art .tagline{color:rgba(255,255,255,.80);}
+.art .ph{color:rgba(255,255,255,.92);}
+.float-lyrics .fl{color:rgba(255,255,255,.55);}
+.hint,.mini .mt .a{color:rgba(255,255,255,.55);}
+
+</style>
+</head>
+<body data-page="1">
+<div class="bg" id="bg"></div>
+
+<div class="top">
+  <div class="btn" id="collapseBtn" aria-label="收起">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9.2l7 7 7-7"/></svg>
+  </div>
+  <div class="dots" id="dots"><span class="dot"></span><span class="dot on"></span><span class="dot"></span></div>
+  <div class="top-right">
+    <div class="btn" id="lyricsToggle" aria-label="悬浮歌词">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 7h9M5 11h7M5 15h10"/><path d="M17 7v8.5"/><circle cx="15.2" cy="17.4" r="1.9"/></svg>
+    </div>
+    <div class="btn" id="shareBtn" aria-label="分享">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.4 10.8l7.1-3.5M8.4 13.2l7.1 3.5"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <!-- 封面 -->
+  <section class="page cover">
+    <div class="cover-inner">
+      <div class="art" id="art"><div class="tagline">一起听 · TOGETHER</div></div>
+      <div class="meta">
+        <h1 id="songTitle">未在播放</h1>
+        <div class="sub" id="songSub">选一首歌，和 TA 一起听</div>
+      </div>
+      <div class="quick">
+        <div class="qbtn" id="favQuick">♡ <span>收藏</span></div>
+        <div class="qbtn" id="joinState">◌ <span>邀请梦角一起听</span></div>
+        <div class="qbtn" id="localQuick">＋ <span>本地音乐</span></div>
+      </div>
+      <div class="progress">
+        <div class="ptrack" id="ptrack"><div class="pfill" id="pfill"></div><div class="pthumb" id="pthumb"></div></div>
+        <div class="ptime"><span id="curT">00:00</span><span id="durT">00:00</span></div>
+      </div>
+      <div class="controls">
+        <div class="ctrl small" id="prevBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 5v14"/><path d="M18 6.5v11L9 12z" fill="currentColor" stroke="none"/></svg></div>
+        <div class="ctrl small" id="modeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 0113.3-6M20 12a8 8 0 01-13.3 6"/><path d="M17 3.4v3.2h-3.2M7 20.6v-3.2h3.2"/></svg></div>
+        <div class="play" id="playBtn"><svg viewBox="0 0 24 24"><path d="M8 5.4v13.2L19 12z" fill="currentColor"/></svg></div>
+        <div class="ctrl small" id="nextBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 5v14"/><path d="M6 6.5v11L15 12z" fill="currentColor" stroke="none"/></svg></div>
+        <div class="ctrl small" id="libBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 歌词 -->
+  <section class="page lyrics">
+    <div class="lyrics-inner">
+      <div class="lyr-head"><div class="t" id="lyrTitle">歌词</div><button class="lyr-more" id="lyrManual" type="button">手动匹配</button></div>
+      <div class="lyr-list" id="lyrList"><div class="lyr-empty">歌词会在播放时自动载入</div></div>
+    </div>
+  </section>
+
+  <!-- 一起听信息 -->
+  <section class="page info">
+    <div class="info-inner">
+      <div class="glass song-card">
+        <div class="sc" id="infoCover"></div>
+        <div class="sm"><div class="n" id="infoTitle">未在播放</div><div class="a" id="infoArtist"></div></div>
+      </div>
+      <div class="glass info-block">
+        <div class="bt">正在一起听</div>
+        <div class="person">
+          <div class="av" id="dreamAv"></div>
+          <div class="who"><div class="n" id="dreamName">梦角</div><div class="s" id="dreamSub">同一首歌，同一段时间</div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="k">今天一起听了</div><div class="v" id="todayStat">0<small>分钟</small></div></div>
+          <div class="stat"><div class="k">总共一起听了</div><div class="v" id="totalStat">0<small>分钟</small></div></div>
+        </div>
+      </div>
+      <div class="glass info-block">
+        <div class="bt">TA 对这首歌的印象</div>
+        <div class="impress" id="impressBox"><div class="imp-empty">还没有留下印象。播一会儿，TA 可能会写一张。</div></div>
+        <button class="impress-btn" id="askImpress">让 TA 说一句</button>
+        <div class="hint">印象按「梦角 + 歌曲」分别记录；换一个梦角听同一首歌，不会串卡。</div>
+      </div>
+      <div class="glass info-block">
+        <div class="bt">TA 的偏好</div>
+        <div class="pref-row"><div class="lbl">喜欢程度</div><div class="hearts" id="hearts"></div></div>
+        <div class="pref-row" style="margin-top:15px"><div class="lbl">收藏这首歌</div><button class="fav-btn" id="favBtn">未收藏</button></div>
+      </div>
+      <div class="glass info-block">
+        <div class="bt">TA 想听的</div>
+        <div class="hint" style="margin:0 0 10px">你收藏的歌会被优先放进 TA 的推荐里。</div>
+        <button class="impress-btn" id="dreamPick" style="margin-top:0">让 TA 推荐一首</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="float-lyrics" id="floatLyrics">
+  <div class="fl" id="fl0"></div><div class="fl cur" id="fl1"></div><div class="fl" id="fl2"></div>
+</div>
+
+<!-- 第59轮：右下角放大镜，把「联网匹配歌词 / 专辑页」入口收进来（doc1 第7条） -->
+<div class="dock" id="dock">
+  <div class="sub" id="dockSub">
+    <div class="b" id="dockLyr" role="button" aria-label="联网匹配歌词">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17.5" cy="16.5" r="3.2"/><path d="M20 19l2 2"/></svg>
+      <span class="lbl">联网匹配歌词</span>
+    </div>
+    <div class="b" id="dockAlbum" role="button" aria-label="专辑页">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="2.2"/></svg>
+      <span class="lbl">专辑页</span>
+    </div>
+    <div class="b txt" id="dockTrans" role="button" aria-label="歌词翻译">文/A</div>
+  </div>
+  <div class="b primary" id="dockBtn" role="button" aria-label="更多">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.2 15.2L20 20"/></svg>
+  </div>
+</div>
+
+<div class="mini" id="mini">
+  <div class="c" id="miniCover"></div>
+  <div class="mt"><div class="n" id="miniTitle">未在播放</div><div class="a" id="miniArtist"></div></div>
+  <div class="mb" id="miniPlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6v12M15 6v12"/></svg></div>
+</div>
+
+<!-- 歌库 -->
+<div class="mask" id="libMask">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh"><div><span class="t">待播放列表</span><span class="sub" id="libCount">0 首</span></div>
+      <div class="acts">
+        <span id="loopBtn" title="循环">↻</span>
+        <span id="uploadBtn" class="upload">上传本地音乐</span>
+      </div>
+    </div>
+    <div class="action-row">
+      <div class="opt" id="openSearch">在线搜索</div>
+      <div class="opt" id="locateBtn">◎ 回到当前</div>
+      <div class="opt" id="clearBtn">清空列表</div>
+    </div>
+    <div class="list" id="libList"></div>
+    <div class="hint">在线搜索走网易云公开接口（多源兜底），播放完整版并自动匹配歌词；离线时上传本地音频即可。</div>
+    <input type="file" id="fileInput" accept="audio/*" style="display:none">
+  </div>
+</div>
+
+<!-- 搜索 -->
+<div class="mask" id="searchMask">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh"><div class="t">在线音乐</div><div class="acts"><span id="closeSearch">完成</span></div></div>
+    <div class="searchbar"><input id="searchInput" placeholder="搜歌名 / 歌手，例如 晴天"><button id="searchGo">搜索</button></div>
+    <div class="result-credit">网易云 · 酷我 · QQ · 哔哩哔哩 · 完整播放 · 自动匹配同步歌词</div>
+    <div class="list" id="searchList"></div>
+  </div>
+</div>
+
+<!-- 手动匹配歌词（docx 第14条） -->
+<div class="mask" id="lyrMask">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh"><div class="t">手动匹配歌词<span class="sub" id="lyrTarget"></span></div><div class="acts"><span id="closeLyr">关闭</span></div></div>
+    <div class="searchbar"><input id="lyrQ" placeholder="歌名 歌手，例如 晴天 周杰伦"><button id="lyrGo">搜索</button></div>
+    <div class="result-credit">自动匹配会错时，在这里挑对的那一首；选定后只改这首歌，不影响别的歌。</div>
+    <div class="list" id="lyrList2"><div class="hint">点「搜索」找同名版本</div></div>
+    <div class="lyr-sect">或者直接把歌词粘进来（支持 [mm:ss.xx] 时间轴，也支持纯文本自动均分）</div>
+    <div style="padding:8px 18px 0"><textarea class="lyr-lrc" id="lyrPaste" placeholder="[00:12.34]第一句歌词&#10;[00:16.20]第二句歌词"></textarea></div>
+    <div class="lyr-ok"><button class="g" id="lyrClear">清空这首歌的歌词</button><button class="p" id="lyrSave">保存为这首歌的歌词</button></div>
+  </div>
+</div>
+
+<!-- 分享 -->
+<div class="mask" id="shareMask">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh"><div class="t">推荐给梦角</div><div class="acts"><span id="closeShare">取消</span></div></div>
+    <div class="hint" style="padding-top:0">点一下就把这首歌发到对应聊天页；TA 有概率点开，和你一起听。</div>
+    <div class="share-list" id="shareList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="migrate-old.js?v=7"></script>
+<script src="music-store.js?v=8"></script>
+<script src="local-meta.js?v=8"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var GRADS = ['linear-gradient(135deg,#7f7fd5,#86a8e7)','linear-gradient(135deg,#f7971e,#ffd200)','linear-gradient(135deg,#c471ed,#f64f59)','linear-gradient(135deg,#43cea2,#185a9d)','linear-gradient(135deg,#ff9a9e,#fad0c4)','linear-gradient(135deg,#5b8dfa,#9b6bff)'];
+  var Q = new URLSearchParams(location.search);
+  var DREAM = {
+    key: Q.get('name') || '',
+    name: Q.get('nm') || Q.get('name') || '',
+    grad: Q.get('g') || '3',
+    avatar: Q.get('avatar') || ''
+  };
+  var LIB_KEY = 'wcc_music_lib_v1';
+  var IMP_KEY = 'wcc_music_impress_v1';
+  var TIME_KEY = 'wcc_music_time_v1';
+  var PLAY_KEY = 'wcc_player_state_v1';
+  var API = 'https://music-api.gdstudio.xyz/api.php';
+  /* 第30轮：gdstudio 已下架酷我/酷狗/QQ 三个源，且部分网易云曲目取流返回空地址，
+     表现就是「推荐的歌点进去没声音、音乐源像被删了」。
+     这里补一个网易云镜像源做兜底（搜索/取流/歌词/封面齐全），仍然以 gdstudio 为主源。 */
+  /* 第35轮（实测取证）：原第二源 music-api.heheda.top 已下线（/api.php 返回 404 且无 CORS 头），
+     gdstudio 主源也会整站返回 521 / 间歇 503，两条路一起失效 =>
+     用户看到的就是「推荐的歌点进去不播放、专辑封面和歌词也没了」。
+     现改为两条互相独立、均带 CORS 的网易云直连通道（都不依赖 gdstudio）：
+       · api.vkeys.cn/v2/music/netease  搜索（按请求回显 Origin，file:// 与 WebView 都放行）
+       · api.injahow.cn/meting          取流(302→真实 mp3) / 歌词(lrc 文本) / 封面 */
+  var NM_SEARCH = 'https://api.vkeys.cn/v2/music/netease';
+  var NM_META = 'https://api.injahow.cn/meting/';
+  /* 第44轮（实测取证）：injahow 对无版权/热门曲目只回 30s 试听（约 480KB），
+     表现为「点进去放一秒就停、像音乐源被删了」。api.qijieya.cn 是同款 meting 接口，
+     实测 5 首推荐曲均返回完整音频（content-range 6.0–13.0 MB），故列为第一镜像，
+     旧镜像仅作兜底，不改动搜索/歌词/封面既有语义。 */
+  var NM_META_ALT = 'https://api.qijieya.cn/meting/';
+  var MIN_AUDIO_BYTES = 800 * 1024;   /* 小于此值判定为试听片段，换下一个镜像 */
+  /* 第44轮：用户要求「开放音乐源再多一个哔哩哔哩的开放源」。
+     实测（取证）：api.bilibili.com 的 search / view / playurl 只对 Origin=https://www.bilibili.com
+     回 ACAO，页面源直接 fetch 会被 412/403 拦；而官方播放器 player.bilibili.com 回 ACAO:* 且无
+     X-Frame-Options，可内嵌。故 B 站源用「内嵌官方播放器」承载播放，按 BV 号定位，
+     取流鉴权交给 B 站自己，不做任何绕过。 */
+  var BILI_PLAYER = 'https://player.bilibili.com/player.html?bvid=';
+  var BILI_SEARCH = 'https://search.bilibili.com/all?keyword=';
+  /* ============ 第71轮：B 站曲目封面 ============
+     取证（2026-12-10）：
+       · api.bilibili.com/x/web-interface/view 带 Origin（含 Origin:null / 本站源）→ 403
+         只有 Referer=https://www.bilibili.com 才 200，浏览器内无法伪造 Referer，JSONP 同样 403。
+       · i1.hdslb.com 原图：无 Referer 200；带任何跨站 Referer → 403 空响应。
+       → 结论：页面内拿不到 B 站视频元信息，但封面图可经图片代理拿到（wsrv.nl 实测 200 34KB）。
+         故内置「已收录 BV → 封面」表，命中即用代理地址；未收录的 BV 退回渐变占位，
+         不做假封面，也不阻塞播放。 */
+  var BILI_COVERS = {
+    'BV1LQ4y1x7bh': 'https://wsrv.nl/?url=i1.hdslb.com/bfs/archive/37f5f13a1d23754fbaf3faf477767110727f0535.jpg&w=500&output=jpg'
+  };
+  function biliCover(bvid){
+    var u = BILI_COVERS[String(bvid || '')];
+    return u || '';
+  }
+  var page = 0, playing = false, songs = [], cur = 0, repeat = 'list', lyrics = [], lyricIdx = -1, lyricsLoading = false, lyricsSeq = 0;
+  /* 第69轮（用户第1条：重新进软件自动开始放歌）：
+     userPaused = 用户「主动」按过暂停。只有它为 false 时，页面任意轻触才允许自动续播。
+     以前 unlockAudio 只看 audio.paused，用户上次明明是暂停的，重进后第一次点屏幕
+     就被自动拉起 = 「一进软件就自己放歌」。此处用显式意图覆盖自动判定。 */
+  var userPaused = false;
+  var floatOn = (function(){ try{ return localStorage.getItem('wcc_float_lyrics') === '1'; }catch(e){ return false; } })();
+  var partnerJoined = false, partnerTimer = null, impressedTimer = null;
+  var impCache = loadJSON(IMP_KEY, {});
+  var timeCache = loadJSON(TIME_KEY, {});
+
+  function loadJSON(k, def){
+    try{ var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? def : v; }catch(e){ return def; }
+  }
+  function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  /* 把当前播放状态写给全站悬浮播放器：换页后接着放同一首、同一秒 */
+  var _lastSave = 0, stateDead = false;
+  function savePlayerState(force){
+    if (stateDead) return;
+    var s = curSong();
+    if (!s) return;
+    var now = Date.now();
+    if (!force && now - _lastSave < 900) return;
+    _lastSave = now;
+    saveJSON(PLAY_KEY, {
+      active: true, track: s, queue: songs, index: cur,
+      time: (audio && audio.currentTime) || 0,
+      playing: !!(audio && !audio.paused && !audio.ended),
+      lyrics: s.lyrics || [], updated: now,
+      /* 第44轮：显式记录曲目定位，重进时按 id→歌名+歌手 双键还原，
+         即便歌库里同名条目被重新排序也能回到「上次那首、那一秒」 */
+      trackKey: s.id || (String(s.title || '') + '|' + String(s.artist || ''))
+    });
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove('show'); }, 1900); }
+  function gradOf(d){ var s = String((d && d.grad) || ''); if (/^linear-gradient/.test(s)) return s; var i = parseInt(s, 10); if (isNaN(i)) i = 3; return GRADS[Math.abs(i) % GRADS.length]; }
+  function fmt(sec){ sec = Math.max(0, Math.floor(sec || 0)); var m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0'); }
+  /* ============ 第44轮：哔哩哔哩(B站) 开放源 ============ */
+  /* BV 号解析：支持 "BV1xx411c7mD"、"bvid=BV..."，以及整条视频链接 */
+  function parseBvid(str){
+    var m = /(BV[0-9A-Za-z]{10})/.exec(String(str || ''));
+    return m ? m[1] : '';
+  }
+  /* B 站播放器内嵌地址：autoplay=1 起播、danmaku=0 关弹幕（音频场景不需要弹幕遮挡）
+     第80轮修复（用户：点进去不播放、Cold 放不出来）：
+       实测取证 —— 不带 as_wide=1 时 player.bilibili.com 走「竖屏海报模式」，
+       画面区被「进入哔哩哔哩，观看更高清」的引导层盖住，进度条停在 00:00/00:17
+       （只渲染了 17 秒的海报预览），表现为「点了没反应 / 放不出来」。
+       带上 as_wide=1 后同一 BV 正常渲染完整正片（实测 03:15 全曲），且封面不遮挡。
+       poster=0 关掉封面海报层，避免遮挡播放控件；autoplay 维持原语义不变。 */
+  function biliFrameUrl(bvid, autoplay){
+    return BILI_PLAYER + encodeURIComponent(bvid)
+      + '&page=1&high_quality=1&danmaku=0&as_wide=1&poster=0'
+      + '&autoplay=' + (autoplay ? 1 : 0);
+  }
+  /* 把官方播放器放进封面位；标题层(tagline)保持原样，不新增面板 */
+  function biliHtml(song, autoplay){
+    var tip = '<div class="bili-tip">哔哩哔哩 · 官方播放器内嵌</div>';
+    /* 第81轮修复（本质原因，比 as_wide 更关键）：
+       原来这里写 referrerpolicy="origin"，会把本机页面源（file:// 或
+       127.0.0.1）作为 Referer 传给 player.bilibili.com，B 站判定为未授权
+       嵌入源，直接拒绝取流，播放器退化成 17 秒的 error.mp4，
+       画面显示「非常抱歉 本视频无法正常播放 / 视频链接失效」。
+       实测对比（/tmp/te3.js，同一 BV1LQ4y1x7bh）：
+         · referrerpolicy=origin / no-referrer / 显式设置 → dur=17s，src=error.mp4
+         · 不写 referrerpolicy（浏览器默认）           → dur=195s，src=blob 正片
+       所以这里必须【不声明】referrerpolicy，交由浏览器默认策略。 */
+    return '<iframe class="bili" src="' + esc(biliFrameUrl(song.bvid, autoplay)) + '"'
+      + ' allow="autoplay; encrypted-media; fullscreen; picture-in-picture"'
+      + ' allowfullscreen></iframe>' + tip;
+  }
+  /* 第81轮兜底：B 站对跨源内嵌有风控，实测同一 BV 有时只肯给 17 秒的
+     「error.mp4」占位（画面写「视频链接失效」）。纯 HTML 无法读取跨源
+     iframe 内的 video 状态，所以这里从外层做两件事：
+       ① 起播后 9 秒仍未收到用户「已出声」的信号，就在角标上给出
+          「没声音？点这里重载播放器 / 换个源」；
+       ② 重载时换用 bilibili.com 的站内播放页（新窗口语义由 WebView 接管），
+          避免用户只能对着黑屏。不改任何既有 UI 布局，只加提示条。 */
+  var biliWatch = null;
+  function biliWatchdog(song){
+    clearTimeout(biliWatch); biliWatch = null;
+    if (!isBili(song)) return;
+    biliWatch = setTimeout(function(){
+      var t = document.querySelector('.bili-tip');
+      if (!t || t.getAttribute('data-ready') === '1') return;
+      t.innerHTML = '<span class="bt-txt">没声音？</span>'
+        + '<a class="bt-a" data-bili-retry="1">重载播放器</a>'
+        + '<a class="bt-a" data-bili-open="1">去 B 站听</a>';
+      t.style.pointerEvents = 'auto';
+      t.style.cursor = 'pointer';
+      if (!t._wccBound) {
+        t._wccBound = true;
+        t.addEventListener('click', function(e){
+          var a = e.target;
+          if (!a || !a.getAttribute) return;
+          if (a.getAttribute('data-bili-retry')) {
+            var f = document.querySelector('iframe.bili');
+            if (f && song) f.src = biliFrameUrl(song.bvid, true);
+            t.innerHTML = '哔哩哔哩 · 官方播放器内嵌';
+            t.style.pointerEvents = 'none';
+            biliWatchdog(song);
+          } else if (a.getAttribute('data-bili-open')) {
+            var u = 'https://www.bilibili.com/video/' + encodeURIComponent(song.bvid);
+            try { if (window.WCCNative && WCCNative.openUrl) { WCCNative.openUrl(u); return; } } catch(err){}
+            window.open(u, '_blank');
+          }
+        });
+      }
+    }, 9000);
+  }
+  function isBili(song){ return !!(song && (song.gdSource === 'bilibili' || song.source === 'bilibili') && song.bvid); }
+
+  function coverHtml(song, cls){
+    if (!song) return '<div class="ph">♪</div>';
+    if (song.cover && (/^data:image/.test(song.cover) || /^https?:/.test(song.cover))) {
+      /* 第71轮：i*.hdslb.com 对跨站 Referer 一律 403，img 上必须声明 no-referrer */
+      var rp = /hdslb\.com/.test(song.cover) ? ' referrerpolicy="no-referrer"' : '';
+      return '<img src="' + esc(song.cover) + '" alt=""' + rp + '>';
+    }
+    var g = song.cover && /^linear-gradient/.test(song.cover) ? song.cover : gradOf({grad: song.seedGrad});
+    return '<div class="ph" style="background:' + g + '">' + esc((song.title || '♪').slice(0, 1)) + '</div>';
+  }
+  function setBg(song){
+    var el = $('bg'), mini = $('mini');
+    if (song && song.cover && (/^data:image/.test(song.cover) || /^https?:/.test(song.cover))) {
+      el.style.backgroundImage = 'url("' + song.cover + '")';
+      el.style.background = 'url("' + song.cover + '") center/cover no-repeat';
+      if (mini) mini.style.setProperty('--mini-bg', 'url("' + song.cover + '")');
+    } else {
+      var g = song && song.cover && /^linear-gradient/.test(song.cover) ? song.cover : gradOf({grad: song ? song.seedGrad : 3});
+      el.style.background = g;
+      if (mini) mini.style.setProperty('--mini-bg', 'linear-gradient(135deg,#2b5876,#4e4376)');
+    }
+  }
+
+  /* ============ 歌库 ============ */
+  function defaultSongs(){
+    /* 第29轮（用户第2条）：歌库不再内置示例歌曲。
+       用户看到「我没添加、梦角也没收藏的歌」就是这 5 条 seed。
+       歌只应来自：用户自己添加、梦角收藏、在线搜索的结果。 */
+    return [];
+  }
+  songs = loadJSON(LIB_KEY, null);
+  if (!Array.isArray(songs)) songs = defaultSongs();
+  /* 第29轮：清掉历史版本写进歌库的 5 首内置 seed，避免老用户升级后仍看到 */
+  try{
+    if(localStorage.getItem('wcc_music_seed_purged_v29') !== '1'){
+      /* 第44轮加固：只清内置 seed，用户上传(local)与在线加入(online)一律保留。
+         原先的写法虽然也只过滤 seed，但缺少 source 为空的旧条目保护，
+         这里显式只按 source==='seed' 判定，其它保持原样，避免误删歌单。 */
+      var before = songs.length;
+      songs = songs.filter(function(s){ return !(s && s.source === 'seed'); });
+      localStorage.setItem('wcc_music_seed_purged_v29','1');
+      if (songs.length !== before) saveJSON(LIB_KEY, songs);
+    }
+  }catch(e){}
+  /* 第44轮加固：歌库读取失败/为空时，绝不能拿空数组覆盖已有条目。
+     只有真的没有存储时才写空，避免「歌单突然全没了」。 */
+  try{
+    if (!Array.isArray(songs)) songs = [];
+    if (!localStorage.getItem(LIB_KEY)) saveJSON(LIB_KEY, songs);
+  }catch(e){}
+  /* v1 的歌词只解析了 [mm:ss.xx]，[mm:ss:cc] 全被漏掉；升到 v2 时清一次缓存重拉 */
+  try {
+    if (!localStorage.getItem('wcc_music_lyrics_v3')) {
+      songs.forEach(function(s){ if(s && s.lyrics) delete s.lyrics; });
+      localStorage.setItem('wcc_music_lyrics_v3', '1');
+      saveLib();
+    }
+  } catch(e) {}
+  function saveLib(){ saveJSON(LIB_KEY, songs); }
+
+  /* ============ 音频 ============ */
+  var audio = new Audio();
+  audio.preload = 'metadata';
+  audio.autoplay = true;
+  audio.addEventListener('timeupdate', onTime);
+  audio.addEventListener('play', function(){
+    playing = true; updatePlayUI(); savePlayerState(true); keepAwake(true); setMediaSession(curSong());
+    /* 第34轮：起播成功后清掉「轻触播放键开始播放」的残留提示，避免播放中仍显示旧文案 */
+    try { var t = $('toast'); if (t && /轻触播放键|轻触任意位置/.test(t.textContent || '')) t.classList.remove('show'); } catch (e) {}
+  });
+  audio.addEventListener('pause', function(){ playing = false; updatePlayUI(); savePlayerState(true); keepAwake(false); setMediaSession(curSong()); });
+  audio.addEventListener('loadedmetadata', function(){ savePlayerState(true); });
+  /* 第44轮（用户诉求）：我这边的歌放完时，梦角有几率从源里主动推荐一首接着播。
+     规则：只在「一起听」已加入、且没开单曲循环时生效；命中概率 30%（可在设置里关）；
+     未命中就走原有 next(true) 顺播，不改变原来的播放次序语义。 */
+  var DREAM_TAKE_CHANCE = 30;
+  function dreamTakeOver(){
+    try {
+      if (repeat === 'one') return false;
+      if (!partnerJoined) return false;
+      /* 用户在设置里关掉「一起听」这项主动功能时不参与 */
+      try {
+        var fm = JSON.parse(localStorage.getItem('wcc_feat_v1') || 'null');
+        if (fm && fm.listen === false) return false;
+      } catch (e) {}
+      if (Math.random() * 100 >= DREAM_TAKE_CHANCE) return false;
+      var lib = window.WCCInteract && WCCInteract.songs;
+      var pool = (lib && lib.length) ? lib : null;
+      if (!pool) return false;
+      var picked = pool[Math.floor(Math.random() * pool.length)];
+      if (!picked || !picked.title) return false;
+      var song = {
+        id: 'dream_' + Date.now().toString(36),
+        title: picked.title,
+        artist: picked.artist || '',
+        album: '',
+        cover: '',
+        bvid: picked.bvid || '',
+        gdId: picked.lid || picked.bvid || '',
+        gdSource: picked.bvid ? 'bilibili' : 'netease',
+        lyricId: picked.lid || '',
+        source: 'online',
+        seedGrad: Math.floor(Math.random() * 6)
+      };
+      /* 已在歌库里就复用，避免重复条目堆满列表 */
+      var existed = songs.findIndex(function(x){
+        return (x.title === song.title && (x.artist || '') === (song.artist || ''));
+      });
+      if (existed > -1) { cur = existed; } else { songs.push(song); cur = songs.length - 1; }
+      saveLib(); renderLib();
+      playIndex(cur, true);
+      /* 梦角在聊天里留一句，达到「TA 主动切歌」的效果。
+         第52轮 bug 修复：原来用 dl[0].name 拼消息键，但 sendToDream/聊天页
+         一律用 d.key 作键（'wechat_msgs_'+key），于是这条留言被写到
+         一个不存在的会话里，用户在聊天页永远看不到「TA 换了一首」。
+         现在与 sendToDream 完全一致：当前 DREAM 优先，键取 key，显示名取 name。 */
+      var dName = '', dKey = '';
+      /* 当前房间的梦角优先（一起听里点过「邀请 TA」就是它）；
+         拿不到再退回通讯录第一个，与旧行为兼容。 */
+      try {
+        if (DREAM && DREAM.name) { dName = DREAM.name; dKey = DREAM.key || DREAM.name; }
+      } catch (e) {}
+      if (!dKey) {
+        try {
+          var dl = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+          if (Array.isArray(dl) && dl[0]) {
+            dKey = dl[0].key || dl[0].name || '';
+            dName = dl[0].name || dl[0].key || '';
+          }
+        } catch (e) {}
+      }
+      if (dKey) {
+        try {
+          var key = 'wechat_msgs_' + dKey;   /* 关键：必须用 key 作会话键 */
+          var arr = JSON.parse(localStorage.getItem(key) || '[]');
+          if (!Array.isArray(arr)) arr = [];
+          arr.push({
+            type: 'text', side: 'in',
+            text: '这首放完了，换一首《' + song.title + '》吧。',
+            ts: Date.now(), dreamKey: dKey
+          });
+          /* 与聊天页保持同一截断上限，避免无限膨胀 */
+          localStorage.setItem(key, JSON.stringify(arr.slice(-300)));
+        } catch (e) {}
+      }
+      toast((dName || 'TA') + ' 换了一首：' + song.title);
+      return true;
+    } catch (e) { return false; }
+  }
+  audio.addEventListener('ended', function(){
+    if (repeat === 'one') { audio.currentTime = 0; audio.play().catch(function(){}); return; }
+    if (dreamTakeOver()) return;   /* 第44轮：命中则由梦角主动切歌 */
+    next(true);
+  });
+  /* 第35轮：起播失败不再只弹一句 toast。
+     外部音源随时可能失效（本次实测 gdstudio 521、镜像站 404），
+     失败时把当前曲目的失效地址清掉、重新走一遍多源链，链上取不到才提示。 */
+  var errRetried = false;
+  audio.addEventListener('error', function(){
+    playing = false; updatePlayUI();
+    var s = curSong();
+    if (s && !errRetried) {
+      errRetried = true;
+      s.src = '';
+      try { if (s._badSrc && s.gdId) s.gdId = s.gdId; } catch (e) {}
+      fetchPlayable(s, function(u){
+        if (u) { audio.src = u; audio.play().then(function(){ errRetried = false; }).catch(function(){ errRetried = false; updatePlayUI(); }); return; }
+        errRetried = false;
+        toast('这首暂时取不到音源，换一首试试');
+      });
+      return;
+    }
+    errRetried = false;
+    toast('音频加载失败，换一首或导入本地音乐');
+  });
+
+  function updatePlayUI(){
+    var icon = playing
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5v14M15 5v14"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M8 5.4v13.2L19 12z" fill="currentColor"/></svg>';
+    $('playBtn').innerHTML = icon;
+    $('miniPlay').innerHTML = icon;
+    /* 第33轮：有播放源但因自动播放策略未能起播时，让播放键呼吸高亮，给出可见提示 */
+    try {
+      var btn = $('playBtn');
+      var needTap = !playing && !!audio.src && audio.paused;
+      if (needTap) btn.classList.add('need-tap'); else btn.classList.remove('need-tap');
+    } catch (e) {}
+  }
+  /* 系统媒体会话：锁屏/切到后台时仍显示歌曲，并接住耳机与锁屏的播放/暂停 */
+  function setMediaSession(s){
+    if (!('mediaSession' in navigator) || !s) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: s.title || '', artist: s.artist || '', album: s.album || '',
+        artwork: s.cover ? [{ src: s.cover, sizes: '500x500', type: 'image/jpeg' }] : []
+      });
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    } catch (e) {}
+  }
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('play', function(){ audio.play().catch(function(){}); });
+      navigator.mediaSession.setActionHandler('pause', function(){ audio.pause(); });
+      navigator.mediaSession.setActionHandler('previoustrack', function(){ prev(); });
+      navigator.mediaSession.setActionHandler('nexttrack', function(){ next(false); });
+      navigator.mediaSession.setActionHandler('seekto', function(d){
+        if (d && typeof d.seekTime === 'number' && audio.duration) audio.currentTime = Math.min(audio.duration, d.seekTime);
+      });
+    }
+  } catch (e) {}
+  /* 播放时申请屏幕唤醒锁，避免手机息屏立刻掐掉音频；暂停/隐藏时释放 */
+  var wakeLock = null;
+  function keepAwake(on){
+    if (!('wakeLock' in navigator)) return;
+    if (on) {
+      if (wakeLock) return;
+      navigator.wakeLock.request('screen').then(function(l){ wakeLock = l; }).catch(function(){});
+    } else if (wakeLock) {
+      try { wakeLock.release(); } catch (e) {}
+      wakeLock = null;
+    }
+  }
+  function onTime(){
+    var d = audio.duration || (curSong().dur || 0) || 0;
+    var t = audio.currentTime || 0;
+    var p = d ? Math.min(100, t / d * 100) : 0;
+    $('pfill').style.width = p + '%';
+    $('pthumb').style.left = p + '%';
+    $('curT').textContent = fmt(t);
+    $('durT').textContent = fmt(d);
+    syncLyrics(t);
+    tickTogether();
+    savePlayerState(false);
+  }
+  function curSong(){ return songs[cur] || null; }
+
+  function playIndex(i, auto, startAt){
+    if (!songs.length) return;
+    cur = (i + songs.length) % songs.length;
+    var s = songs[cur];
+    if (!s) return;
+    lyrics = s.lyrics || []; lyricIdx = -1; renderLyrics();
+    lyricsLoading = false; lyricsSeq++;
+    $('songTitle').textContent = s.title || '未命名';
+    $('songSub').textContent = (s.artist || '未知歌手') + (s.source === 'local' ? ' · 本地音乐' : (s.src ? ' · 在线完整版' : ''));
+    $('lyrTitle').textContent = s.title || '歌词';
+    /* 第44轮：B 站曲目没有可直连的音频流（CDN 需 B 站自身鉴权），
+       改由官方播放器内嵌播放；封面位复用，其余 UI 与交互完全不变。 */
+    var biliMode = isBili(s);
+    $('art').innerHTML = '<div class="tagline">一起听 · TOGETHER</div>'
+      + (biliMode ? biliHtml(s, auto !== false) : coverHtml(s));
+    /* 第81轮：B 站走内嵌时挂看门狗（风控可能只给 17 秒 error.mp4） */
+    biliWatchdog(s);
+    $('infoCover').innerHTML = coverHtml(s);
+    $('infoTitle').textContent = s.title || '未命名';
+    $('infoArtist').textContent = s.artist || '';
+    $('miniCover').innerHTML = coverHtml(s);
+    $('miniTitle').textContent = s.title || '未命名';
+    $('miniArtist').textContent = s.artist || '';
+    setMediaSession(s);
+    setBg(s);
+    updateInfo();
+    /* 第33轮：缺封面/专辑时按网易云 id 精确补齐（推荐歌单进入的场景） */
+    if ((!s.cover || !s.album) && (s.lyricId || s.gdId || isBili(s))) ensureMeta(s);
+    if (!s.lyrics || s.lyrics.length < 4) fetchLyrics(s);
+
+    function start(src){
+      if (!src) { toast('没有拿到播放源，换一首或上传本地音乐'); return; }
+      s.src = src; saveLib();
+      if (!s.lyrics || s.lyrics.length < 4) fetchLyrics(s);
+      function attach(playUrl){
+        if (!playUrl) { toast('本地音频读取失败，重新上传一次'); return; }
+        if (audio._wccRevoke) { try{ audio._wccRevoke(); }catch(e){} audio._wccRevoke = null; }
+        audio.src = playUrl;
+        if (playUrl.indexOf('blob:') === 0) audio._wccRevoke = function(){ try{ URL.revokeObjectURL(playUrl); }catch(e){} };
+        var seek = Math.max(0, Number(startAt || 0));
+        if (seek) {
+          audio.addEventListener('loadedmetadata', function once(){
+            audio.removeEventListener('loadedmetadata', once);
+            try { audio.currentTime = Math.min(seek, audio.duration || seek); } catch (e) {}
+          });
+        }
+        if (auto === false) { playing = false; updatePlayUI(); savePlayerState(true); return; }
+        audio.play().then(function(){ playing = true; updatePlayUI(); savePlayerState(true); })
+          .catch(function(){
+            /* 第33轮：自动播放被策略拦截（NotAllowedError）时的兜底。
+               先尝试静音起播（部分内核允许），仍失败则保留 src 并让播放键呼吸高亮，
+               用户轻触页面任意位置即可真正开始播放（unlockAudio 会接着 play）。 */
+            audio.muted = true;
+            audio.play().then(function(){
+              playing = true; updatePlayUI(); savePlayerState(true);
+              toast('已静音播放，轻触任意位置恢复声音');
+            }).catch(function(){
+              playing = false;
+              audio.muted = false;
+              updatePlayUI();          /* 内部会把播放键标成「待轻触」 */
+              savePlayerState(false);
+              toast('轻触播放键开始播放');
+            });
+          });
+      }
+      if (window.WCCMusicDB && String(src).indexOf('idb://') === 0) {
+        WCCMusicDB.resolve(s).then(function(r){ attach(r.src); }, function(){ attach(''); });
+      } else {
+        attach(src);
+      }
+    }
+
+    /* 第44轮：B 站曲目跳过整条取流链，绝不拿歌名去网易云模糊搜索（会拿到翻唱替身）。
+       播放器已在上面内嵌加载，这里只把 <audio> 停下，避免两路同时出声。 */
+    if (biliMode) {
+      try { audio.pause(); } catch (e) {}
+      audio.removeAttribute('src');
+      playing = false; updatePlayUI(); savePlayerState(true);
+      if (!s.lyrics || s.lyrics.length < 4) fetchLyrics(s);
+      markCurrent();
+      return;
+    }
+    if (s.src && s.source === 'local') return start(s.src);
+    /* 第30轮：统一走多源取流。原来只有 gdUrl + 一次按名搜索，
+       两处都拿不到就直接 toast，所以「点推荐的歌不播放」。现在会继续换源重试。 */
+    fetchPlayable(s, function(src){ start(src); });
+    markCurrent();
+  }
+
+  /* ============ 在线音乐：GD Studio 公开接口 ============ */
+  /* 第35轮：主源可用性熔断。gdstudio 整站 521 时返回体没有 CORS 头，
+     每次请求都会在控制台抛 CORS 错误并重试 2 次，把起播硬生生拖慢十几秒。
+     规则：一旦判定不可用，60 秒内直接跳过主源、走备用链；任意一次成功即复位。 */
+  var gdDownUntil = 0;
+  function gd(params, cb, tries){
+    if (Date.now() < gdDownUntil) { cb(null); return; }
+    var qs = Object.keys(params).map(function(k){ return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    tries = tries == null ? 2 : tries;
+    var ctl = null, timer = null;
+    try { if (window.AbortController) ctl = new AbortController(); } catch (e) {}
+    /* 单次请求 6 秒上限：主源挂掉时是整站 521，不能让它把起播拖住 */
+    if (ctl) timer = setTimeout(function(){ try { ctl.abort(); } catch (e) {} }, 6000);
+    fetch(API + '?' + qs, { cache:'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
+      .then(function(j){ if (timer) clearTimeout(timer); gdDownUntil = 0; cb(j); })
+      .catch(function(){
+        if (timer) clearTimeout(timer);
+        if (tries > 0) { setTimeout(function(){ gd(params, cb, tries-1); }, 900); return; }
+        gdDownUntil = Date.now() + 60000;   /* 熔断 60 秒，别让用户干等 */
+        cb(null);
+      });
+  }
+  function artistText(a){ return Array.isArray(a) ? a.filter(Boolean).join(' / ') : String(a || ''); }
+  function gdPic(picId, source, cb){
+    if (typeof source === 'function') { cb = source; source = 'netease'; }
+    if (!picId) { cb(''); return; }
+    /* 第71轮：先判「这是歌曲 id 还是封面 id」。
+       网易云歌曲 id 为 10 位量级（如 2087550484），封面 id 为 18 位量级（109951168959921992）。
+       传歌曲 id 给 type=pic 会 404 出坏图（用户看到的「没有专辑封面」），
+       故短 id 一律先走 type=song 反查真正的封面地址。 */
+    if (source === 'netease' && /^\d+$/.test(String(picId)) && String(picId).length < 15) {
+      nmSong(picId, function(so){ cb(so && so.pic ? so.pic : ''); });
+      return;
+    }
+    /* 第34轮：酷我/QQ 的封面来自各自接口，gdstudio 的 pic 接口只支持 netease/joox */
+    if (!isGDNative(source)) { cb(''); return; }
+    /* 第44轮：gdstudio 已整站 521，原 pic 接口每次请求都在控制台刷一片 CORS 报错，
+       封面永远空白。网易云封面改用同一条可用的 meting 通道（type=pic 直接 302 到图片），
+       img 标签可直吃该地址，无需 fetch、无 CORS 问题。joox 仍走原接口。 */
+    if ((source || 'netease') === 'netease' && /^\d+$/.test(String(picId))) {
+      cb(nmMetingAt(NM_META_ALT, 'pic', picId));
+      return;
+    }
+    gd({ types:'pic', source:source || 'netease', id:picId, size:500 }, function(j){ cb(j && j.url ? j.url : ''); });
+  }
+  function gdUrl(s, cb){
+    if (!s || !s.gdId) { cb(''); return; }
+    /* 第34轮：酷我/QQ/酷狗的 id 与 gdstudio 不通用，非原生源直接跳过，避免拿到 not supported */
+    if (!isGDNative(s.gdSource)) { cb(''); return; }
+    gd({ types:'url', source:s.gdSource || 'netease', id:s.gdId, br:320 }, function(j){
+      s.src = j && j.url ? j.url : '';
+      cb(s.src);
+    });
+  }
+
+  /* ============ 网易云镜像源（兜底） ============
+     用途：gdstudio 对部分曲目（版权/会员）返回空 url，直接导致「点推荐的歌没声音」。
+     这里提供同构的 搜索 / 取流 / 歌词 / 封面 能力，作为第二源，绝不替换主源。 */
+  /* 通用 JSON 拉取：带超时与中断，失败一律回 null（调用方继续换源） */
+  function nmGet(url, cb, ms){
+    var ctl = null, timer = null;
+    try { if (window.AbortController) ctl = new AbortController(); } catch (e) {}
+    if (ctl) timer = setTimeout(function(){ try { ctl.abort(); } catch (e) {} }, ms || 12000);
+    fetch(url, { cache:'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){ if (timer) clearTimeout(timer); cb(j); })
+      .catch(function(){ if (timer) clearTimeout(timer); cb(null); });
+  }
+  /* meting 直连地址：audio 元素可直接吃 302 跳转，不需要 CORS 预检 */
+  function nmMeting(type, id){
+    return NM_META + '?server=netease&type=' + type + '&id=' + encodeURIComponent(String(id || ''));
+  }
+  /* ============ 第71轮：按「歌曲 id」取元信息（封面/歌名/歌手） ============
+     取证（2026-12-10 实测）：
+       · meting type=pic&id=<歌曲id>  → 404 image/jpg 177B（坏图）
+         meting type=pic&id=<封面id>  → 200 真图
+         即 meting 的 pic 只认「封面 id」，歌曲 id 与封面 id 是两套 id。
+       · meting type=song&id=<歌曲id> → 200 JSON，含 pic 字段（= type=pic 的完整地址）
+         这是唯一能从歌曲 id 反查到封面 id 的公开通道，且带 CORS（ACAO:*）。
+       · api.vkeys.cn/v2/music/netease?id=… → 500「未找到当前歌曲信息」（已下线）
+     故：封面一律「歌曲id → type=song → pic 地址」，不再拼 type=pic 拿歌曲 id 硬碰。 */
+  function nmSong(id, cb){
+    if (!id) { cb(null); return; }
+    var bases = [NM_META_ALT, NM_META], i = 0, settled = false;
+    function fin(v){ if (settled) return; settled = true; cb(v); }
+    function probe(){
+      if (i >= bases.length) { fin(null); return; }
+      var u = bases[i++] + '?server=netease&type=song&id=' + encodeURIComponent(String(id));
+      nmGet(u, function(j){
+        var it = Array.isArray(j) ? j[0] : (j && j.id ? j : null);
+        if (!it || (!it.pic && !it.name)) { probe(); return; }
+        fin({
+          name: cleanTxt(it.name || ''),
+          artist: cleanTxt(artistText(it.artist)),
+          pic: it.pic ? bigPic(it.pic) : '',
+          lrc: it.lrc || '',
+          url: it.url || ''
+        });
+      }, 9000);
+    }
+    probe();
+  }
+
+  /* 同一接口换镜像：server/type/id 完全一致，只有域名不同 */
+  function nmMetingAt(base, type, id){
+    return base + '?server=netease&type=' + type + '&id=' + encodeURIComponent(String(id || ''));
+  }
+  /* 统一成 gdstudio 一样的字段：{id,name,artist,album,pic,_source,_mirror} */
+  function mdSearch(q, cb){
+    if (!q) { cb([]); return; }
+    nmGet(NM_SEARCH + '?word=' + encodeURIComponent(q) + '&num=10', function(j){
+      var arr = (j && j.data) || [];
+      var out = arr.map(function(s){
+        return {
+          id: String(s.id || ''),
+          name: s.song || '',
+          artist: cleanTxt(String(s.singer || '').replace(/\//g, ' / ')),
+          album: s.album || '',
+          pic: bigPic(s.cover || ''),
+          _source: 'netease',
+          _mirror: true
+        };
+      }).filter(function(x){ return x.id; });
+      cb(out);
+    });
+  }
+  /* 取流：meting 返回 302 → 真实 mp3。先发一个 1 字节的 Range 探测，
+     确认真的是音频才交给播放器（无效 id 会回 200 text/html，直接判失败换下一个候选）。
+     探测本身失败（部分 WebView 对 Range/CORS 更严格）就乐观放行，由播放器的 error 事件兜底重试。 */
+  function mdUrl(id, cb){
+    if (!id) { cb(''); return; }
+    /* 按优先级逐个镜像探测：只认 audio/octet-stream，且总长过短（试听）就换下一个。
+       探测本身被拦（部分 WebView 对 Range/CORS 更严格）时乐观放行当前镜像，
+       交给播放器 error 事件兜底重试，避免「一条链路受限就整首不播」。 */
+    var bases = [NM_META_ALT, NM_META], i = 0, settled = false;
+    function fin(v){ if (settled) return; settled = true; cb(v); }
+    function probe(){
+      if (i >= bases.length) { fin(''); return; }
+      var u = nmMetingAt(bases[i++], 'url', id);
+      var ctl = null;
+      try { if (window.AbortController) ctl = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function(){ try { ctl && ctl.abort(); } catch (e) {} }, 7000);
+      fetch(u, { cache:'no-store', headers:{ Range:'bytes=0-1' }, signal: ctl ? ctl.signal : undefined })
+        .then(function(r){
+          clearTimeout(timer);
+          var ct = (r.headers.get('content-type') || '').toLowerCase();
+          if (!/audio|octet-stream/.test(ct)) { probe(); return; }        /* 返回 HTML：该 id 无音频 */
+          var cr = r.headers.get('content-range') || '';
+          var m = /\/(\d+)\s*$/.exec(cr);
+          if (m && Number(m[1]) < MIN_AUDIO_BYTES) { probe(); return; }   /* 试听片段：换镜像 */
+          fin(u);
+        })
+        .catch(function(){ clearTimeout(timer); fin(u); });              /* 探测受限：乐观放行 */
+    }
+    probe();
+  }
+  /* 歌词：meting 的 lrc 接口返回纯文本 LRC（含少量翻译行），拿不到再返回空 */
+  function mdLyric(id, cb){
+    if (!id) { cb('', ''); return; }
+    /* 歌词同样按镜像优先级取；拿到不含时间轴的响应就换下一个镜像 */
+    var bases = [NM_META_ALT, NM_META], i = 0, settled = false;
+    function fin(t){ if (settled) return; settled = true; cb(t || '', ''); }
+    function probe(){
+      if (i >= bases.length) { fin(''); return; }
+      var ctl = null;
+      try { if (window.AbortController) ctl = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function(){ try { ctl && ctl.abort(); } catch (e) {} }, 12000);
+      fetch(nmMetingAt(bases[i++], 'lrc', id), { cache:'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+        .then(function(t){
+          clearTimeout(timer);
+          if (/\[\d{1,2}:\d{2}/.test(t || '')) { fin(t); return; }
+          probe();
+        })
+        .catch(function(){ clearTimeout(timer); probe(); });
+    }
+    probe();
+  }
+  /* 第33轮新增：按 id 精确补全专辑/封面。
+     推荐歌单（interact.js songFor）只带 gdId/lyricId、没有封面，
+     原逻辑只在「镜像搜索」分支里写封面，直接从 gdId 取流成功时封面永远缺失，
+     表现就是用户说的「不会匹配专辑封面」。这里补一条按 id 取详情的路径。 */
+  function mdDetail(id, cb){
+    if (!id) { cb(null); return; }
+    /* 第71轮（实测取证）：vkeys 的 ?id= 只查已下线（500 未找到当前歌曲信息），
+       故改为 meting type=song 取「歌名/歌手/封面」，专辑名再按歌名+歌手搜一次
+       并用 id 精确比对（绝不取第一个结果，避免串到别的专辑）。 */
+    nmSong(id, function(so){
+      if (!so) { cb(null); return; }
+      if (!so.name || !so.artist) { cb({ album:'', pic: so.pic || '', name: so.name || '', artist: so.artist || '' }); return; }
+      mdSearch((so.name + ' ' + so.artist).trim(), function(arr){
+        var hit = null;
+        for (var k = 0; k < (arr || []).length; k++) {
+          if (String(arr[k].id) === String(id)) { hit = arr[k]; break; }
+        }
+        cb({
+          album: (hit && hit.album) || '',
+          pic: so.pic || (hit && hit.pic) || '',
+          name: so.name,
+          artist: so.artist
+        });
+      });
+    });
+  }
+  /* 已有曲目缺封面/专辑时补齐；取不到就静默保留原样，不打扰用户 */
+  function ensureMeta(s){
+    if (!s) return;
+    /* 第72轮（实测补修）：B 站曲目没有数字 id，原先被下面的 isGDNative 守卫直接挡掉，
+       表现就是「Cold 没有封面」——列表、播放页、迷你条全是渐变占位。
+       这里先给 B 站曲目补内置封面（biliCover），命中即落库，不打网络。 */
+    if (isBili(s) && (!s.cover || !s.album)) {
+      var bc = biliCover(s.bvid);
+      if (bc && !s.cover) { s.cover = bc; saveLib(); }
+      if (!s.album) {
+        /* 第72轮：内置映射只给封面不给专辑；再按「歌名+歌手」到 QQ 源补专辑，
+           并要求歌手一致（同 metaByQQ 的校验），避免串到翻唱/同名。 */
+        metaByQQ(s.title, s.artist, function(m){
+          var changed = false;
+          if (m && m.album && !s.album) { s.album = m.album; changed = true; }
+          if (m && m.pic && !s.cover) { s.cover = m.pic; changed = true; }
+          if (!changed) return;
+          saveLib();
+          if (curSong() === s) {
+            $('infoCover').innerHTML = coverHtml(s);
+            $('miniCover').innerHTML = coverHtml(s);
+            setBg(s);
+            updateInfo();
+          }
+        });
+      }
+      if (s.cover && curSong() === s) {
+        $('infoCover').innerHTML = coverHtml(s);
+        $('miniCover').innerHTML = coverHtml(s);
+        setBg(s);
+        updateInfo();
+      }
+      return;
+    }
+    /* 第34轮：网易云镜像的 /song/detail 只认网易云 id。
+       酷我/QQ 的 rid/mid 恰好也是数字或字母，直接查会串到另一首歌的封面，
+       表现就是「换了源，封面变成别的专辑」。非网易云源一律跳过。 */
+    if (!isGDNative(s.gdSource)) return;
+    var id = String(s.lyricId || s.gdId || '');
+    if (!/^\d+$/.test(id)) return;
+    if (s.cover && s.album) return;
+    /* 第35轮：先按 id 直查，查不到再按「歌名 + 歌手」搜同名条目兜底 */
+    function apply(d){
+      if (!d) return;
+      var changed = false;
+      if (d.pic && !s.cover) { s.cover = bigPic(d.pic); changed = true; }
+      if (d.album && !s.album) { s.album = d.album; changed = true; }
+      if (!changed) return;
+      saveLib();
+      if (curSong() === s) {
+        $('art').innerHTML = '<div class="tagline">一起听 · TOGETHER</div>' + coverHtml(s);
+        $('infoCover').innerHTML = coverHtml(s);
+        $('miniCover').innerHTML = coverHtml(s);
+        setBg(s);
+        updateInfo();
+      }
+    }
+    mdDetail(id, function(d){
+      if (d) { apply(d); return; }
+      mdSearch(((s.title || '') + ' ' + (s.artist || '')).trim(), function(arr){
+        var hit = null;
+        for (var k = 0; k < (arr || []).length; k++) {
+          if (String(arr[k].id) === id) { hit = arr[k]; break; }
+        }
+        apply(hit || (arr && arr[0]) || null);
+      });
+    });
+  }
+  /* ============ 第34轮：酷我 / QQ音乐 备用源（网易云优先，其余仅兜底） ============
+     背景：gdstudio 已下架 kuwo/kugou/tencent 三个 source（返回 Value of source is not supported），
+     用户要求「音乐源再加酷我、酷狗、QQ音乐，优先网易云接口，其余备用，搜索都能搜到」。
+     实测能力（接口现状）：
+       · 酷我：搜索 JSONP 可用（search.kuwo.cn/r.s），取流可用（mobi.kuwo.cn，响应头带 ACAO:*）
+       · QQ  ：搜索经 api.vkeys.cn（有 CORS），取流可用（u.y.qq.com JSONP → sip + purl）
+       · 酷狗：搜索 JSONP 可用，但取流接口不返回 CORS 头，浏览器/WebView 内拿不到音频，故只作搜索来源
+     约束：本段只新增函数，不改动原有网易云主链路的语义与顺序。 */
+  var KWPIC = 'https://img1.kuwo.cn/star/albumcover/500/';
+  /* 酷我/QQ 返回文本里夹带 HTML 实体，统一清洗 */
+  function cleanTxt(t){
+    return String(t == null ? '' : t)
+      .replace(/\\u0026/gi, '&').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"')
+      .replace(/\s+/g, ' ').trim();
+  }
+  /* 第72轮：歌手名归一化（去空格/中点/连接符、转小写、全角转半角），用于歌词歌手校验 */
+  function normArtist(t){
+    return String(t == null ? '' : t)
+      .replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[\u00b7\u2022\u30fb\.\-_·・&\/、,，]/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  /* 极简 JSONP：挂一次性全局回调，成功/失败/超时都会清理脚本与全局变量 */
+  var _jsonpSeq = 0;
+  function jsonp(url, cb, timeout){
+    var name = 'wccjp' + (++_jsonpSeq);
+    var sc = document.createElement('script');
+    var done = false, timer = null;
+    function finish(data){
+      if (done) return; done = true;
+      if (timer) clearTimeout(timer);
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      try { if (sc.parentNode) sc.parentNode.removeChild(sc); } catch (e) {}
+      cb(data || null);
+    }
+    window[name] = function(d){ finish(d); };
+    timer = setTimeout(function(){ finish(null); }, timeout || 12000);
+    sc.onerror = function(){ finish(null); };
+    sc.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + name;
+    document.head.appendChild(sc);
+  }
+  /* gdstudio 只认 netease/joox，酷我/QQ/酷狗的 id 绝不能发给它，否则拿到「不支持」并误判为无数据 */
+  function isGDNative(src){ return !src || src === 'netease' || src === 'joox'; }
+
+  /* 酷我搜索：abslist[].DC_TARGETID / SONGNAME / ARTIST / ALBUM / web_albumpic_short */
+  function kwSearch(q, cb){
+    if (!q) { cb([]); return; }
+    var u = 'https://search.kuwo.cn/r.s?all=' + encodeURIComponent(q)
+      + '&ft=music&itemset=web_2013&client=kt&pn=0&rn=12&rformat=json&encoding=utf8';
+    jsonp(u, function(j){
+      var arr = (j && j.abslist) || [];
+      var out = [];
+      arr.forEach(function(x){
+        if (!x) return;
+        var rid = String(x.DC_TARGETID || String(x.MUSICRID || '').replace(/^MUSIC_/, '') || '');
+        if (!rid) return;
+        out.push({
+          id: rid, mid: rid,
+          name: cleanTxt(x.SONGNAME),
+          artist: cleanTxt(x.ARTIST),
+          album: cleanTxt(x.ALBUM),
+          pic: x.web_albumpic_short ? (KWPIC + String(x.web_albumpic_short).replace(/^120\//, '')) : '',
+          _source: 'kuwo'
+        });
+      });
+      cb(out);
+    });
+  }
+  /* 酷我取流：mobi 接口返回 320k mp3 直链；http 直链统一升 https */
+  function kwUrl(rid, cb){
+    if (!rid) { cb(''); return; }
+    var u = 'https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayer_ar_5.1.0.0_B_jiakong_vh.apk'
+      + '&type=convert_url_with_sign&br=320kmp3&rid=' + encodeURIComponent(rid);
+    fetch(u, { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+      var url = (j && j.data && j.data.url) ? String(j.data.url) : '';
+      cb(url ? url.replace(/^http:/, 'https:') : '');
+    }).catch(function(){ cb(''); });
+  }
+  /* QQ 搜索：vkeys 公开接口（带 CORS），data[].mid/song/singer/album/cover */
+  function qqSearch(q, cb){
+    if (!q) { cb([]); return; }
+    fetch('https://api.vkeys.cn/v2/music/tencent?word=' + encodeURIComponent(q) + '&num=12', { cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var arr = (j && j.data) || [];
+        var out = [];
+        arr.forEach(function(x){
+          var mid = String((x && x.mid) || '');
+          if (!mid) return;
+          out.push({
+            id: mid, mid: mid, qqId: String(x.id || ''),
+            name: cleanTxt(x.song), artist: cleanTxt(x.singer),
+            album: cleanTxt(x.album), pic: x.cover || '', _source: 'tencent',
+            _pay: x.pay || ''
+          });
+        });
+        cb(out);
+      }).catch(function(){ cb([]); });
+  }
+  /* QQ 取流：musicu.fcg JSONP → req.data.sip[1] + req_0.data.midurlinfo[0].purl
+     付费/无版权曲目 purl 为空（result 104003），直接回空让上层继续换源 */
+  function qqUrl(mid, cb){
+    if (!mid) { cb(''); return; }
+    var guid = '1008610086';
+    var payload = {
+      req: { module:'CDN.SrfCdnDispatchServer', method:'GetCdnDispatch',
+             param:{ guid:guid, calltype:0, userip:'' } },
+      req_0: { module:'vkey.GetVkeyServer', method:'CgiGetVkey',
+               param:{ guid:guid, songmid:[String(mid)], songtype:[0], uin:'0', loginflag:1, platform:'20' } },
+      comm: { uin:0, format:'json', ct:24, cv:0 }
+    };
+    var u = 'https://u.y.qq.com/cgi-bin/musicu.fcg?format=jsonp&data=' + encodeURIComponent(JSON.stringify(payload));
+    jsonp(u, function(j){
+      try {
+        var sip = (j && j.req && j.req.data && j.req.data.sip) || [];
+        var mi = (j && j.req_0 && j.req_0.data && j.req_0.data.midurlinfo && j.req_0.data.midurlinfo[0]) || {};
+        var purl = mi.purl || '';
+        if (!purl) { cb(''); return; }
+        var base = sip[1] || sip[0] || 'https://isure.stream.qqmusic.qq.com/';
+        cb(String(base + purl).replace(/^http:/, 'https:'));
+      } catch (e) { cb(''); }
+    });
+  }
+  /* QQ 歌词：musicu.fcg 返回 base64 编码的 LRC，解出来喂给同一套 parseLRC */
+  function qqLyric(mid, cb){
+    if (!mid) { cb('', ''); return; }
+    var payload = {
+      req_0: { module:'music.musichallSong.PlayLyricInfo', method:'GetPlayLyricInfo',
+               param:{ songMID:String(mid) } },
+      comm: { ct:11, cv:0, format:'json' }
+    };
+    var u = 'https://u.y.qq.com/cgi-bin/musicu.fcg?format=jsonp&data=' + encodeURIComponent(JSON.stringify(payload));
+    jsonp(u, function(j){
+      try {
+        var b64 = (j && j.req_0 && j.req_0.data && j.req_0.data.lyric) || '';
+        if (!b64) { cb('', ''); return; }
+        var txt = '';
+        try { txt = decodeURIComponent(escape(window.atob(b64))); } catch (e) { txt = ''; }
+        cb(txt, '');
+      } catch (e) { cb('', ''); }
+    });
+  }
+  /* 第72轮：歌名归一化（去括号后缀、去标点空格、转小写），用于跨源精确比对 */
+  function normTitle(t){
+    return String(t == null ? '' : t)
+      .replace(/[（(【\[].*?[)）】\]]/g, '')
+      .replace(/[\s\-_·・&\/、,，.。!！?？'"“”]/g, '')
+      .trim().toLowerCase();
+  }
+  /* 第72轮：按「歌名 + 歌手」到 QQ 源取歌词，且**必须**校验歌手，
+     杜绝 LRCLIB 那种「同名串词」（Cold 萨吉被套上 Lowell George 的词）。
+     用途：B 站曲目没有网易云 id，原先只能落到 LRCLIB 按歌名瞎搜。 */
+  function lyricByQQ(title, artist, cb){
+    if (!title) { cb(''); return; }
+    qqSearch((String(title) + ' ' + String(artist || '')).trim(), function(arr){
+      var wantT = normTitle(title), want = normArtist(artist || ''), hit = null;
+      (arr || []).forEach(function(it){
+        if (hit || !it) return;
+        if (normTitle(it.name) !== wantT) return;
+        var g = normArtist(it.artist || '');
+        if (want && g && g.indexOf(want) < 0 && want.indexOf(g) < 0) return;
+        hit = it;
+      });
+      if (!hit) { cb(''); return; }
+      qqLyric(hit.id, function(lrc){
+        cb(lrc && parseLRC(lrc, '').length >= 4 ? lrc : '');
+      });
+    });
+  }
+  /* ============ 第80轮新增：酷狗歌词源 ============
+     解决什么（用户：Cold 没歌词、歌词匹配不到）：
+       「Cold（萨吉）」在网易云/QQ 都没有版权可搜（两边搜索都返回 []），
+       第72轮退到 QQ 搜索必然拿到空 → 再落 LRCLIB 按歌名搜就会串成
+       Lowell George 的同名歌，歌词完全对不上。
+     取证（2026-12-10 实测）：
+       api.qijieya.cn/meting/?server=kugou&type=search 能搜到正版
+       「Cold - 萨吉」（hash f260e9c8…），其 type=lrc 返回完整原唱词
+       （[ar:萨吉]、192 秒、逐句带时间轴，实测 60+ 行）。
+       酷狗 type=url 不返回音频流，所以只借它的【歌词】，音频仍走 B 站内嵌，不改变播放链路。
+     参数：title 歌名 / artist 歌手 / cb(lrcText) 命中回原文，未命中回 '' */
+  function lyricByKugou(title, artist, cb){
+    if (!title) { cb(''); return; }
+    var q = (String(title) + ' ' + String(artist || '')).trim();
+    fetch(NM_META_ALT + '?server=kugou&type=search&id=' + encodeURIComponent(q), { cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        if (!Array.isArray(arr) || !arr.length) { cb(''); return; }
+        var wantT = normTitle(title), want = normArtist(artist || ''), hit = null;
+        arr.forEach(function(it){
+          if (hit || !it) return;
+          /* 歌名必须同名；歌手必须互相包含，避免串到别人的同名曲 */
+          if (normTitle(it.name) !== wantT) return;
+          var g = normArtist(it.artist || '');
+          if (want && g && g.indexOf(want) < 0 && want.indexOf(g) < 0) return;
+          hit = it;
+        });
+        if (!hit || !hit.lrc) { cb(''); return; }
+        fetch(hit.lrc, { cache:'no-store' })
+          .then(function(r){ return r.text(); })
+          .then(function(lrc){
+            /* 与其它源统一口径：少于 4 行有效歌词视为没拿到 */
+            cb(lrc && parseLRC(lrc, '').length >= 4 ? lrc : '');
+          })
+          .catch(function(){ cb(''); });
+      })
+      .catch(function(){ cb(''); });
+  }
+  /* 第72轮：按「歌名 + 歌手」到 QQ 源找同名同歌手条目，取封面/专辑（B 站曲目用） */
+  function metaByQQ(title, artist, cb){
+    if (!title) { cb(null); return; }
+    qqSearch((String(title) + ' ' + String(artist || '')).trim(), function(arr){
+      var wantT = normTitle(title), want = normArtist(artist || ''), hit = null;
+      (arr || []).forEach(function(it){
+        if (hit || !it) return;
+        if (normTitle(it.name) !== wantT) return;
+        var g = normArtist(it.artist || '');
+        if (want && g && g.indexOf(want) < 0 && want.indexOf(g) < 0) return;
+        hit = it;
+      });
+      cb(hit ? { pic: bigPic(hit.pic || ''), album: hit.album || '' } : null);
+    });
+  }
+  /* 封面：镜像源的 picUrl 常带 ?param=40y40，统一换成 500 图 */
+  function bigPic(url){
+    if (!url) return '';
+    return String(url).replace(/^http:/, 'https:').replace(/param=\d+y\d+/, 'param=500y500');
+  }
+
+  /* ============ 统一取播放地址（多源，绝不空着回去） ============
+     顺序：本地 → 已缓存直链 → gdstudio(原 gdId) → 网易云镜像(搜索多候选试流) → joox 兜底 */
+  function fetchPlayable(s, cb){
+    if (!s) { cb(''); return; }
+    /* 第44轮：B 站曲目由内嵌播放器负责出声，不进取流链（防翻唱替身） */
+    if (isBili(s)) { cb(''); return; }
+    if (s.source === 'local' && s.src) { cb(s.src); return; }
+    var done = false;
+    function ok(u){ if (done) return; done = true; if (u) { s.src = u; } cb(u || ''); }
+
+    function stepMirror(next){
+      /* 第30轮加固：原来只拿「歌名+歌手」搜一次、试前 4 个候选，
+         结果热门原版没版权时（成都/光年之外/遇见…）明明有翻唱可播也搜不到。
+         现在分两轮：① 歌名+歌手 ② 只歌名，各试前 6 个候选，命中即停。 */
+      var title = String(s.title || '').trim();
+      var artist = (s.artist && s.artist !== '本地音乐') ? String(s.artist).trim() : '';
+      if (!title && !artist) { next(''); return; }
+      var queries = [];
+      if (title && artist) queries.push(title + ' ' + artist);
+      if (title) queries.push(title);
+      else queries.push(artist);
+
+      var qi = 0;
+      (function nextQuery(){
+        if (qi >= queries.length) { next(''); return; }
+        var q = queries[qi++];
+        mdSearch(q, function(arr){
+          if (!arr || !arr.length) { nextQuery(); return; }
+          var i = 0;
+          (function tryOne(){
+            if (i >= Math.min(6, arr.length)) { nextQuery(); return; }
+            var it = arr[i++];
+            mdUrl(it.id, function(u){
+              if (u) {
+                /* 顺手把这首歌的元信息补全，封面/歌词都跟着来 */
+                /* 第34轮：镜像命中即网易云曲目，id/源/歌词 id 必须一起对齐，
+                   否则会出现「放的是 A 版、歌词按 B 版找」的错位 */
+                s.gdId = String(it.id || '');
+                s.gdSource = 'netease';
+                s.lyricId = String(it.id || '');
+                s.lyricId = s.lyricId || it.id;
+                s.album = s.album || it.album || '';
+                if (it.pic && !s.cover) applyCover(s, it.pic);
+                if (!s.lyrics || s.lyrics.length < 4) setTimeout(function(){ lyricsLoading = false; fetchLyrics(s); }, 400);
+                saveLib();
+                next(u);
+              } else tryOne();
+            });
+          })();
+        });
+      })();
+    }
+    function stepJoox(next){
+      searchGDJoox(((s.title || '') + ' ' + (s.artist || '')).trim(), function(arr){
+        if (!arr || !arr.length) { next(''); return; }
+        var it = arr[0];
+        var id = String(it.url_id || it.id || '');
+        if (!id) { next(''); return; }
+        gd({ types:'url', source:'joox', id:id, br:320 }, function(j){
+          next(j && j.url ? j.url : '');
+        });
+      });
+    }
+
+    /* 酷我兜底：按歌名(±歌手)搜，最多试 4 首，命中即停 */
+    function stepKuwo(next){
+      var title = String(s.title || '').trim();
+      if (!title) { next(''); return; }
+      var artist = (s.artist && s.artist !== '本地音乐') ? String(s.artist).trim() : '';
+      function tryList(arr){
+        if (!arr || !arr.length) { next(''); return; }
+        var i = 0;
+        (function one(){
+          if (i >= Math.min(4, arr.length)) { next(''); return; }
+          var it = arr[i++];
+          kwUrl(it.mid || it.id, function(u){
+            if (!u) { one(); return; }
+            s.gdId = String(it.mid || it.id || '');
+            s.gdSource = 'kuwo';
+            s.lyricId = s.gdId;
+            s.album = s.album || it.album || '';
+            if (it.pic && !s.cover) applyCover(s, it.pic);
+            if (!s.lyrics || s.lyrics.length < 4) setTimeout(function(){ lyricsLoading = false; fetchLyrics(s); }, 400);
+            saveLib();
+            next(u);
+          });
+        })();
+      }
+      kwSearch((title + ' ' + artist).trim(), function(arr){
+        if (arr && arr.length) { tryList(arr); return; }
+        kwSearch(title, tryList);
+      });
+    }
+    /* QQ 兜底：同名曲目优先挑非付费条目，付费条目取流为空会自动跳过 */
+    function stepQQ(next){
+      var title = String(s.title || '').trim();
+      if (!title) { next(''); return; }
+      var artist = (s.artist && s.artist !== '本地音乐') ? String(s.artist).trim() : '';
+      function tryList(arr){
+        if (!arr || !arr.length) { next(''); return; }
+        var list = arr.slice(0).sort(function(a, b){
+          var fa = a._pay ? 1 : 0, fb = b._pay ? 1 : 0;
+          return fa - fb;
+        });
+        var i = 0;
+        (function one(){
+          if (i >= Math.min(4, list.length)) { next(''); return; }
+          var it = list[i++];
+          qqUrl(it.mid || it.id, function(u){
+            if (!u) { one(); return; }
+            s.gdId = String(it.mid || it.id || '');
+            s.gdSource = 'tencent';
+            s.lyricId = s.gdId;
+            s.album = s.album || it.album || '';
+            if (it.pic && !s.cover) applyCover(s, it.pic);
+            if (!s.lyrics || s.lyrics.length < 4) setTimeout(function(){ lyricsLoading = false; fetchLyrics(s); }, 400);
+            saveLib();
+            next(u);
+          });
+        })();
+      }
+      qqSearch((title + ' ' + artist).trim(), function(arr){
+        if (arr && arr.length) { tryList(arr); return; }
+        qqSearch(title, tryList);
+      });
+    }
+
+    var chain = [];
+    var src0 = s.gdSource || '';
+    /* 第34轮：用户从酷我/QQ 搜索结果里点选的歌，优先用原源播放；
+       其余情况仍严格「网易云优先」 */
+    if (s.gdId && src0 === 'tencent') chain.push(function(next){ qqUrl(s.gdId, next); });
+    else if (s.gdId && src0 === 'kuwo') chain.push(function(next){ kwUrl(s.gdId, next); });
+    /* 第30轮：推荐歌单带的是网易云数字 ID，gdstudio 取不到时镜像源能直接按 ID 取流，
+       比重新搜索快也更准。 */
+    if (s.gdId && /^\d+$/.test(String(s.gdId)) && isGDNative(src0)) {
+      chain.push(function(next){ mdUrl(String(s.gdId), function(u){ next(u || ''); }); });
+    }
+    /* 第38轮：顺序对调。gdstudio 已整站不可用（CORS 全失败），排在前面会让每次起播
+       都先白等 2~6 秒超时，用户感知就是「点进去不播放」。
+       meting 直连由 audio 直接 302 拉流、无 CORS 预检，实测可播，故提到第一位；
+       gdstudio 不删除，只退到后面兜底（源数量与功能完全不变）。 */
+    if (s.gdId && isGDNative(src0)) chain.push(function(next){ gdUrl(s, next); });
+    chain.push(stepMirror);
+    chain.push(stepJoox);
+    /* 第34轮：网易云(含镜像/joox)都拿不到时，再试酷我、QQ 两个备用源 */
+    if (src0 !== 'kuwo') chain.push(stepKuwo);
+    if (src0 !== 'tencent') chain.push(stepQQ);
+    /* 没有任何 id 的歌：先去搜，再取流 */
+    if (!s.gdId) chain.unshift(function(next){ resolveMeta(s, function(){ next(''); }); });
+
+    var k = 0;
+    (function run(){
+      if (k >= chain.length) { ok(''); return; }
+      chain[k++](function(u){ if (u) { ok(u); return; } run(); });
+    })();
+  }
+
+  /* 只补元信息（gdId/封面/歌词），不关心播放地址 */
+  function resolveMeta(s, cb){
+    if (!s || !s.title) { cb && cb(); return; }
+    var q = ((s.title || '') + ' ' + (s.artist && s.artist !== '本地音乐' ? s.artist : '')).trim();
+    function viaGD(){
+      searchGD(q, function(arr){
+        if (arr && arr.length) { applyGD(s, arr[0]); cb && cb(); return; }
+        mdSearch(q, function(m){
+          if (m && m.length) applyMirror(s, m[0]);
+          cb && cb();
+        });
+      });
+    }
+    viaGD();
+  }
+  function applyMirror(s, it){
+    if (!s || !it) return;
+    s.gdId = s.gdId || String(it.id || '');
+    s.gdSource = s.gdSource || 'netease';
+    s.lyricId = s.lyricId || String(it.id || '');
+    s.album = it.album || s.album || '';
+    if (!s.title) s.title = it.name || '';
+    if (!s.artist) s.artist = it.artist || '';
+    if (it.pic) applyCover(s, it.pic);
+    if (!s.lyrics || s.lyrics.length < 4) setTimeout(function(){ lyricsLoading = false; fetchLyrics(s); }, 500);
+    saveLib();
+  }
+  /* 统一写封面：本地/在线都走这里，保证「换歌词/换版本」时封面同步换 */
+  function applyCover(s, url){
+    var u = bigPic(url);
+    if (!s || !u || /^linear-gradient/.test(u)) return;
+    s.cover = u;
+    saveLib();
+    if (curSong() === s) {
+      $('art').innerHTML = '<div class="tagline">一起听 · TOGETHER</div>' + coverHtml(s);
+      $('infoCover').innerHTML = coverHtml(s);
+      $('miniCover').innerHTML = coverHtml(s);
+      setBg(s);
+    }
+  }
+  function searchGDJoox(q, cb){
+    if (!q) { cb([]); return; }
+    gd({ types:'search', source:'joox', name:q, count:10, pages:1 }, function(j){
+      var arr = Array.isArray(j) ? j : [];
+      arr.forEach(function(x){ if (x && !x._source) x._source = 'joox'; });
+      cb(arr);
+    });
+  }
+  function applyGD(s, it){
+    if (!s || !it) return;
+    s.gdId = String(it.url_id || it.id || '');
+    s.gdSource = it._source || it.source || 'netease';
+    s.picId = it.pic_id || '';
+    s.lyricId = it.lyric_id || it.id || '';
+    s.album = it.album || s.album || '';
+    if (!s.title) s.title = it.name || '';
+    if (!s.artist) s.artist = artistText(it.artist);
+    if (s.picId) gdPic(s.picId, s.gdSource || 'netease', function(url){
+      if (url) {
+        s.cover = url;
+        if (curSong() === s) {
+          $('art').innerHTML = '<div class="tagline">一起听 · TOGETHER</div>' + coverHtml(s);
+          $('infoCover').innerHTML = coverHtml(s);
+          $('miniCover').innerHTML = coverHtml(s);
+          setBg(s);
+        }
+        saveLib();
+      }
+    });
+    /* 搜到网易云 ID 后，歌词也换成带翻译的版本 */
+    if (s.lyricId) setTimeout(function(){ lyricsLoading = false; fetchLyrics(s); }, 700);
+  }
+  function searchGD(q, cb){
+    function tag(arr, src){ (arr||[]).forEach(function(x){ if(x && !x._source) x._source = src; }); return arr; }
+    gd({ types:'search', source:'netease', name:q, count:20, pages:1 }, function(j){
+      if (Array.isArray(j) && j.length) return cb(tag(j,'netease'));
+      gd({ types:'search', source:'joox', name:q, count:20, pages:1 }, function(j2){
+        var jj = tag(Array.isArray(j2) ? j2 : [],'joox');
+        if (jj.length) return cb(jj);
+        /* 第30轮：gdstudio 两个源都空时，用网易云镜像再搜一次（保证「搜不到歌」不再是死角） */
+        mdSearch(q, function(m){ cb(m || []); });
+      });
+    });
+  }
+  function resolveByName(s, cb){
+    if (!s || !s.title) { cb(''); return; }
+    searchGD((s.title + ' ' + (s.artist || '')).trim(), function(arr){
+      if (!arr || !arr.length) { searchGD(s.title, function(arr2){ pick(arr2); }); return; }
+      pick(arr);
+    });
+    function pick(arr){
+      if (!arr || !arr.length) { cb(''); return; }
+      var best = arr[0];
+      for (var i=0;i<arr.length;i++){
+        var t = String(arr[i].name || '').toLowerCase();
+        if (t === String(s.title).toLowerCase()) { best = arr[i]; break; }
+        if (String(s.title || '').length > 3 && t.indexOf(String(s.title).toLowerCase().slice(0,4)) > -1) { best = arr[i]; }
+      }
+      if (best && best._mirror) {
+        applyMirror(s, best);
+        fetchPlayable(s, function(src){ cb(src); });
+        return;
+      }
+      applyGD(s, best);
+      gdUrl(s, function(src){
+        /* gdstudio 取流为空时，别急着放弃——继续走多源 */
+        if (src) { cb(src); return; }
+        fetchPlayable(s, function(src2){ cb(src2); });
+      });
+    }
+  }
+
+  /* 第42轮：记录最近一次「起播成功」的时刻。
+     自动播放被浏览器策略拦住时，页面上任意轻触会把音频拉起（unlockAudio），
+     如果这一次轻触正好落在播放键上，click 里的 togglePlay 会看到 paused=false 而误判为「要暂停」，
+     一次手势里 play→pause 互相抵消。加 600ms 防抖：刚起播过就不再当成暂停。 */
+  var lastStartAt = 0;
+  audio.addEventListener('playing', function(){ lastStartAt = Date.now(); });
+  function togglePlay(){
+    /* 第44轮：B 站曲目由内嵌播放器自行控制，播放键不再驱动 <audio>，
+       否则会出现「按了播放键，页面在播另一路静音音频」。 */
+    if (isBili(curSong())) { toast('这首在内嵌播放器里播放，点播放器即可'); return; }
+    var s = curSong();
+    if (!s) { openLib(); return; }
+    if (!audio.src || !s.src) { playIndex(cur); return; }
+    if (audio.paused) {
+      lastStartAt = Date.now();
+      userPaused = false;   /* 第69轮：用户主动按播放 → 解除「主动暂停」标记 */
+      audio.play().catch(function(){ toast('播放失败，试试本地音乐'); });
+    }
+    else if (Date.now() - lastStartAt < 600) { /* 刚被同一次手势拉起，忽略这次「暂停」 */ }
+    else { userPaused = true; audio.pause(); }   /* 第69轮：用户主动暂停 → 打标记 */
+  }
+  function prev(){ if (audio.currentTime > 3) { audio.currentTime = 0; savePlayerState(true); return; } playIndex(cur - 1); }
+  function next(auto){
+    if (repeat === 'one' && auto) { audio.currentTime = 0; audio.play().catch(function(){}); return; }
+    playIndex(cur + 1, auto);
+  }
+
+  /* ============ 歌词 ============ */
+  function parseLRC(text, transText){
+    var out = [];
+    var trMap = {};
+    if (transText) {
+      String(transText).split(/\r?\n/).forEach(function(line){
+        var m = line.match(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/);
+        if (!m) return;
+        var t = parseInt(m[1],10) * 60 + parseInt(m[2],10) + (m[3] ? parseInt(m[3],10) / Math.pow(10, m[3].length) : 0);
+        var tr = line.replace(/\[[^\]]+\]/g, '').trim();
+        if (tr) trMap[t.toFixed(2)] = tr;
+      });
+    }
+    String(text || '').split(/\r?\n/).forEach(function(line){
+      var m = line.match(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/);
+      if (!m) return;
+      var t = parseInt(m[1],10) * 60 + parseInt(m[2],10) + (m[3] ? parseInt(m[3],10) / Math.pow(10, m[3].length) : 0);
+      var txt = line.replace(/\[[^\]]+\]/g, '').trim();
+      if (!txt) return;
+      /* 音乐平台歌词头部常混入制作名单/翻唱说明，别把它们当正文堆在开头。
+         第81轮补强：酷狗歌词（Cold/萨吉）实测头部有
+         「萨吉 - Cold」「合声编写：走走」「人声录音：张德龙@…」「OP：…」
+         这类行，原词表没覆盖到，会当成正文显示出来。 */
+      if (/^(作词|作曲|编曲|制作人|监制|企划|录音|混音|母带|主唱|伴唱|吉他|贝斯|鼓|弦乐|打击乐)/.test(txt)) return;
+      if (/翻自|翻唱|原唱|Cover|词曲|出品|发行|制作人|编曲|监制|企划/i.test(txt) && txt.length < 80) return;
+      /* 「标签：内容」形态的制作名单行。
+         第81轮再补：「宣传推广：杨慧颖、杨佩」「OP：D-Jin Music(北京…)」这类
+         带顿号/括号的名单，前面按句读的判断会漏掉。改为按位置判断——
+         歌词正文开头（前 14 行）出现「xxx：yyy」一律视为元信息丢弃，
+         正文中后段不拦（避免误删带冒号的正式歌词）。 */
+      if (out.length < 14 && /^[^：:]{1,12}[：:]/.test(txt)) return;
+      if (/^[\u4e00-\u9fa5A-Za-z][\u4e00-\u9fa5A-Za-z0-9 ]{1,9}[：:]/.test(txt) &&
+          txt.length <= 46 && !/[。！？，、；]/.test(txt)) return;
+      /* 「歌手 - 歌名」形态的标题行 */
+      if (/^[^-]{1,20}\s-\s[^-]{1,30}$/.test(txt) && txt.length <= 34 && out.length === 0) return;
+      out.push({ t:t, text:txt, tr:trMap[t.toFixed(2)] || '' });
+    });
+    out.sort(function(a,b){ return a.t - b.t; });
+    if (!out.length && String(text || '').trim()) {
+      /* 本地音频内嵌的 USLT 经常是纯文本，没有时间轴：按行均分，至少能显示 */
+      var plain = String(text).split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+      if (plain.length) out = plain.map(function(x, i){ return { t: i * 3, text: x, tr: '' }; });
+    }
+    return out;
+  }
+  function fetchLyrics(s){
+    if (!s || lyricsLoading) return;
+    lyricsLoading = true;
+    var token = ++lyricsSeq;
+    function done(lrc, tr, source){
+      if (token !== lyricsSeq) return;
+      if (lrc && String(lrc).trim()) {
+        s.lyrics = parseLRC(lrc, tr || '');
+        if (source) s.lyricSource = source;
+        saveLib();
+        if (curSong() === s) {
+          lyrics = s.lyrics;
+          renderLyrics();
+        }
+      } else {
+        if (curSong() === s) { lyrics = []; renderLyrics(); }
+      }
+      lyricsLoading = false;
+    }
+    /* 第34轮：酷我 / QQ 源不走网易云歌词接口（id 体系不同，会取到错版本或空） */
+    var srcNow = s.gdSource || 'netease';
+    /* 第72轮（实测补修）：B 站曲目没有网易云 id，原先直接落到 LRCLIB 按歌名搜，
+       结果 Cold（萨吉）被套上 Lowell George 的同名歌词。现在先按「歌名+歌手」
+       到 QQ 源取原唱词（已实测 [ar:萨吉] 正确），拿不到再走 LRCLIB 且强制校验歌手。 */
+    /* 第81轮（实测补修）：B 站曲目改为三源接力 —— 酷狗 → QQ → LRCLIB。
+       原因：Cold（萨吉）在网易云/QQ 均无版权（search 返回 []），原链路必然
+       落到 LRCLIB 被同名他人歌词污染；实测酷狗有正版原唱词（[ar:萨吉]、
+       192 秒、60+ 行），所以把酷狗提到第一顺位，其余源保留不动。 */
+    if (isBili(s)) {
+      lyricByKugou(s.title, s.artist, function(lrc){
+        if (lrc) return done(lrc, '', 'kugou');
+        lyricByQQ(s.title, s.artist, function(lrc2){
+          if (lrc2) return done(lrc2, '', 'tencent');
+          lrclib();
+        });
+      });
+      return;
+    }
+    if (srcNow === 'tencent' && s.lyricId) {
+      qqLyric(s.lyricId, function(lrc){
+        if (lrc && parseLRC(lrc, '').length >= 4) return done(lrc, '', 'tencent');
+        lrclib();
+      });
+      return;
+    }
+    if (srcNow === 'kuwo') {
+      /* 酷我歌词接口已限制外部调用（返回 301 音乐查询失败），直接按歌名/歌手走 LRCLIB */
+      lrclib();
+      return;
+    }
+    /* 第38轮：顺序与你看到的症状有关。原来先问 gdstudio（已整站不可用），
+       每次都要先失败两轮才轮到可用源，歌词就「半天不出来」。
+       现改为：1) meting 直连歌词  2) vkeys 歌词(含翻译)  3) gdstudio  4) LRCLIB 兜底。
+       四个来源一个都没删，只调了先问谁。 */
+    if (s.lyricId) {
+      mdLyric(s.lyricId, function(lrc, tr){
+        if (lrc && parseLRC(lrc, tr).length >= 4) return done(lrc, tr, 'netease');
+        nmGet(NM_SEARCH + '/lyric?id=' + encodeURIComponent(String(s.lyricId)), function(j){
+          var d = (j && j.data) || {};
+          var l2 = d.lrc || '';
+          if (l2 && parseLRC(l2, d.trans || '').length >= 4) return done(l2, d.trans || '', 'netease');
+          viaGD();
+        });
+      });
+    } else {
+      lrclib();
+    }
+    function viaGD(){
+      gd({ types:'lyric', source:s.gdSource || 'netease', id:s.lyricId }, function(j){
+        if (j && j.lyric) {
+          var net = parseLRC(j.lyric, j.tlyric);
+          if (net.length >= 4) return done(j.lyric, j.tlyric, 'netease');
+        }
+        lrclib();
+      });
+    }
+    function lrclib(){
+      /* 第34轮：酷我/QQ 源的歌名常带「(DJ版)」「(Live)」这类后缀，直接搜不到词。
+         这里两轮兜底：①歌名+歌手 ②去掉括号后缀只搜歌名。
+         第72轮（实测补修）：LRCLIB 只按歌名搜时会把同名歌串过来——
+         Cold（萨吉 / B 站）被匹配成 Lowell George《Cold》，歌词完全不对。
+         现在对返回结果做「歌手校验」：条目 artistName 与本站歌手无交集就丢弃，
+         绝不拿别人的词硬套。中文歌手再加一轮 q= 全文检索兜底。 */
+      var raw = String(s.title || '');
+      var clean = raw.replace(/[（(【\[].*?[)）】\]]/g, '').replace(/\s+/g, ' ').trim() || raw;
+      var want = normArtist(s.artist || '');
+      function artistOk(it){
+        if (!want) return true;                       /* 没有可比的歌手信息，放行 */
+        var got = normArtist((it && (it.artistName || it.artist)) || '');
+        if (!got) return false;                       /* 有条目却没歌手：不可信 */
+        if (got === want) return true;
+        /* 双向包含即视为同一歌手（「二宮愛」/「二宫爱·FLY COAST」这类写法差异） */
+        if (got.indexOf(want) > -1 || want.indexOf(got) > -1) return true;
+        var w = want.split(/[\s\/、,，&·]+/), g = got.split(/[\s\/、,，&·]+/);
+        for (var a = 0; a < w.length; a++) {
+          if (w[a] && w[a].length > 1 && g.indexOf(w[a]) > -1) return true;
+        }
+        return false;
+      }
+      var tries = [
+        'https://lrclib.net/api/search?track_name=' + encodeURIComponent(raw) + '&artist_name=' + encodeURIComponent(s.artist || ''),
+        'https://lrclib.net/api/search?track_name=' + encodeURIComponent(clean) + '&artist_name=' + encodeURIComponent(s.artist || ''),
+        'https://lrclib.net/api/search?q=' + encodeURIComponent((clean + ' ' + (s.artist || '')).trim())
+      ];
+      var ti = 0;
+      (function one(){
+        if (ti >= tries.length) { done(''); return; }
+        fetch(tries[ti++], { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(arr){
+          var list = Array.isArray(arr) ? arr : [];
+          var item = null;
+          for (var k = 0; k < list.length; k++) {
+            var txt = list[k] && (list[k].syncedLyrics || list[k].plainLyrics);
+            if (txt && artistOk(list[k])) { item = list[k]; break; }
+          }
+          var body = item && (item.syncedLyrics || item.plainLyrics);
+          if (body) { done(body, '', 'lrclib'); return; }
+          one();
+        }).catch(function(){ one(); });
+      })();
+    }
+  }
+  function renderLyrics(){
+    var box = $('lyrList');
+    if (!lyrics || !lyrics.length) { box.innerHTML = '<div class="lyr-empty">歌词加载中…<br><span style="font-size:11px;opacity:.6">播放后会按歌手/歌名自动补齐同步歌词</span></div>'; updateFloat(); return; }
+    box.innerHTML = lyrics.map(function(l, i){
+      return '<div class="lyr-line" data-i="' + i + '">' + esc(l.text) +
+        (l.tr ? '<span class="tr">' + esc(l.tr) + '</span>' : '') + '</div>';
+    }).join('');
+    lyricIdx = -1;
+    syncLyrics(audio.currentTime || 0);
+  }
+  function syncLyrics(t){
+    if (!lyrics || !lyrics.length) return;
+    var idx = -1;
+    for (var i = 0; i < lyrics.length; i++) { if (lyrics[i].t <= t + 0.18) idx = i; else break; }
+    if (idx === lyricIdx) return;
+    lyricIdx = idx;
+    var rows = $('lyrList').querySelectorAll('.lyr-line');
+    rows.forEach(function(el, i){ el.classList.toggle('cur', i === idx); });
+    var curEl = rows[idx];
+    if (curEl) {
+      var box = $('lyrList');
+      box.scrollTo({ top: curEl.offsetTop - box.clientHeight / 2 + curEl.offsetHeight / 2, behavior:'smooth' });
+    }
+    updateFloat();
+  }
+  function updateFloat(){
+    if (!floatOn) return;
+    var idx = lyricIdx;
+    var arr = lyrics || [];
+    function txt(i){ return arr[i] ? arr[i].text : ''; }
+    $('fl0').textContent = txt(idx - 1);
+    $('fl1').textContent = txt(idx >= 0 ? idx : 0);
+    $('fl2').textContent = txt(idx + 1);
+    $('fl1').className = 'fl cur';
+  }
+
+  /* ============ 页面切换 ============ */
+  function go(p){
+    page = Math.max(0, Math.min(2, p));
+    document.body.setAttribute('data-page', String(page));
+    document.querySelectorAll('.dot').forEach(function(d, i){ d.classList.toggle('on', i === page); });
+  }
+  (function gesture(){
+    var sx = 0, sy = 0, active = false;
+    var stage = $('stage');
+    stage.addEventListener('touchstart', function(e){ if (e.touches.length !== 1) return; active = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+    stage.addEventListener('touchend', function(e){
+      if (!active) return; active = false;
+      var t = e.changedTouches[0]; var dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      if (dx < 0) go(page + 1);
+      else go(page === 0 ? 2 : page - 1);
+    }, {passive:true});
+    /* 桌面端也能用鼠标左右拖动：封面右滑直接到「一起听」，歌词左滑到「一起听」 */
+    var mdown = false, mx = 0, my = 0;
+    stage.addEventListener('mousedown', function(e){
+      if (e.target.closest('button,input,.sheet,.mask,.lib-mask,.share-sheet')) return;
+      mdown = true; mx = e.clientX; my = e.clientY;
+    });
+    stage.addEventListener('mouseup', function(e){
+      if (!mdown) return; mdown = false;
+      var dx = e.clientX - mx, dy = e.clientY - my;
+      if (Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      if (dx < 0) go(page + 1);
+      else go(page === 0 ? 2 : page - 1);
+    });
+    document.querySelectorAll('.dot').forEach(function(d, i){ d.addEventListener('click', function(){ go(i); }); });
+  })();
+
+  /* ============ 一起听信息 ============ */
+  function keyOfSong(s){ return (s && (s.id || s.title)) || 'unknown'; }
+  function ensureImp(song){
+    var k = keyOfSong(song);
+    var all = impCache[k] || (impCache[k] = {});
+    var dk = DREAM.key || DREAM.name || 'solo';
+    if (!all[dk]) all[dk] = { tags:[], pref:0, fav:false, updated:0 };
+    return all[dk];
+  }
+  function updateInfo(){
+    var s = curSong();
+    /* 第52轮修复：原来歌库为空时 `if(!s) return;` 直接跳过整块刷新，
+       于是「一起听」卡片一直显示占位的「梦角 / 同一首歌，同一段时间」，
+       用户看不到自己邀请的是谁。现在没有歌曲也刷新梦角区，
+       只有依赖具体歌曲的部分（印象卡、喜欢程度）才跳过。 */
+    var has = !!DREAM.key;
+    $('dreamName').textContent = has ? (DREAM.name || DREAM.key) : '还没有邀请梦角';
+    $('dreamSub').textContent = has
+      ? (partnerJoined ? '已经进入房间 · 正在一起听' : '已选择 · 点右上角邀请 TA 加入')
+      : '先自己听，想一起听时点右上角邀请';
+    var av = $('dreamAv');
+    if (has && DREAM.avatar) av.innerHTML = '<img src="' + esc(DREAM.avatar) + '" alt="">';
+    else if (has) { av.innerHTML = esc((DREAM.name || '梦').slice(-1)); av.style.background = gradOf(DREAM); }
+    else { av.innerHTML = '♪'; av.style.background = 'linear-gradient(135deg,#2b5876,#4e4376)'; }
+
+    /* 没有当前歌曲时不要写印象缓存（否则会落一条 key 为 'unknown' 的脏数据） */
+    var rec = (has && s) ? ensureImp(s) : { tags:[], pref:0, fav:false };
+    var hearts = $('hearts'); hearts.innerHTML = '';
+    for (var i = 1; i <= 5; i++) {
+      var h = document.createElement('span'); h.className = 'heart' + (i <= (rec.pref || 0) ? ' on' : '');
+      h.textContent = '♥';
+      (function(level){ h.addEventListener('click', function(){
+        if (!DREAM.key) { openShare(); return; }
+        rec.pref = level; rec.updated = Date.now(); saveJSON(IMP_KEY, impCache); updateInfo(); toast('已记录喜欢程度');
+      }); })(i);
+      hearts.appendChild(h);
+    }
+    var box = $('impressBox');
+    if (!has) box.innerHTML = '<div class="imp-empty">邀请梦角之后，TA 才会对这首歌留下印象。</div>';
+    else if (rec.tags && rec.tags.length) box.innerHTML = rec.tags.map(function(t){ return '<span class="imp">' + esc(t) + '</span>'; }).join('');
+    else box.innerHTML = '<div class="imp-empty">还没有留下印象。播一会儿，TA 可能会写一张。</div>';
+    var fav = $('favBtn'); fav.textContent = rec.fav ? '已收藏' : '未收藏'; fav.classList.toggle('on', !!rec.fav);
+    var fq = $('favQuick'); fq.classList.toggle('on', !!rec.fav); fq.querySelector('span').textContent = rec.fav ? '已收藏' : '收藏';
+    var js = $('joinState');
+    if (partnerJoined && has) { js.classList.add('on'); js.innerHTML = '● <span>' + esc(DREAM.name || DREAM.key) + ' 已加入</span>'; }
+    else if (has) { js.classList.remove('on'); js.innerHTML = '◌ <span>点此邀请 TA 加入</span>'; }
+    else { js.classList.remove('on'); js.innerHTML = '◌ <span>邀请梦角一起听</span>'; }
+    updateStats();
+  }
+  function updateStats(){
+    var dk = DREAM.key || DREAM.name || 'solo';
+    var t = timeCache[dk] || { date:'', today:0, total:0 };
+    var today = new Date(); var ds = today.getFullYear() + '-' + (today.getMonth()+1) + '-' + today.getDate();
+    if (t.date !== ds) { t.date = ds; t.today = 0; }
+    var minsToday = Math.floor((t.today || 0) / 60);
+    var minsTotal = Math.floor((t.total || 0) / 60);
+    $('todayStat').innerHTML = minsToday + '<small>分钟</small>';
+    $('totalStat').innerHTML = minsTotal + '<small>分钟</small>';
+  }
+  var lastTickSec = 0;
+  function tickTogether(){
+    if (!playing || !partnerJoined) return;
+    var now = Date.now();
+    if (now - lastTickSec < 1000) return;
+    lastTickSec = now;
+    var dk = DREAM.key || DREAM.name || 'solo';
+    var t = timeCache[dk] || { date:'', today:0, total:0 };
+    var today = new Date(); var ds = today.getFullYear() + '-' + (today.getMonth()+1) + '-' + today.getDate();
+    if (t.date !== ds) { t.date = ds; t.today = 0; }
+    t.today = (t.today || 0) + 1; t.total = (t.total || 0) + 1;
+    timeCache[dk] = t; saveJSON(TIME_KEY, timeCache);
+    updateStats();
+  }
+  function joinPartner(){
+    if (!DREAM.key || partnerJoined) return;
+    partnerJoined = true;
+    /* 第58轮：持久化「梦角已加入」，切页/返回后不会被重置掉 */
+    try{ localStorage.setItem('wcc_music_joined', '1'); }catch(e){}
+    $('joinState').classList.add('on');
+    $('joinState').innerHTML = '● <span>' + esc(DREAM.name || DREAM.key) + ' 已加入</span>';
+    updateInfo();
+    scheduleImpress();
+  }
+  function scheduleImpress(){
+    clearTimeout(impressedTimer);
+    impressedTimer = setTimeout(function(){
+      if (!partnerJoined || !playing) return;
+      addImpress(true);
+      if (Math.random() < 0.55) scheduleImpress();
+    }, 12000 + Math.random() * 15000);
+  }
+  var IMPRESS_POOL = [
+    '前奏一响，你就安静下来了。',
+    '这首歌适合夜里听，灯要关一半。',
+    '副歌像在说一件没说完的事。',
+    '我记住的是你跟着哼的那一句。',
+    '鼓点落下来时，想离你近一点。',
+    '不难过，只是有点旧。',
+    '下次还听这首，别换。',
+    '你听歌时的呼吸，比歌词清楚。'
+    ];
+  function addImpress(silent){
+    var s = curSong(); if (!s) return;
+    var rec = ensureImp(s);
+    rec.tags = rec.tags || [];
+    var pick = IMPRESS_POOL[Math.floor(Math.random() * IMPRESS_POOL.length)];
+    if (rec.tags.indexOf(pick) > -1) return;
+    rec.tags.push(pick);
+    if (rec.tags.length > 4) rec.tags.shift();
+    rec.updated = Date.now();
+    saveJSON(IMP_KEY, impCache);
+    updateInfo();
+    if (!silent) toast('TA 留下了一张印象卡');
+  }
+
+  /* ============ 分享 ============ */
+  function allDreams(){
+    try{
+      var arr = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+      if (Array.isArray(arr)) return arr.filter(function(d){ return d && d.name; });
+    }catch(e){}
+    return [];
+  }
+  function sendToDream(d){
+    var s = curSong();
+    if (!s) { toast('先选一首歌'); return; }
+    /* 邀请谁由页内决定；选完把当前房间切到这个梦角 */
+    DREAM = { key: d.key || d.name, name: d.name || d.key, grad: d.grad || 3, avatar: d.avatar || '' };
+    partnerJoined = false;
+    updateInfo();
+    var key = 'wechat_msgs_' + (d.key || d.name);
+    var arr = [];
+    try{ arr = JSON.parse(localStorage.getItem(key) || '[]'); }catch(e){ arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    arr.push({ type:'music', side:'out', name:s.title, artist:s.artist, cover:s.cover || '', src:s.src || '', musicId:s.id || '', time:Date.now(), dreamKey:DREAM.key || DREAM.name });
+    try{ localStorage.setItem(key, JSON.stringify(arr)); }catch(e){ toast('保存失败，存储空间可能满了'); return; }
+    $('shareMask').classList.remove('show');
+    toast('已邀请 ' + d.name);
+    setTimeout(function(){
+      if (Math.random() < 0.78) { joinPartner(); toast(d.name + ' 点开了这首歌'); }
+      else toast(d.name + ' 暂时没点开，晚点再试');
+    }, 1600 + Math.random() * 2200);
+  }
+  function openShare(){
+    var ds = allDreams();
+    var list = $('shareList');
+    if (!ds.length) { list.innerHTML = '<div class="hint">还没有梦角，先去通讯录添加。</div>'; }
+    else {
+      list.innerHTML = ds.map(function(d, i){
+        return '<div class="share-row" data-i="' + i + '">'
+          + '<div class="av" style="background:' + gradOf(d) + '">' + (d.avatar ? '<img src="' + esc(d.avatar) + '" alt="">' : esc((d.name || '梦').slice(-1))) + '</div>'
+          + '<div><div class="n">' + esc(d.name) + '</div><div class="s">已添加的梦角 · 点右侧发送</div></div>'
+          + '<div class="send">发送</div></div>';
+      }).join('');
+      list.querySelectorAll('.share-row').forEach(function(el){
+        el.addEventListener('click', function(){ var d = ds[parseInt(el.getAttribute('data-i'),10)]; if (d) sendToDream(d); });
+      });
+    }
+    $('shareMask').classList.add('show');
+  }
+
+  /* ============ 歌库 / 搜索 ============ */
+  function coverMini(s){ return coverHtml(s); }
+  function renderLib(){
+    $('libCount').textContent = songs.length + ' 首';
+    var list = $('libList');
+    if (!songs.length) { list.innerHTML = '<div class="hint">歌库空着，搜索或上传一首。</div>'; return; }
+    list.innerHTML = songs.map(function(s, i){
+      return '<div class="song-row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '">'
+        + '<div class="c">' + coverMini(s) + '</div>'
+        + '<div class="m"><div class="n">' + esc(s.title || '未命名') + '</div><div class="a">' + esc(s.artist || '') + (s.source === 'local' ? ' · 本地' : (s.source === 'online' || s.src ? ' · 完整版' : '')) + '</div></div>'
+        + '<div class="del" data-del="' + i + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>';
+    }).join('');
+    list.querySelectorAll('.song-row').forEach(function(el){
+      el.addEventListener('click', function(e){
+        if (e.target.closest('[data-del]')) return;
+        var i = parseInt(el.getAttribute('data-i'), 10);
+        playIndex(i);
+        $('libMask').classList.remove('show');
+      });
+    });
+    list.querySelectorAll('[data-del]').forEach(function(el){
+      el.addEventListener('click', function(e){
+        e.stopPropagation();
+        var i = parseInt(el.getAttribute('data-del'), 10);
+        songs.splice(i, 1);
+        if (cur >= i && cur > 0) cur--;
+        saveLib(); renderLib(); markCurrent();
+      });
+    });
+  }
+  function markCurrent(){ renderLib(); }
+
+  function openLib(){ renderLib(); $('libMask').classList.add('show'); }
+  /* 第34轮：搜索聚合——网易云(含 gdstudio/镜像/joox) 为主，酷我、QQ 作为补充源并入同一列表。
+     去重规则：同名同歌手只保留一条（网易云优先，其次酷我，最后 QQ），避免列表里出现三条一样的歌。 */
+  function searchAll(term, cb){
+    var got = { gd: null, kw: null, qq: null }, left = 3;
+    function join(){
+      if (--left > 0) return;
+      var gd = got.gd || [], kw = got.kw || [], qq = got.qq || [];
+      /* 第34轮修正：原来按「歌名+歌手」跨源去重，网易云覆盖率最高，
+         酷我 / QQ 的结果会被整片吃掉，用户反馈「搜不到酷我/QQ 的歌」。
+         现改为：只在同一源内部去重，各源各自截断后再交错合并，
+         保证「搜索都能搜到这些源里面有的」（网易云仍排最前）。 */
+      function dedupe(arr, src, cap){
+        var seen = {}, out = [];
+        (arr || []).forEach(function(it){
+          if (!it) return;
+          var nm = cleanTxt(it.name || '');
+          if (!nm) return;
+          var key = (nm.toLowerCase() + '|' + cleanTxt(artistText(it.artist)).toLowerCase()).replace(/\s+/g, '');
+          if (seen[key]) return;
+          seen[key] = 1;
+          it._source = it._source || src;
+          /* 顺手给列表提供统一封面字段，酷我/QQ 用直链，网易云仍走 pic_id */
+          if (!it.pic && it.pic_id) it.pic = '';
+          out.push(it);
+        });
+        return out.slice(0, cap);
+      }
+      var A = dedupe(gd, 'netease', 8);
+      var B = dedupe(kw, 'kuwo', 6);
+      var C = dedupe(qq, 'tencent', 6);
+      /* 交错：网易云第1条 → 酷我第1条 → QQ第1条 → 网易云第2条 … */
+      var out = [], i = 0;
+      while (out.length < A.length + B.length + C.length) {
+        if (A[i]) out.push(A[i]);
+        if (B[i]) out.push(B[i]);
+        if (C[i]) out.push(C[i]);
+        i++;
+        if (i > 12) break;
+      }
+      cb(out);
+    }
+    searchGD(term, function(a){ got.gd = a || []; join(); });
+    kwSearch(term, function(a){ got.kw = a || []; join(); });
+    qqSearch(term, function(a){ got.qq = a || []; join(); });
+  }
+  /* B 站结果行绑定：BV 直播 / 关键词跳转 */
+  function bindBiliRows(){
+    var list = $('searchList');
+    if (!list) return;
+    var row = list.querySelector('.bili-row[data-bv]');
+    if (row) row.addEventListener('click', function(){
+      var bvid = row.getAttribute('data-bv');
+      addBiliSong(bvid, '哔哩哔哩视频 ' + bvid);
+    });
+    var q = list.querySelector('.bili-row[data-biliq]');
+    if (q) q.addEventListener('click', function(){
+      var term = q.getAttribute('data-biliq') || '';
+      try { window.open(BILI_SEARCH + encodeURIComponent(term), '_blank'); }
+      catch (e) { location.href = BILI_SEARCH + encodeURIComponent(term); }
+    });
+  }
+  /* 加入歌库并起播：B 站曲目只带 bvid，不写 gdId（避免被当成网易云 id） */
+  function addBiliSong(bvid, title){
+    if (!bvid) return;
+    var song = {
+      id: 'bili_' + bvid,
+      title: title || ('哔哩哔哩视频 ' + bvid),
+      artist: '哔哩哔哩',
+      album: '',
+      cover: biliCover(bvid),
+      bvid: bvid,
+      gdSource: 'bilibili',
+      source: 'online',
+      seedGrad: Math.floor(Math.random() * 6)
+    };
+    var existed = songs.findIndex(function(x){ return x.id === song.id; });
+    if (existed > -1) { cur = existed; } else { songs.push(song); cur = songs.length - 1; }
+    saveLib(); renderLib();
+    $('searchMask').classList.remove('show');
+    playIndex(cur);
+    toast('已加入歌库：' + song.title);
+  }
+
+  function doSearch(){
+    var term = $('searchInput').value.trim();
+    if (!term) return;
+    var list = $('searchList');
+    list.innerHTML = '<div class="hint">搜索中…</div>';
+    searchAll(term, function(arr){
+      /* 第34轮：16 条里保证各源都有露脸机会，网易云仍排在最前 */
+      arr = (arr || []).slice(0, 16);
+      arr.forEach(function(it, i){ it.__i = i; });
+      /* 第44轮：B 站开放源 —— BV 号/视频链接可直接加入歌库播放；
+         普通关键词给一条直达 B 站搜索的入口（B 站搜索接口按 Origin 白名单放行，
+         页面源读不到 JSON，因此不伪装成「站内搜索」，只做可靠的一步跳转）。 */
+      var bv = parseBvid(term);
+      var biliRows = '';
+      if (bv) {
+        biliRows = '<div class="song-row bili-row" data-bv="' + esc(bv) + '">'
+          + '<div class="c">📺</div>'
+          + '<div class="m"><div class="n">哔哩哔哩视频 ' + esc(bv) + '</div>'
+          + '<div class="a">哔哩哔哩 · 官方播放器内嵌</div></div>'
+          + '<div class="send" style="font-size:11px;color:var(--c-acc-4)">加入</div></div>';
+      } else {
+        biliRows = '<div class="song-row bili-row" data-biliq="' + esc(term) + '">'
+          + '<div class="c">📺</div>'
+          + '<div class="m"><div class="n">在哔哩哔哩搜「' + esc(term) + '」</div>'
+          + '<div class="a">哔哩哔哩 · 打开站点，复制 BV 号即可加入歌库</div></div>'
+          + '<div class="send" style="font-size:11px;color:var(--c-acc-4)">打开</div></div>';
+      }
+      if (!arr.length) { list.innerHTML = biliRows + '<div class="hint">其他音乐源没有结果，可用上面的哔哩哔哩入口。</div>'; bindBiliRows(); return; }
+      var rows = arr.map(function(it){
+        return '<div class="song-row" data-si="' + it.__i + '">'
+          + '<div class="c" data-cover="' + it.__i + '">♪</div>'
+          + '<div class="m"><div class="n">' + esc(it.name || '') + '</div><div class="a">' + esc(artistText(it.artist)) + ' · ' + esc(it.album || '音乐') + '</div></div>'
+          + '<div class="send" style="font-size:11px;color:var(--c-acc-4)">加入</div></div>';
+      }).join('');
+      list.innerHTML = biliRows + rows;
+      bindBiliRows();
+      /* 逐张补封面，不阻塞列表 */
+      arr.forEach(function(it, i){
+        var cell = list.querySelector('[data-cover="' + i + '"]');
+        if (!cell) return;
+        /* 第34轮：酷我/QQ 的封面是直链（it.pic），网易云走 pic_id 接口 */
+        if (it.pic) { cell.innerHTML = '<img src="' + esc(bigPic(it.pic)) + '" alt="">'; return; }
+        if (!it.pic_id) return;
+        gdPic(it.pic_id, it._source || it.source, function(url){ if (url && cell) cell.innerHTML = '<img src="' + esc(url) + '" alt="">'; });
+      });
+      list.querySelectorAll('[data-si]').forEach(function(el){
+        el.addEventListener('click', function(){
+          var it = arr[parseInt(el.getAttribute('data-si'), 10)];
+          if (!it) return;
+          var song = {
+            id: 'gd_' + (it.id || Date.now()),
+            title: it.name || '未命名',
+            artist: artistText(it.artist),
+            album: it.album || '',
+            cover: '',
+            gdId: String(it.id || ''),
+            gdSource: it._source || it.source || 'netease',
+            picId: it.pic_id || '',
+            lyricId: it.lyric_id || it.id || '',
+            source: 'online',
+            seedGrad: Math.floor(Math.random() * 6)
+          };
+          if (it.pic) { song.cover = bigPic(it.pic); setBg(song); saveLib(); }
+          gdPic(song.picId, song.gdSource, function(url){ if (url) { song.cover = url; setBg(song); saveLib(); } });
+          var existed = songs.findIndex(function(x){ return x.id === song.id || (x.title === song.title && x.artist === song.artist); });
+          if (existed > -1) { cur = existed; } else { songs.push(song); cur = songs.length - 1; }
+          saveLib(); renderLib();
+          $('searchMask').classList.remove('show');
+          playIndex(cur);
+          toast('已加入歌库：' + song.title);
+        });
+      });
+    });
+  }
+
+  /* ============ 本地音乐 ============ */
+  function pickLocalMusic(){ $('fileInput').click(); }
+  $('uploadBtn').addEventListener('click', pickLocalMusic);
+  $('localQuick').addEventListener('click', pickLocalMusic);
+  $('fileInput').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    e.target.value = '';
+    var id = 'loc_' + Date.now();
+    var key = WCCMusicDB.key(id);
+    var name = f.name.replace(/\.[^.]+$/, '');
+    function fail(){ toast('本地音乐保存失败，存储空间可能不够'); }
+    var saved = (window.WCCMusicDB && WCCMusicDB.available)
+      ? WCCMusicDB.put(key, f).then(function(){ return 'idb://' + key; }, function(){ return ''; })
+      : Promise.resolve('');
+    Promise.all([saved, WCCLocalMeta.parse(f)]).then(function(res){
+      var src = res[0] || URL.createObjectURL(f);
+      var meta = res[1] || { title:name, artist:'本地音乐', cover:'', lyrics:'' };
+      var song = {
+        id: id, title: meta.title || name, artist: meta.artist || '本地音乐',
+        album: meta.album || '', cover: meta.cover || '', src: src, source: 'local',
+        seedGrad: Math.floor(Math.random() * 6)
+      };
+      if (meta.lyrics) {
+        var parsed = parseLRC(meta.lyrics);
+        if (parsed.length) song.lyrics = parsed;
+      }
+      songs.push(song); cur = songs.length - 1; saveLib(); renderLib(); playIndex(cur);
+      $('libMask').classList.remove('show');
+      toast(meta.hasTag ? '已载入本地音乐，读取到歌曲信息' : '已载入本地音乐，正在匹配封面与歌词');
+      /* 没有封面 / 没有歌词时，用文件名去网易云匹配一次，不覆盖本地音频 */
+      if (!song.cover || !song.lyrics || song.lyrics.length < 4) {
+        searchGD((song.title + ' ' + (song.artist === '本地音乐' ? '' : song.artist)).trim(), function(arr){
+          var best = arr && arr[0];
+          if (!best) return;
+          applyGD(song, best);
+          if (!song.lyrics || song.lyrics.length < 4) setTimeout(function(){ lyricsLoading = false; fetchLyrics(song); }, 600);
+        });
+      }
+    }).catch(fail);
+  });
+
+  /* ============ 顶部 / dock 交互 ============ */
+  $('playBtn').addEventListener('click', togglePlay);
+  $('miniPlay').addEventListener('click', function(e){ e.stopPropagation(); togglePlay(); });
+  $('prevBtn').addEventListener('click', prev);
+  $('nextBtn').addEventListener('click', function(){ next(false); });
+  $('libBtn').addEventListener('click', openLib);
+  $('shareBtn').addEventListener('click', openShare);
+  $('joinState').addEventListener('click', openShare);
+  $('favQuick').addEventListener('click', function(){ var s=curSong(); if(!s)return; var r=ensureImp(s); r.fav=!r.fav; saveJSON(IMP_KEY, impCache); updateInfo(); toast(r.fav?'已收藏':'已取消收藏'); });
+  $('dreamPick').addEventListener('click', function(){
+    if(!songs.length){ toast('歌库还是空的，先导入几首'); return; }
+    /* 第52轮修复：没绑定梦角时不能让 TA「凭空推荐」——
+       原来会把留言写进 wechat_msgs_ 空键的孤立会话，用户永远看不到。
+       改为先让用户选一位梦角。 */
+    if(!DREAM.key){ openShare(); return; }
+    var favs=songs.filter(function(s){ return ensureImp(s).fav; });
+    var pool=favs.length?favs:songs;
+    var pick=pool[Math.floor(Math.random()*pool.length)];
+    var i=songs.indexOf(pick);
+    if(i<0) return;
+    partnerJoined=true; $('joinState').classList.add('on');
+    $('joinState').innerHTML='● <span>'+esc(DREAM.name||DREAM.key)+' 已加入</span>';
+    playIndex(i, true, 0);
+    toast((DREAM.name||'TA')+' 想听：'+pick.title+(favs.length?'（来自你的收藏）':''));
+    try{
+      var key='wechat_msgs_'+DREAM.key;   /* 与聊天页一致，只用 key 作会话键 */
+      var arr=JSON.parse(localStorage.getItem(key)||'[]'); if(!Array.isArray(arr))arr=[];
+      arr.push({type:'text',side:'in',text:'忽然想听《'+pick.title+'》，一起听一会儿？',ts:Date.now(),dreamKey:DREAM.key});
+      localStorage.setItem(key,JSON.stringify(arr.slice(-300)));
+    }catch(e){}
+  });
+  $('favBtn').addEventListener('click', function(){ var s=curSong(); if(!s)return; var r=ensureImp(s); r.fav=!r.fav; saveJSON(IMP_KEY, impCache); updateInfo(); });
+  $('askImpress').addEventListener('click', function(){ addImpress(false); });
+  $('lyricsToggle').addEventListener('click', function(){
+    floatOn = !floatOn;
+    try{ localStorage.setItem('wcc_float_lyrics', floatOn ? '1' : '0'); }catch(e){}
+    $('lyricsToggle').classList.toggle('on', floatOn);
+    $('floatLyrics').classList.toggle('show', floatOn);
+    if (floatOn) updateFloat();
+    toast(floatOn ? '悬浮歌词已开启，收起到别的页面也会保留' : '悬浮歌词已关闭');
+  });
+  $('modeBtn').addEventListener('click', function(){
+    repeat = repeat === 'list' ? 'one' : 'list';
+    toast(repeat === 'one' ? '单曲循环' : '列表循环');
+  });
+  $('collapseBtn').addEventListener('click', function(){
+    if (!playing) { exitPlayer(); return; }
+    savePlayerState(true);
+    /* 真正离开播放页：播放状态交给全站悬浮条，不再在本页做高斯模糊假收起 */
+    var __t1 = leaveTarget(); dropSelfFromStack(); __go(__t1);
+  });
+  $('mini').addEventListener('click', function(e){
+    if (e.target.closest('#miniPlay')) return;
+    document.body.classList.remove('mini-mode');
+    $('mini').classList.remove('show');
+  });
+  $('ptrack').addEventListener('click', function(e){
+    var r = this.getBoundingClientRect();
+    var p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    if (audio.duration) audio.currentTime = p * audio.duration;
+  });
+  /* 第33轮修复「点推荐的歌进来，返回却跳到发现页」：
+     推荐歌是从聊天页进去的，返回本应回到那个对话框。原来退出/返回都写死
+     discover.html，用户就感觉「乱跳」。这里统一走 leaveTo()：
+     优先回到真实来源页（referrer 同源且不是音乐页），否则退回发现页。 */
+  /* 第69轮：本页所有「离开一起听」的跳转统一走这里。
+     直接 location.href 不会进返回栈，目标页就没有来源记录，
+     用户在那里按返回又会被弹回一起听 —— 正是「一直在播放页里循环」的成因。 */
+  function __go(u){
+    if (!u) return;
+    try {
+      if (window.WCCNav && typeof WCCNav.go === 'function') { WCCNav.go(u); return; }
+    } catch (e) {}
+    location.href = u;
+  }
+  function leaveTarget(){
+    var here = location.href.split('#')[0];
+    /* 第64轮修复（docx 第12项「一起听点返回原地重播、梦角丢失」）：
+       ① 打包成 APK 后页面跑在 WebView 里、以及从 file:// 打开时，
+          document.referrer 经常是空字符串；旧逻辑一空就直接 discover.html，
+          用户就被弹去发现页，感觉「返回丢了、回不到刚才的聊天」。
+       ② 同时旧逻辑忽略站点自己的返回栈 wcc_nav_stack_v1，
+          从聊天页点歌进来的那条记录明明就在栈里。
+       现在优先级：导航栈栈顶（真实来源页） > referrer > 发现页。 */
+    /* 第69轮（docx B-14/C-67「返回还是乱跳」的真因）：
+       nav.js 把返回栈写在 **sessionStorage** 的 wcc_nav_stack_v1 里，
+       而这里一直读 **localStorage** 的同名键 —— 永远是空的，
+       于是「栈顶优先」这条分支从来没生效过，返回只能靠 referrer 猜，
+       猜不到就硬跳 discover.html。现在以 sessionStorage 为准，localStorage 仅作旧版兜底。 */
+    try {
+      var rawStack = sessionStorage.getItem('wcc_nav_stack_v1');
+      if (!rawStack) rawStack = localStorage.getItem('wcc_nav_stack_v1');
+      var a = JSON.parse(rawStack || '[]');
+      if (!Array.isArray(a)) a = [];
+      for (var i = a.length - 1; i >= 0; i--) {
+        var k = String(a[i] || '');
+        if (!k || k.indexOf('music.html') === 0) continue;   /* 跳过自己 */
+        if (k === 'index.html' && i === 0) continue;         /* 首页不算来源 */
+        return k;
+      }
+    } catch (e) {}
+    var ref = '';
+    try { ref = document.referrer || ''; } catch (e) {}
+    if (ref && ref.indexOf('music.html') < 0) {
+      var sameOrigin = false;
+      try { sameOrigin = ref.indexOf(location.origin) === 0; } catch (e2) {}
+      /* file:// 下 origin 是 'null'，用协议判断更稳 */
+      if (sameOrigin || ref.indexOf('file://') === 0) {
+        try {
+          var u = new URL(ref);
+          var t = u.pathname.split('/').pop() + (u.search || '');
+          if (t && t.split('#')[0] !== here) return t;
+        } catch (e3) {}
+      }
+    }
+    return 'discover.html';
+  }
+  /* 离开播放页时把本页从导航栈里摘掉：否则下次从别处返回会又落回音乐页，
+     表现成「一直在播放页里循环、退不出去」。 */
+  function dropSelfFromStack(){
+    /* 第69轮：同样改到 sessionStorage（nav.js 的真实存储位置），
+       并顺手清掉 localStorage 里的历史残留，避免两份栈互相污染。 */
+    try {
+      var raw = sessionStorage.getItem('wcc_nav_stack_v1') || '[]';
+      var a = JSON.parse(raw);
+      if (!Array.isArray(a)) a = [];
+      var b = a.filter(function(k){ return String(k || '').indexOf('music.html') !== 0; });
+      sessionStorage.setItem('wcc_nav_stack_v1', JSON.stringify(b));
+    } catch (e) {}
+    try { localStorage.removeItem('wcc_nav_stack_v1'); } catch (e) {}
+  }
+
+  function exitPlayer(){
+    if (playing) { savePlayerState(true); var __t2 = leaveTarget(); dropSelfFromStack(); __go(__t2); return; }
+    /* 没在播放：彻底退出一起听，清掉悬浮条状态 */
+    stateDead = true;
+    try{ localStorage.removeItem(PLAY_KEY); localStorage.removeItem('wcc_music_open'); }catch(e){}
+    document.body.classList.remove('mini-mode');
+    $('mini').classList.remove('show');
+    clearInterval(partnerTimer);
+    var __t3 = leaveTarget(); dropSelfFromStack(); __go(__t3);
+  }
+
+  /* ============ 手动匹配歌词（docx 第14条） ============
+     自动按歌名/歌手去平台匹配，遇到同名不同版本、翻唱、纯音乐就会配错。
+     这里让用户自己指定：搜到列表里挑对的那一首，或直接粘贴歌词。
+     选定后写回 songs[i]（lyricId / lyricSource / lyrics），saveLib() 持久化。 */
+  var lyrPickSong = null;
+
+  function openLyrManual(){
+    var s = curSong();
+    lyrPickSong = s;
+    var mask = $('lyrMask');
+    if (!mask) return;
+    $('lyrTarget').textContent = s ? ('· ' + (s.title || '未命名') + (s.artist ? ' / ' + s.artist : '')) : '';
+    $('lyrQ').value = s ? ((s.title || '') + ' ' + (s.artist && s.artist !== '本地音乐' ? s.artist : '')).trim() : '';
+    $('lyrList2').innerHTML = '<div class="hint">点「搜索」找同名版本</div>';
+    $('lyrPaste').value = '';
+    mask.classList.add('show');
+    if ($('lyrQ').value) setTimeout(doLyrSearch, 120);
+  }
+
+  function doLyrSearch(){
+    var q = ($('lyrQ').value || '').trim();
+    var box = $('lyrList2');
+    if (!q) return;
+    box.innerHTML = '<div class="hint">搜索中…</div>';
+    searchGD(q, function(arr){
+      arr = (arr || []).slice(0, 12);
+      if (!arr.length) { box.innerHTML = '<div class="hint">没搜到，换个关键词，或直接粘贴歌词。</div>'; return; }
+      /* 按「歌名相近 + 歌手相近」排一下，把最可能对的放前面 */
+      var t = String((lyrPickSong && lyrPickSong.title) || '').replace(/\s|（.*?）|\(.*?\)/g, '').toLowerCase();
+      function score(it){
+        var n = String(it.name || '').replace(/\s|（.*?）|\(.*?\)/g, '').toLowerCase();
+        var a = String(artistText(it.artist) || '').toLowerCase();
+        var sa = 0;
+        if (n === t) sa += 6; else if (t && n.indexOf(t) >= 0) sa += 3; else if (n && t.indexOf(n) >= 0) sa += 2;
+        if (lyrPickSong && lyrPickSong.artist && a.indexOf(String(lyrPickSong.artist).toLowerCase()) >= 0) sa += 3;
+        if (/纯音乐|instrumental|karaoke|伴奏|off vocal/i.test(String(it.name || '') + String(it.album || ''))) sa -= 6;
+        return sa;
+      }
+      arr.forEach(function(it){ it.__s = score(it); });
+      arr.sort(function(a, b){ return b.__s - a.__s; });
+      arr.forEach(function(it, i){ it.__i = i; });
+      box.innerHTML = arr.map(function(it){
+        return '<div class="song-row" data-li="' + it.__i + '">'
+          + '<div class="c">♪</div>'
+          + '<div class="m"><div class="n">' + esc(it.name || '') + '</div>'
+          + '<div class="a">' + esc(artistText(it.artist)) + ' · ' + esc(it.album || '未知专辑') + '</div></div>'
+          + '<div class="send" style="font-size:11px;color:var(--c-acc-4)">用这首</div></div>';
+      }).join('');
+      box.querySelectorAll('[data-li]').forEach(function(el){
+        el.addEventListener('click', function(){
+          var it = arr[parseInt(el.getAttribute('data-li'), 10)];
+          if (!it || !lyrPickSong) return;
+          applyLyrSource(it);
+        });
+      });
+    });
+  }
+
+  /* 第30轮新增：换歌词版本时同步换封面（依来源取图，取不到就保留原封面） */
+  function syncLyrCover(s, it, src){
+    if (!s || !it) return;
+    if (it.pic) { applyCover(s, it.pic); return; }        /* 镜像源直接带 picUrl */
+    if (it.pic_id) {                                       /* gdstudio 需要二次换图 */
+      gdPic(it.pic_id, src, function(url){ if (url) applyCover(s, url); });
+      return;
+    }
+    /* 两个来源都没图：按「歌名 + 歌手」再搜一次，取同名条目的封面（保证换词必换图） */
+    mdSearch(((it.name || '') + ' ' + artistText(it.artist)).trim(), function(arr){
+      var hit = (arr && arr[0]) || null;
+      if (hit && hit.pic) applyCover(s, hit.pic);
+    });
+  }
+
+  /* 把选中版本的歌词抓下来写进这首歌 */
+  function applyLyrSource(it){
+    var s = lyrPickSong;
+    if (!s) return;
+    var lid = String(it.lyric_id || it.id || '');
+    var src = it._source || it.source || 'netease';
+    var album = it.album || '';
+    /* 第30轮修复：手动匹配歌词时，专辑封面也要跟着换成这个版本的封面。
+       原来这里只写歌词，封面还是旧版（或空），用户看到「歌词换了图没换」。
+       镜像源直接给 pic 字段；gdstudio 需要拿 pic_id 再换图。 */
+    syncLyrCover(s, it, src);
+    $('lyrList2').innerHTML = '<div class="hint">正在取这首的歌词…</div>';
+    /* 第35轮修复（用户第 2 条「手动匹配歌词，专辑封面也要跟着更换」的连带问题）：
+       原来平台没给词时只用「候选条目的歌名+歌手」问一次 LRCLIB，
+       而候选常是翻唱/伴奏（例如「晴天 (原唱 周杰伦) / RyaVocal」），
+       这种名字查不到词，就直接报「这首没有现成歌词」——原曲明明有词。
+       现改为按优先级依次尝试，命中即用，全部落空才提示粘贴。 */
+    function lyrlibTry(list, cb){
+      var ti = 0;
+      (function one(){
+        if (ti >= list.length) { cb(''); return; }
+        var c = list[ti++];
+        if (!c || !c.name) { one(); return; }
+        var url = 'https://lrclib.net/api/search?track_name=' + encodeURIComponent(c.name)
+          + (c.artist ? '&artist_name=' + encodeURIComponent(c.artist) : '');
+        fetch(url).then(function(r){ return r.json(); }).then(function(a){
+          var hit = Array.isArray(a) ? a[0] : null;
+          var txt = hit && (hit.syncedLyrics || hit.plainLyrics);
+          if (txt) { cb(txt); return; }
+          one();
+        }).catch(function(){ one(); });
+      })();
+    }
+    gd({ types: 'lyric', source: src, id: lid }, function(j){
+      var lrc = j && j.lyric ? j.lyric : '';
+      var tr = j && j.tlyric ? j.tlyric : '';
+      var parsed = lrc ? parseLRC(lrc, tr) : [];
+      if (parsed.length >= 4) { saveLyr(s, parsed, lid, src, album, '手动指定'); return; }
+      /* 平台没给词：①候选项原名 ②当前这首歌自己的原名（最可能命中） ③去掉括号后缀 */
+      var clean = function(v){ return String(v || '').replace(/[（(【\[].*?[)）】\]]/g, '').replace(/\s+/g, ' ').trim(); };
+      var cand = [
+        { name: clean(it.name), artist: artistText(it.artist) },
+        { name: clean(s.title), artist: String(s.artist || '') },
+        { name: clean(it.name), artist: '' },
+        { name: clean(s.title), artist: '' }
+      ];
+      var seen = {}, list = [];
+      cand.forEach(function(c){ var k = c.name + '|' + c.artist; if (c.name && !seen[k]) { seen[k] = 1; list.push(c); } });
+      lyrlibTry(list, function(txt){
+        if (!txt) { $('lyrList2').innerHTML = '<div class="hint">这首没有现成歌词，往下粘贴自己的歌词吧。</div>'; return; }
+        saveLyr(s, parseLRC(txt, ''), lid, src, album, '手动指定');
+      });
+    });
+  }
+
+  function saveLyr(s, parsed, lid, src, album, how){
+    if (!s || !parsed || !parsed.length) return;
+    s.lyrics = parsed;
+    if (lid) s.lyricId = lid;
+    if (src) s.gdSource = src;
+    if (album) s.album = album;
+    s.lyricSource = how || '手动指定';
+    s.lyricLocked = true;   /* 锁定后不再被自动匹配覆盖 */
+    saveLib();
+    if (curSong() === s) { lyrics = s.lyrics; lyricsLoading = false; renderLyrics(); }
+    $('lyrMask').classList.remove('show');
+    toast('已为这首歌保存歌词（' + parsed.length + ' 行）');
+  }
+
+  function bindLyrManual(){
+    if (!$('lyrManual')) return;
+    $('lyrManual').addEventListener('click', openLyrManual);
+    if ($('closeLyr')) $('closeLyr').addEventListener('click', function(){ $('lyrMask').classList.remove('show'); });
+    if ($('lyrMask')) $('lyrMask').addEventListener('click', function(e){ if (e.target === $('lyrMask')) $('lyrMask').classList.remove('show'); });
+    if ($('lyrGo')) $('lyrGo').addEventListener('click', doLyrSearch);
+    if ($('lyrQ')) $('lyrQ').addEventListener('keydown', function(e){ if (e.key === 'Enter') doLyrSearch(); });
+    if ($('lyrSave')) $('lyrSave').addEventListener('click', function(){
+      var s = lyrPickSong || curSong();
+      var txt = ($('lyrPaste').value || '').trim();
+      if (!s) { toast('先选一首歌'); return; }
+      if (!txt) { toast('先把歌词贴进来'); return; }
+      var parsed = parseLRC(txt, '');
+      if (!parsed.length) { toast('这段文字没解析出歌词行'); return; }
+      saveLyr(s, parsed, s.lyricId, s.gdSource, s.album, '手动粘贴');
+    });
+    if ($('lyrClear')) $('lyrClear').addEventListener('click', function(){
+      var s = lyrPickSong || curSong();
+      if (!s) return;
+      if (!confirm('清空这首歌的歌词？下次播放会重新自动匹配。')) return;
+      delete s.lyrics; delete s.lyricLocked;
+      saveLib();
+      if (curSong() === s) { lyrics = []; renderLyrics(); lyricsLoading = false; if (!s.lyricId) fetchLyrics(s); }
+      $('lyrMask').classList.remove('show');
+      toast('已清空这首歌的歌词');
+    });
+  }
+  bindLyrManual();
+
+  /* ===== 第59轮：右下角放大镜 + 文/A 歌词翻译开关（doc1 第7、8条） =====
+     放大镜展开后收纳「联网匹配歌词」「专辑页」两个入口；「文/A」切换译文显示。
+     只新增入口，原有歌词区/封面区排版不动。 */
+  (function bindDock(){
+    var dock = $('dock'), btn = $('dockBtn');
+    if (!dock || !btn) return;
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      dock.classList.toggle('open');
+    });
+    document.addEventListener('click', function(e){
+      if (dock.classList.contains('open') && !dock.contains(e.target)) dock.classList.remove('open');
+    });
+    /* 联网匹配歌词：复用原有的手动匹配面板 */
+    if ($('dockLyr')) $('dockLyr').addEventListener('click', function(){
+      dock.classList.remove('open');
+      try { openLyrManual(); } catch (err) { toast('歌词面板打开失败'); }
+    });
+    /* 专辑页：切到「一起听信息」页（已有的第三屏），不新增页面 */
+    if ($('dockAlbum')) $('dockAlbum').addEventListener('click', function(){
+      dock.classList.remove('open');
+      go(2);
+      toast('专辑页');
+    });
+    /* 文/A：歌词译文开关，状态写 localStorage['wcc_lyr_trans']（'1' 显示 / '0' 隐藏） */
+    var trOn = true;
+    try { trOn = localStorage.getItem('wcc_lyr_trans') !== '0'; } catch (err) {}
+    function applyTrans(){
+      document.body.classList.toggle('lyr-no-trans', !trOn);
+      var b = $('dockTrans');
+      if (b) b.classList.toggle('on', trOn);
+    }
+    applyTrans();
+    if ($('dockTrans')) $('dockTrans').addEventListener('click', function(){
+      trOn = !trOn;
+      try { localStorage.setItem('wcc_lyr_trans', trOn ? '1' : '0'); } catch (err) {}
+      applyTrans();
+      toast(trOn ? '显示歌词翻译' : '只显示原文');
+    });
+  })();
+
+  /* 自动匹配时尊重锁定：用户手动指定过的歌不再被覆盖 */
+  var _fetchLyricsOrig = fetchLyrics;
+  fetchLyrics = function(s){
+    if (s && s.lyricLocked && s.lyrics && s.lyrics.length >= 4) {
+      lyricsLoading = false;
+      if (curSong() === s) { lyrics = s.lyrics; renderLyrics(); }
+      return;
+    }
+    return _fetchLyricsOrig(s);
+  };
+
+  /* 抽屉关闭 */
+  $('libMask').addEventListener('click', function(e){ if (e.target === $('libMask')) $('libMask').classList.remove('show'); });
+  $('searchMask').addEventListener('click', function(e){ if (e.target === $('searchMask')) $('searchMask').classList.remove('show'); });
+  $('shareMask').addEventListener('click', function(e){ if (e.target === $('shareMask')) $('shareMask').classList.remove('show'); });
+  $('closeSearch').addEventListener('click', function(){ $('searchMask').classList.remove('show'); });
+  $('closeShare').addEventListener('click', function(){ $('shareMask').classList.remove('show'); });
+  $('openSearch').addEventListener('click', function(){ $('libMask').classList.remove('show'); $('searchMask').classList.add('show'); setTimeout(function(){ $('searchInput').focus(); }, 200); });
+  $('searchGo').addEventListener('click', doSearch);
+  $('searchInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') doSearch(); });
+  $('loopBtn').addEventListener('click', function(){ repeat = repeat === 'list' ? 'one' : 'list'; toast(repeat === 'one' ? '列表循环 · 单曲' : '列表循环'); });
+  $('locateBtn').addEventListener('click', function(){ playIndex(cur); $('libMask').classList.remove('show'); });
+  $('clearBtn').addEventListener('click', function(){
+    songs = []; saveLib(); renderLib(); audio.pause(); audio.src = ''; toast('歌库已清空');
+  });
+
+  /* ============ 启动 ============ */
+  /* 有 name 参数时才进入“邀请某位梦角”的房间；否则就是自己的播放器 */
+  if (DREAM.key) {
+    var found = allDreams().filter(function(d){ return (d.key || d.name) === DREAM.key; })[0];
+    if (found) {
+      DREAM.name = found.name || DREAM.name;
+      DREAM.grad = found.grad != null ? found.grad : DREAM.grad;
+      DREAM.avatar = found.avatar || DREAM.avatar;
+    }
+  }
+  /* 第52轮修复「一起听记录丢失」：
+     原来房间绑定的梦角只活在 URL 的 ?name= 里。用户从底栏「一起听」或
+     发现页直接进来时没有参数，DREAM.key 为空 → 界面显示「邀请梦角一起听」，
+     「让 TA 推荐一首」还会把留言写进 wechat_msgs_undefined 这种孤立会话。
+     现在把上次一起听的梦角持久化，无参数进入时自动恢复。 */
+  if (!DREAM.key) {
+    try {
+      var lastDK = localStorage.getItem('wcc_music_last_dream') || '';
+      if (lastDK) {
+        var lastD = allDreams().filter(function(d){ return (d.key || d.name) === lastDK; })[0];
+        if (lastD) {
+          DREAM = { key: lastD.key || lastD.name, name: lastD.name || lastD.key,
+                    grad: lastD.grad != null ? lastD.grad : 3, avatar: lastD.avatar || '' };
+        }
+      }
+    } catch (e) {}
+  }
+  /* 记住本次房间的梦角，供下次无参数进入时恢复 */
+  if (DREAM.key) { try { localStorage.setItem('wcc_music_last_dream', DREAM.key); } catch (e) {} }
+  /* 第58轮修复「加入的梦角没了」：
+     原来每次进页都无条件 partnerJoined=false，把「他已经在这个房间」这件事抹掉。
+     用户从聊天卡点进来（带着歌）或站内切回来时，梦角本来就在房间里，
+     却被重置成「点此邀请 TA 加入」。
+     现在：从聊天点歌进来、以及同会话切页回来，都恢复「已加入」；
+     只有冷启动新开 App 才回到未加入的初始态。 */
+  var _resumeJoined = false;
+  try{ _resumeJoined = localStorage.getItem('wcc_music_joined') === '1'; }catch(e){}
+  partnerJoined = false;
+  updateInfo();
+  $('lyricsToggle').classList.toggle('on', floatOn);
+  $('floatLyrics').classList.toggle('show', floatOn);
+  $('joinState').classList.remove('on');
+  $('joinState').innerHTML = DREAM.key ? '◌ <span>点此邀请 TA 加入</span>' : '◌ <span>邀请梦角一起听</span>';
+  /* 进入不自动算加入；只有页内邀请并被接受后才开始一起听 */
+  /* 从聊天页点开的歌曲：临时带过来，加入歌库并直接播放 */
+  /* 第30轮修复：区分「站内切页回来」和「重开 App」。
+     用户投诉「每次重进就自己开始放歌」。规则：
+       · 同一次会话里从别的页面回来 → 接着放（这是需求：切页不断音）
+       · 新开一次 App/新标签（sessionStorage 为空）→ 只恢复歌曲和时间轴，不自动发声
+       · 从聊天页明确点歌进来（hasOpen）→ 必须自动播放 */
+  var sameSession = false;
+  try {
+    sameSession = sessionStorage.getItem('wcc_site_session') === '1';
+    sessionStorage.setItem('wcc_site_session', '1');
+  } catch(e) {}
+  var startAt = 0, shouldPlay = true, hasOpen = false;
+  try {
+    var openSong = loadJSON('wcc_music_open', null);
+    if (openSong && openSong.title) {
+      hasOpen = true;
+      var oi = songs.findIndex(function(x){ return (openSong.id && x.id === openSong.id) || (x.title === openSong.title && x.artist === openSong.artist); });
+      if (oi < 0) { songs.push(openSong); oi = songs.length - 1; }
+      cur = oi; saveLib();
+      localStorage.removeItem('wcc_music_open');
+    }
+  } catch(e) {}
+  /* 从别的页面回来：接着上次的秒数放，不从头开始 */
+  if (!hasOpen) {
+    try {
+      var resume = loadJSON(PLAY_KEY, null);
+      if (resume && resume.track && resume.track.title) {
+        var ri = songs.findIndex(function(x){
+          /* 第44轮：先按 id，再按「歌名+歌手」，最后按 trackKey，三级还原上次那首 */
+          if (resume.track.id && x.id === resume.track.id) return true;
+          if (x.title === resume.track.title && (x.artist || '') === (resume.track.artist || '')) return true;
+          if (resume.trackKey && (x.id || (String(x.title || '') + '|' + String(x.artist || ''))) === resume.trackKey) return true;
+          return false;
+        });
+        if (ri < 0) { songs.push(resume.track); ri = songs.length - 1; }
+        cur = ri;
+        startAt = Math.max(0, Number(resume.time || 0));
+        shouldPlay = !!resume.playing && sameSession;
+        /* 第69轮：上次落盘是「暂停」→ 本次恢复后保持暂停，轻触页面也不再自动起播 */
+        userPaused = !resume.playing;
+      }
+    } catch(e2) {}
+  }
+  playIndex(cur, shouldPlay ? undefined : false, startAt);
+  renderLib();
+
+  /* 第58轮：恢复「梦角已加入」。
+     从聊天卡点歌进来（hasOpen）或同会话切页回来时，TA 本来就还在房间里。
+     只有冷启动新开 App 才回到「点此邀请」的初始态。 */
+  try{
+    if (DREAM.key && (hasOpen || (sameSession && _resumeJoined))) {
+      partnerJoined = true;
+      $('joinState').classList.add('on');
+      $('joinState').innerHTML = '● <span>' + esc(DREAM.name || DREAM.key) + ' 已加入</span>';
+      try{ localStorage.setItem('wcc_music_joined', '1'); }catch(e){}
+    }
+  }catch(e){}
+  updateInfo();
+
+  /* 调试出口：便于自动化验证真实起播状态（只读，不影响任何交互） */
+  try {
+    window.__music = {
+      audio: audio,
+      songs: function(){ return songs; },
+      cur: function(){ return curSong(); },
+      state: function(){ return { src: audio.src || '', t: audio.currentTime || 0, paused: audio.paused, lyrs: (lyrics || []).length }; },
+      play: function(){ try { audio.play(); } catch (e) {} },
+      /* 自动化验证用：直接切到歌库第 i 首（等价于点列表行），只读不改业务语义 */
+      playAt: function(i){ try { playIndex(i); return true; } catch (e) { return false; } },
+      curIdx: function(){ return cur; }
+    };
+  } catch (e) {}
+  window.addEventListener('pagehide', function(){ savePlayerState(true); });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) savePlayerState(true);
+    else if (playing) keepAwake(true);
+  });
+
+  /* 系统返回键：交给浏览器/WebView 自己回上一页（上一页才是真实来源页）。
+     第58轮重写：原来在加载时 pushState 压了一条「同名历史」再在 popstate 里
+     location.href = leaveTarget()，两条返回同时发生 →
+       ① 第一次按返回只弹掉那条假历史，页面「停在原地重新播放」；
+       ② 我们的跳转又把浏览器自己的返回顶掉，于是「返回乱跳 / 回不去 / 梦角丢了」。
+     现在不再插假历史，也不再抢跳转：返回就是真的返回，只负责把播放状态落盘。 */
+  var leavingPlayer = false;
+  window.addEventListener('popstate', function(){
+    if (leavingPlayer) return;
+    leavingPlayer = true;
+    if (playing) savePlayerState(true);
+    else {
+      stateDead = true;
+      try{ localStorage.removeItem(PLAY_KEY); localStorage.removeItem('wcc_music_open'); }catch(e){}
+    }
+    /* 已在内页按钮/手势里主动离开时不再重复处理 */
+  });
+
+  /* 第一次触摸页面时解锁音频；之后跨页自动续播不再被自动播放策略拦住 */
+  function unlockAudio(ev){
+    try{ localStorage.setItem('wcc_audio_unlocked', '1'); }catch(e){}
+    /* 第42轮 p27：落点在播放键上时不在这里起播，交给 click→togglePlay 单出口处理，
+       否则同一手势里先 play 再被 togglePlay 判成「正在播放」而 pause，第一次点击无反应。 */
+    try {
+      if (ev && ev.target && ev.target.closest && ev.target.closest('#playBtn')) {
+        if (audio.muted) { audio.muted = false; }
+        updatePlayUI();
+        return;
+      }
+    } catch (e) {}
+    /* 第33轮：原判断 `if (playing && audio.paused)` 在自动起播被拒时 playing=false，
+       导致首次轻触也不会恢复 → 用户感知「推荐的歌点进去不播放」。改为只要有 src 就尝试续播。 */
+    if (audio.muted) { audio.muted = false; }
+    /* 第69轮：用户主动暂停过（userPaused）→ 轻触页面不得自动起播，只刷新 UI。
+       只有「自动播放策略拦住」这种被动暂停，才允许借这次手势续播。 */
+    if (audio.src && audio.paused && !userPaused) {
+      audio.play().then(function(){ playing = true; updatePlayUI(); savePlayerState(true); })
+        .catch(function(){ updatePlayUI(); });
+    } else {
+      updatePlayUI();  /* 同步一次「待轻触」高亮状态 */
+    }
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+  /* 第33轮：`once` 只给一次机会，若第一次触摸仍未成功起播会永久卡死。
+     这里补一个常驻监听：仅在播放键处于「待轻触」态（即自动起播被拦）时才续播，
+     用户自己暂停的情况不会被打扰。 */
+  document.addEventListener('pointerdown', function(ev){
+    if (audio.muted) audio.muted = false;
+    /* 第42轮：触摸点就在播放键上时交给 click/togglePlay 处理。
+       否则这里先 play() 成功，紧接着 togglePlay 看到 paused=false 又 pause()，
+       一次手势里 play→pause 自我抵消，表现为「点播放键没反应」。 */
+    try { if (ev && ev.target && ev.target.closest && ev.target.closest('#playBtn')) return; } catch (e) {}
+    try {
+      if ($('playBtn').classList.contains('need-tap') && audio.src && audio.paused) {
+        audio.play().then(function(){ playing = true; updatePlayUI(); savePlayerState(true); })
+          .catch(function(){});
+      }
+    } catch (e) {}
+  });
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<!-- 第二十四轮：移除 music-keeper.html 弹窗保活。那套「开一个隐形窗口放歌」在手机上不可用、也不适配，换页后音乐由 global-player.js 的「状态续播」接上，不再依赖额外窗口。 -->
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="global-call.js?v=16"></script>
+<script src="travel-reminder.js?v=16"></script><script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

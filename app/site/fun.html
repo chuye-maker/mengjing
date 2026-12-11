@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>塔罗牌</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .fun-hero{margin:12px 10px 0;padding:18px 17px;border-radius:15px;background:linear-gradient(145deg,rgba(125,100,220,.3),rgba(35,37,43,.72));border:.5px solid rgba(139,108,232,.18)}
+  .fun-hero .t{font-size:18px;font-weight:600}
+  .fun-hero .s{font-size:11.5px;color:var(--c-text-2);line-height:1.7;margin-top:6px}
+  /* hero 底是彩色半透明渐变，中灰副标题会糊；深色下提亮到正文色 */
+  html[data-theme="dark"] .fun-hero .s{color:#D8DCE2}
+  .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:14px}
+  .choice{height:92px;border-radius:13px;background:var(--card);border:.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:12px;color:var(--c-text)}
+  .choice .em{font-size:28px}
+  .choice:active{background:var(--c-bg-elev)}
+  .result{margin:0 12px;padding:14px 16px;border-radius:12px;background:var(--card);font-size:13px;line-height:1.8;color:var(--c-text)}
+  .score{display:flex;gap:20px;justify-content:center;padding:12px;font-size:12px;color:var(--c-text-2)}
+  .score b{color:var(--c-acc-1);font-size:17px}
+
+  /* ===== 塔罗 ===== */
+  .lobby{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px}
+  .lcard{border-radius:14px;background:var(--c-bg-card);border:.5px solid var(--c-line);padding:14px 12px;display:flex;flex-direction:column;gap:6px;text-align:left}
+  .lcard:active{background:var(--c-bg-elev)}
+  .lcard .em{font-size:26px;line-height:1}
+  .lcard .nm{font-size:13.5px;font-weight:600;color:var(--c-text)}
+  .lcard .ds{font-size:11px;color:var(--c-text-2);line-height:1.5}
+  .lcard .st{font-size:10.5px;color:var(--c-text-3);margin-top:2px}
+  .segbar{display:flex;gap:6px;padding:10px 12px 2px}
+  .segbar button{flex:1;height:32px;border-radius:9px;background:var(--c-bg-input);color:var(--c-text-2);font-size:12px;border:.5px solid transparent}
+  .segbar button.on{background:var(--c-brand-weak);color:var(--c-acc-1);border-color:var(--c-brand)}
+
+  .g-wrap{padding:8px 10px 20px}
+  .g-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--c-text-2);padding:2px 4px 10px}
+  .g-head b{color:var(--c-text);font-size:15px}
+  .g-tip{font-size:11.5px;color:var(--c-text-2);text-align:center;padding:8px 0 0;min-height:20px}
+  .g-ops{display:grid;place-items:center;gap:6px;padding-top:12px}
+  .g-ops button{width:52px;height:38px;border-radius:10px;background:var(--c-bg-input);color:var(--c-text);font-size:16px}
+  /* 连连看 */
+  .g-llk{display:grid;gap:2px;justify-content:center;background:var(--c-bg-panel);padding:6px;border-radius:12px;border:.5px solid var(--c-line)}
+  .g-cell{border-radius:6px;background:transparent;border:.5px solid transparent;display:grid;place-items:center;line-height:1;color:var(--c-text)}
+  .g-cell.on{background:var(--c-bg-card);border-color:var(--c-line)}
+  .g-cell.sel{background:var(--c-brand-weak);border-color:var(--c-brand);transform:scale(.94)}
+  /* 泡泡龙 */
+  canvas{display:block;margin:0 auto;border-radius:14px;background:var(--c-bg-panel);border:.5px solid var(--c-line);touch-action:none}
+  /* 水果合成 */
+  .g-merge{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--c-bg-panel);padding:8px;border-radius:14px;border:.5px solid var(--c-line);max-width:340px;margin:0 auto}
+  .gm-cell{aspect-ratio:1;border-radius:9px;background:var(--c-bg-card);display:grid;place-items:center;font-size:22px}
+  .gm-cell.v1{background:rgba(229,99,95,.16)}.gm-cell.v2{background:rgba(232,162,74,.16)}
+  .gm-cell.v3{background:rgba(232,210,74,.16)}.gm-cell.v4{background:rgba(95,191,122,.16)}
+  .gm-cell.v5{background:rgba(79,157,224,.16)}.gm-cell.v6{background:rgba(160,122,222,.16)}
+  .gm-cell.v7{background:rgba(229,99,95,.24)}.gm-cell.v8{background:rgba(232,162,74,.24)}
+  .gm-cell.v9{background:rgba(95,191,122,.24)}.gm-cell.v10{background:rgba(79,157,224,.24)}
+  .gm-cell.v11{background:rgba(160,122,222,.3)}
+  /* 记忆翻牌 */
+  .g-mem{display:grid;gap:6px;justify-content:center}
+  .g-mc{border-radius:8px;background:var(--c-bg-input);border:.5px solid var(--c-line);display:grid;place-items:center;line-height:1;transition:background .16s,transform .16s}
+  .g-mc.up{background:var(--c-bg-card);transform:rotateY(0)}
+  .g-mc.ok{background:var(--c-brand-weak);border-color:var(--c-brand)}
+  /* 五子棋 */
+  .g-gmk{display:grid;gap:0;justify-content:center;background:#d9b382;padding:6px;border-radius:10px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)}
+  .g-gk{display:grid;place-items:center;background:transparent;position:relative}
+  .g-gk::before{content:"";position:absolute;inset:0;border-right:.5px solid rgba(90,60,30,.42);border-bottom:.5px solid rgba(90,60,30,.42)}
+  .g-gk i{display:block;border-radius:50%;background:transparent}
+  .g-gk.b i{background:radial-gradient(circle at 34% 30%,#4a4a4a,#111)}
+  .g-gk.w i{background:radial-gradient(circle at 34% 30%,#fff,#c9ccd2);border:.5px solid rgba(0,0,0,.22)}
+  /* 打地鼠 */
+  .g-mole{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:330px;margin:0 auto}
+  .g-hole{aspect-ratio:1;border-radius:50%;background:var(--c-bg-panel);border:.5px solid var(--c-line);font-size:28px;display:grid;place-items:center}
+  .g-hole.up{background:var(--c-brand-weak);border-color:var(--c-brand)}
+  .tarot-card{margin:14px auto 0;width:168px;height:250px;border-radius:14px;background:var(--grad-art);border:1px solid rgba(174,146,255,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 16px 44px rgba(0,0,0,.4);position:relative;overflow:hidden}
+  .tarot-card::before{content:"";position:absolute;inset:8px;border:1px solid rgba(174,146,255,.18);border-radius:9px}
+  .tarot-card .num{font-size:10px;color:#a695e7;letter-spacing:2px}
+  .tarot-card .glyph{font-size:44px;color:#d9ccff}
+  .tarot-card .nm{font-size:16px;font-weight:600;color:#efeaff}
+  .tarot-card .en{font-size:9px;color:#8d81bd;letter-spacing:1px}
+
+/* 浅色镜像：趣味区 hero 原为深紫黑渐变，白天必须变浅 */
+html[data-theme="light"] .fun-hero{
+  background:linear-gradient(145deg,rgba(139,108,232,.16),rgba(255,255,255,.86));
+  border-color:rgba(139,108,232,.26);
+}
+html[data-theme="light"] .fun-hero h1,
+html[data-theme="light"] .fun-hero .tt{color:#221A33}
+html[data-theme="light"] .fun-hero p,
+html[data-theme="light"] .fun-hero .ds{color:#5E5470}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title" id="navTitle">塔罗牌</div>
+  </header>
+  <div class="view" id="view"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="me-store.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(s){return document.querySelector(s);};
+  var Q=new URLSearchParams(location.search); var MODE='tarot';   /* 第24轮：小游戏全部下线，fun 页只保留塔罗 */
+  var toastTimer=null;
+  function toast(t){var el=$('.toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1700);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  {
+    $('#navTitle').textContent='塔罗牌';
+    var MAJOR=[['0','愚者','THE FOOL','🜁','新的开始不要求你准备好，只要求你愿意走。'],['I','魔术师','THE MAGICIAN','✧','你手上的东西已经够了，缺的是把它们连起来。'],['II','女祭司','THE HIGH PRIESTESS','☾','答案不在外面，在你已经知道但还没承认的地方。'],['III','皇后','THE EMPRESS','❀','先把自己养好，其他事会跟着长出来。'],['IV','皇帝','THE EMPEROR','♔','把边界说清楚，比反复解释更有效。'],['V','教皇','THE HIEROPHANT','⌘','去找那个已经走过这条路的人问一句。'],['VI','恋人','THE LOVERS','♡','选择本身就是答案；犹豫也在告诉你什么。'],['VII','战车','THE CHARIOT','➤','别等情绪齐了才出发，先动一步。'],['VIII','力量','STRENGTH','∞','温柔不是退让，是把力气用在该用的地方。'],['IX','隐者','THE HERMIT','☼','暂时离开人群，你会听见自己的声音。'],['X','命运之轮','WHEEL OF FORTUNE','◎','事情在转，你不需要抓住每一圈。'],['XI','正义','JUSTICE','⚖','把事实和情绪分开，答案会变得简单。'],['XII','倒吊人','THE HANGED MAN','⧗','停一下不是失败，是换一个角度看。'],['XIII','死神','DEATH','☠','结束一件旧事，才有位置放新的。'],['XIV','节制','TEMPERANCE','⚗','慢一点，把两种相反的东西调成能喝的温度。'],['XV','恶魔','THE DEVIL','⛓','你以为是欲望，其实是被允许太久的习惯。'],['XVI','高塔','THE TOWER','⚡','塌掉的不是全部，是本来就不稳的那部分。'],['XVII','星星','THE STAR','✦','希望不是保证，但它足够让你再走一段。'],['XVIII','月亮','THE MOON','☽','看不清的时候，先别做决定。'],['XIX','太阳','THE SUN','☀','允许自己高兴，不用先证明值得。'],['XX','审判','JUDGEMENT','♬','你已经在心里做过判决了，只差承认。'],['XXI','世界','THE WORLD','◉','这一轮走完了，可以收尾，也可以重新开始。']];
+    $('#view').innerHTML='<div class="fun-hero"><div class="t">问一件正在发生的事</div><div class="s">在心里把问题说完整，再抽一张。牌面不是预言，只是把注意力放回你身上。</div></div><div class="field" style="margin:12px 10px 0;background:var(--card);border-radius:12px;border:0"><label>你的问题</label><input id="q" placeholder="例如：我该不该继续等这件事？" maxlength="60"></div><div style="display:grid;place-items:center;margin-top:8px"><div class="tarot-card" id="card"><div class="num">TAROT</div><div class="glyph">✦</div><div class="nm">等待抽取</div><div class="en">DRAW A CARD</div></div></div><div style="padding:14px 12px 6px"><button class="btn" id="draw">抽一张牌</button></div><div class="result" id="reading" style="margin-top:4px">牌会给你一个角度，不会替你做决定。</div>';
+    $('#draw').addEventListener('click',function(){
+      var idx=Math.floor(Math.random()*MAJOR.length); var c=MAJOR[idx];
+      $('#card').innerHTML='<div class="num">'+c[0]+'</div><div class="glyph">'+c[3]+'</div><div class="nm">'+c[1]+'</div><div class="en">'+c[2]+'</div>';
+      var q=$('#q').value.trim();
+      $('#reading').innerHTML=(q?'<b style="color:#c8b9ff">你的问题：</b>'+esc(q)+'<br><br>':'')+'<b style="color:#e7ddff">'+c[1]+'</b><br>'+c[4];
+      try{var k='wcc_tarot_v1';var a=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(a))a=[];a.unshift({q:q,card:c[1],ts:Date.now()});localStorage.setItem(k,JSON.stringify(a.slice(0,50)));}catch(e){}
+      toast('已抽到：'+c[1]);
+    });
+  }
+  $('#back').addEventListener('click',function(){ if(history.length>1)history.back(); else location.href='discover.html'; });
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

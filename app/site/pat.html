@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>拍一拍字卡库</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="react-core.js?v=1"></script>
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .pat-hero{margin:12px 10px 0;padding:15px 16px 14px;border-radius:14px;background:linear-gradient(145deg,rgba(139,108,232,.18),rgba(35,37,43,.7));border:.5px solid rgba(139,108,232,.18)}
+  .pat-hero .t{font-size:16px;font-weight:600}
+  .pat-hero .s{font-size:11.5px;color:var(--fg2);line-height:1.7;margin-top:5px}
+  html[data-theme="dark"] .pat-hero .s{color:#D8DCE2}
+  .whoRow{display:flex;gap:8px;padding:10px 14px 0}
+  .whoRow button{flex:1;height:34px;border-radius:10px;border:.5px solid var(--line);background:var(--card2);color:var(--fg2);font-size:12.5px}
+  .whoRow button.on{border-color:rgba(199,164,106,.55);color:var(--c-acc-3);background:rgba(199,164,106,.1)}
+  .libHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+  .libHead .k{font-size:11px;color:var(--fg3);letter-spacing:1px}
+  .libHead .k b{color:var(--c-acc-3);font-weight:600}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 14px}
+  .pcard{position:relative;text-align:left;padding:11px 12px 10px;border-radius:12px;border:.5px solid rgba(255,255,255,.09);
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));color:var(--c-text);font-size:12.5px;line-height:1.65;
+    min-height:74px;display:flex;flex-direction:column;justify-content:space-between}
+  .pcard.on{border-color:rgba(199,164,106,.65);background:linear-gradient(160deg,rgba(199,164,106,.16),rgba(199,164,106,.04))}
+  .pcard .ln{word-break:break-word}
+  .pcard .raw{font-size:10px;color:var(--c-text-2);margin-top:6px;border-top:.5px dashed rgba(255,255,255,.08);padding-top:5px}
+  .pcard .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:rgba(250,81,81,.85);color:#fff;font-size:11px;display:grid;place-items:center}
+  .emptyCards{padding:24px 20px;text-align:center;color:var(--c-text-3);font-size:12px;line-height:1.9}
+  .addbar{display:flex;gap:8px;padding:12px 14px 4px}
+  .addbar input{flex:1;height:40px;border-radius:10px;background:var(--card2);border:.5px solid var(--line);padding:0 12px;font-size:13px;color:var(--fg);outline:none}
+  .addbar button{width:78px;height:40px;border-radius:10px;background:var(--green);color:#fff;font-size:13px;font-weight:600}
+  .tip{padding:8px 16px 0;font-size:10.5px;color:var(--fg3);line-height:1.7}
+  .preview{margin:12px 10px 10px;padding:14px 16px;border-radius:12px;background:var(--card);border:.5px solid var(--line)}
+  .preview .who{font-size:11px;color:var(--fg3);margin-bottom:6px}
+  .preview .ln{font-size:13.5px;color:var(--c-text);line-height:1.7}
+  .preview .lk{margin-top:9px;font-size:11px;color:var(--c-acc-5)}
+  .acts2{display:flex;gap:8px;padding:0 14px 22px}
+  .acts2 button{flex:1;height:40px;border-radius:10px;border:.5px solid var(--line);background:var(--card2);color:var(--fg2);font-size:12.5px}
+  .acts2 button.primary{background:rgba(199,164,106,.16);border-color:rgba(199,164,106,.5);color:var(--c-acc-3)}
+
+/* 浅色镜像：拍拍 hero 原为深紫黑渐变 */
+html[data-theme="light"] .pat-hero{
+  background:linear-gradient(145deg,rgba(139,108,232,.14),rgba(255,255,255,.88));
+  border-color:rgba(139,108,232,.24);
+}
+html[data-theme="light"] .pat-hero h1,
+html[data-theme="light"] .pat-hero .tt{color:#221A33}
+html[data-theme="light"] .pat-hero p,
+html[data-theme="light"] .pat-hero .ds{color:#5E5470}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title" id="navTitle">拍一拍字卡库</div>
+    <div class="right"><button id="btnReset" class="txt">重置</button></div>
+  </header>
+  <div class="view">
+    <div class="pat-hero">
+      <div class="t" id="heroTitle">我的互动字卡</div>
+      <div class="s" id="heroSub">双击头像时不再随机，也不再硬加「拍了拍」——你点哪一张，就发哪一句，动词原样保留。</div>
+    </div>
+
+    <div class="whoRow" id="whoRow">
+      <button data-who="me">我的库（我拍 TA）</button>
+      <button data-who="dream">TA 的库（TA 拍我）</button>
+    </div>
+
+    <div class="libHead"><div class="k">字卡 <b id="cnt">0</b> 张 · 点一张选中</div><div class="k" id="libName"></div></div>
+    <div class="cards" id="cards"></div>
+
+    <div class="addbar">
+      <input id="wordInput" maxlength="48" placeholder="我摸了摸他的发梢">
+      <button id="btnAdd">加入</button>
+    </div>
+    <div class="tip">写整句就行，人称会按发起方自动换：「他」→「梦角」，「我」→「梦角」。你写的动词不会被改成「拍了拍」。</div>
+
+    <div class="preview">
+      <div class="who" id="previewWho">选中这张，发出去是这样</div>
+      <div class="ln" id="previewLine">—</div>
+      <div class="lk" id="previewLink"></div>
+    </div>
+
+    <div class="acts2">
+      <button id="btnTry">在聊天里试一次</button>
+      <button class="primary" id="btnGoChat">去聊天</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="me-store.js"></script>
+<script src="pat-store.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(s){return document.querySelector(s);};
+  var Q=new URLSearchParams(location.search);
+  var WHO=Q.get('who')==='dream'?'dream':'me';
+  var NAME=Q.get('name')||'梦角';
+  var sel=null, toastTimer=null;
+  function toast(t){var el=$('.toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1700);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function list(){ return WCCPat.get(WHO, NAME).list; }
+  function lineOf(text){
+    var dn = WHO==='dream' ? NAME : NAME;   /* 发起方都是「对方的名字」 */
+    if(WHO==='dream') return WCCPat.render(text, 'dream', NAME);
+    return WCCPat.render(text, 'me', NAME);
+  }
+  function paint(){
+    $('#whoRow').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-who')===WHO); });
+    var arr=list();
+    $('#navTitle').textContent = WHO==='dream' ? ('「'+NAME+'」的互动字卡') : '我的互动字卡';
+    $('#heroTitle').textContent = WHO==='dream' ? ('「'+NAME+'」的互动字卡') : '我的互动字卡';
+    $('#heroSub').textContent = WHO==='dream'
+      ? ('这是「'+NAME+'」拍你时会用的句子。双击自己的头像，会从他这一栏里挑一张，TA 就照这张做。')
+      : ('这是你拍「'+NAME+'」时会用的句子。双击 TA 的头像，会打开这一栏让你挑，不再随机。');
+    $('#libName').textContent = WHO==='dream' ? ('对象：'+NAME) : ('对象：'+NAME);
+    $('#cnt').textContent = arr.length;
+    if(sel && arr.indexOf(sel)<0) sel=null;
+    if(!sel && arr.length) sel=arr[0];
+    var box=$('#cards');
+    if(!arr.length){
+      box.innerHTML='<div class="emptyCards" style="grid-column:1/-1">还没有句子，先写一句吧。<br>比如：我摸了摸他的发梢</div>';
+    }else{
+      box.innerHTML=arr.map(function(w,i){
+        var ln=lineOf(w);
+        var raw = (ln!==w) ? ('原句：'+w) : '';
+        return '<div class="pcard '+(w===sel?'on':'')+'" data-i="'+i+'">'
+          + '<div class="ln">'+esc(ln)+'</div>'
+          + (raw?'<div class="raw">'+esc(raw)+'</div>':'')
+          + '<span class="x" data-del="'+i+'" aria-label="删除">×</span>'
+          + '</div>';
+      }).join('');
+    }
+    var ln = sel ? lineOf(sel) : '—';
+    $('#previewWho').textContent = WHO==='dream' ? ('「'+NAME+'」会这样做') : ('我拍「'+NAME+'」时，聊天里显示');
+    $('#previewLine').textContent = ln;
+    $('#previewLink').textContent = sel && sel!==ln ? ('原句：'+sel) : '';
+  }
+  $('#whoRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-who]'); if(!b) return;
+    var w=b.getAttribute('data-who');
+    if(w===WHO) return;
+    location.href='pat.html?who='+w+'&name='+encodeURIComponent(NAME);
+  });
+  $('#cards').addEventListener('click',function(e){
+    var del=e.target.closest('[data-del]');
+    if(del){
+      e.stopPropagation();
+      var w=list()[+del.getAttribute('data-del')];
+      if(!w) return;
+      var r=WCCPat.remove(WHO,NAME,w);
+      if(!r.ok){ toast(r.message); return; }
+      if(sel===w) sel=null;
+      paint(); toast('已删除：'+w);
+      return;
+    }
+    var c=e.target.closest('.pcard'); if(!c) return;
+    sel=list()[+c.getAttribute('data-i')]||null;
+    paint();
+  });
+  $('#btnAdd').addEventListener('click',function(){
+    var v=$('#wordInput').value; var r=WCCPat.add(WHO,NAME,v);
+    if(!r.ok){ toast(r.message); return; }
+    $('#wordInput').value=''; sel=String(v||'').trim(); paint(); toast('已加入：'+sel);
+  });
+  $('#wordInput').addEventListener('keydown',function(e){ if(e.key==='Enter') $('#btnAdd').click(); });
+  $('#btnReset').addEventListener('click',function(){
+    if(!confirm('恢复默认句子？当前的自定义会被覆盖。')) return;
+    WCCPat.reset(WHO,NAME); sel=null; paint(); toast('已恢复默认');
+  });
+  function pushLine(){
+    if(!sel){ toast('先点一张字卡'); return null; }
+    var line=lineOf(sel);
+    try{
+      var msgsKey='wechat_msgs_'+NAME;
+      var arr=JSON.parse(localStorage.getItem(msgsKey)||'[]');
+      if(!Array.isArray(arr)) arr=[];
+      arr.push({ type:'interact', side: WHO==='dream'?'in':'out', act:'pat', card:true, text:line, ts:Date.now() });
+      localStorage.setItem(msgsKey,JSON.stringify(arr));
+      /* 第55轮：WHO==='me' 表示「我拍他」，这时他要有机会拍回来/说一句。
+         WHO==='dream' 是我替选他的动作，不触发回应，否则会变成他自己拍自己。 */
+      if(WHO==='me' && window.WCCReact){
+        try{ WCCReact.reply('pat',{ key:NAME }); }catch(e){}
+      }
+    }catch(e){ toast('已选中（聊天记录本页写不了）'); return line; }
+    return line;
+  }
+  $('#btnTry').addEventListener('click',function(){
+    var line=pushLine(); if(!line) return;
+    toast('已写进聊天：'+line);
+  });
+  $('#btnGoChat').addEventListener('click',function(){
+    pushLine();
+    location.href='chat.html?name='+encodeURIComponent(NAME)+'&nm='+encodeURIComponent(NAME);
+  });
+  $('#back').addEventListener('click',function(){ if(history.length>1)history.back(); else location.href='me.html'; });
+  paint();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=10"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

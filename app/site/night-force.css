@@ -1,0 +1,44 @@
+/* 出行业务页 · 主题对齐层
+   ------------------------------------------------------------
+   【第十六轮旧实现的问题】
+   原文件用 html,body{background:#0e0f11!important} 把出行六页锁死为夜间，
+   导致「有些页面日间有些页面夜间」。这是用 !important 掩盖冲突，不是修根因。
+
+   【本轮修法】
+   不再强制任何颜色。出行页与全站共用 tokens.css 的语义令牌，
+   只保留「出行页特有的组件结构样式」，颜色一律走 var()。
+   组件的视觉强化（sheet / dialog 的立体感）改用令牌派生，日夜自动适配。
+   ------------------------------------------------------------ */
+
+/* 出行页外壳：跟随主题，不再锁定深色 */
+html, body{
+  background: var(--c-bg-page);
+  color: var(--c-text);
+}
+
+/* 面板 / 弹窗：用令牌给出的三级台阶，深色下自动变暗、浅色下自动变亮 */
+.t-sheet, .sheet{
+  background: var(--c-bg-elev);
+  color: var(--c-text);
+}
+.t-dialog{ color: var(--c-text); }
+
+.t-formrow input{ color: var(--c-text); }
+
+/* 导航：出行页的毛玻璃底要从令牌取，避免写死 rgba(14,15,17,.86) */
+.nav{
+  background: var(--c-bg-nav);
+  color: var(--c-text);
+}
+.nav .title{ color: var(--c-text); }
+.nav .right button{ color: var(--c-text); }
+
+/* 深色下才需要的"加重分隔"在浅色下自动失效，不需要 !important */
+[data-theme="dark"] .t-sheet,
+[data-theme="dark"] .sheet{
+  box-shadow: 0 -1px 0 rgba(255,255,255,.06) inset;
+}
+[data-theme="light"] .t-sheet,
+[data-theme="light"] .sheet{
+  box-shadow: 0 -1px 0 rgba(0,0,0,.06) inset;
+}

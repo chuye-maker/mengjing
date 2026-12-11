@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>名片</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{
+  --bg:var(--c-bg-page);
+  --hd:var(--c-bg-card);
+  --card:var(--c-bg-card);
+  --card2:var(--c-bg-elev);
+  --line:var(--c-line);
+  --text:var(--c-text);
+  --sub:var(--c-text-2);
+  --sub2:var(--c-text-3);
+  --green:var(--c-brand);
+  --red:var(--c-danger);
+  --blue:var(--c-link);
+  --press:var(--c-bg-press);
+  --field:var(--c-bg-input);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  font-size:16px;overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;border:0;background:none;color:inherit;padding:0;cursor:pointer;}
+input,textarea{font-family:inherit;}
+
+.app{position:fixed;inset:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);}
+
+/* ---------------- 顶栏 ---------------- */
+.hd{
+  flex:0 0 auto;height:calc(48px + env(safe-area-inset-top));
+  padding-top:env(safe-area-inset-top);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--hd);position:relative;z-index:30;
+}
+.hd-btn{width:52px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--c-text);}
+.hd-btn:active{opacity:.5;}
+.hd-btn svg{width:24px;height:24px;}
+.hd-title{
+  position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:500;
+  pointer-events:none;color:var(--c-text-strong);
+}
+.hd-right{display:flex;align-items:center;}
+.hd-right .hd-btn{width:44px;}
+.hd-txt{font-size:16px;padding:0 14px;height:48px;display:flex;align-items:center;}
+.hd-txt.dim{color:var(--c-text-3);}
+
+/* ---------------- 滚动区 ---------------- */
+.scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:30px;}
+.scroll::-webkit-scrollbar{width:0;}
+
+/* ---------------- 资料头（图1） ---------------- */
+.prof{
+  display:flex;align-items:center;gap:14px;
+  padding:16px 18px 22px;
+}
+.prof-av{
+  width:62px;height:62px;border-radius:7px;flex:0 0 auto;overflow:hidden;
+  background:var(--c-bg-panel);display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:600;color:#fff;
+}
+.prof-av img{width:100%;height:100%;object-fit:cover;display:block;}
+.prof-main{flex:1 1 auto;min-width:0;}
+.prof-name{
+  display:flex;align-items:center;gap:6px;
+  font-size:21px;font-weight:600;line-height:1.25;color:var(--c-text-strong);
+  word-break:break-word;
+}
+.prof-name .badge{width:17px;height:17px;flex:0 0 auto;opacity:.95;}
+.prof-line{font-size:14.5px;color:var(--sub);line-height:1.65;margin-top:3px;word-break:break-word;}
+
+/* ---------------- 分组块 ---------------- */
+.blk{background:var(--card);margin:8px 0;}
+.blk.flush{margin:8px 0;}
+.row-item{
+  display:flex;align-items:center;gap:10px;
+  min-height:56px;padding:0 16px;
+  background:var(--card);position:relative;
+}
+.row-item + .row-item::before{
+  content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line);
+}
+.row-item:active{background:var(--press);}
+.ri-label{flex:1 1 auto;font-size:17px;color:var(--c-text);}
+.ri-val{flex:0 0 auto;font-size:14px;color:var(--sub2);max-width:52%;text-align:right;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ri-arrow{flex:0 0 auto;color:var(--c-text-3);display:flex;align-items:center;}
+.ri-arrow svg{width:18px;height:18px;}
+
+/* 朋友资料：标题 + 说明 */
+.entry{padding:14px 16px;background:var(--card);position:relative;}
+.entry:active{background:var(--press);}
+.entry-top{display:flex;align-items:center;}
+.entry-ttl{flex:1 1 auto;font-size:17.5px;color:var(--c-text);}
+.entry-desc{
+  font-size:13.5px;line-height:1.55;color:var(--sub2);
+  margin-top:8px;padding-right:24px;
+}
+
+/* 居中动作行（发消息 / 音视频通话） */
+.act-row{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  height:56px;font-size:16.5px;color:var(--c-text);
+}
+.act-row:active{background:var(--press);}
+.act-row svg{width:21px;height:21px;stroke:#cfcfd3;}
+
+/* 朋友圈缩略图 */
+.mm-thumbs{display:flex;gap:5px;flex:0 0 auto;}
+.mm-thumbs i{
+  width:34px;height:34px;border-radius:3px;background:var(--c-bg-panel);display:block;
+  font-style:normal;font-size:0;
+}
+.mm-thumbs i.v{position:relative;display:flex;align-items:center;justify-content:center;color:var(--c-text-2);}
+.mm-thumbs i.v svg{width:15px;height:15px;}
+
+/* ---------------- 图5 朋友设置 ---------------- */
+.set-block{background:var(--card);margin:9px 0;}
+.set-row{
+  display:flex;align-items:center;gap:10px;min-height:70px;padding:0 16px;position:relative;
+}
+.set-row + .set-row::before{
+  content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line);
+}
+.set-row:active{background:var(--press);}
+.set-label{flex:1 1 auto;font-size:17.5px;color:var(--c-text);}
+.set-del{
+  height:60px;display:flex;align-items:center;justify-content:center;
+  font-size:17.5px;color:var(--red);background:var(--card);
+}
+.set-del:active{background:var(--press);}
+.gone-tip{font-size:13px;color:#b9834f;text-align:center;padding:10px 16px 2px;}
+
+/* 开关 */
+.sw{width:48px;height:29px;border-radius:15px;background:var(--c-bg-bubble-in);position:relative;flex:0 0 auto;
+  transition:background .18s;}
+.sw::after{
+  content:"";position:absolute;left:2px;top:2px;width:25px;height:25px;border-radius:50%;
+  background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.35);
+}
+.sw.on{background:var(--green);}
+.sw.on::after{transform:translateX(19px);}
+
+/* ---------------- 图4 设置备注 ---------------- */
+.rm{padding:6px 16px 40px;}
+.rm-title{text-align:center;font-size:17px;font-weight:600;margin:6px 0 22px;color:var(--c-text-strong);}
+.rm-avrow{cursor:pointer;}
+.rm-av{width:44px;height:44px;border-radius:9px;overflow:hidden;background:var(--c-bg-bubble-in);flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;}
+.rm-av img{width:100%;height:100%;object-fit:cover;}
+.rm-av-tx{font-size:15.5px;color:var(--c-text-strong);margin-left:2px;}
+.fld{margin-bottom:20px;}
+.fld-lb{font-size:13.5px;color:var(--sub);margin:0 0 9px 4px;}
+.fld-box{
+  background:var(--field);border-radius:9px;min-height:54px;
+  display:flex;align-items:center;padding:0 14px;gap:10px;
+}
+.fld-box input{
+  flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;
+  color:var(--c-text-strong);font-size:16.5px;
+}
+.fld-box input::placeholder{color:var(--c-text-3);}
+.fld-box textarea{
+  flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;resize:none;
+  color:var(--c-text-strong);font-size:16.5px;line-height:1.5;padding:14px 0;height:76px;
+}
+.fld-box .ph{color:var(--c-text-3);font-size:16.5px;flex:1 1 auto;}
+.fld-box select{
+  flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;
+  color:var(--c-text-strong);font-size:16.5px;font-family:inherit;appearance:none;
+}
+.fld-box .plus{
+  width:23px;height:23px;border-radius:50%;border:1.4px solid #6f6f75;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;color:var(--c-text-2);font-size:17px;line-height:1;
+}
+.fld-hint{font-size:12.5px;color:var(--sub2);margin:9px 0 0 4px;}
+.photos{display:flex;gap:10px;flex-wrap:wrap;}
+.ph-item,.ph-add{
+  width:88px;height:88px;border-radius:9px;background:var(--field);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;
+  color:var(--c-text-2);font-size:12.5px;position:relative;overflow:hidden;
+}
+.ph-item img{width:100%;height:100%;object-fit:cover;}
+.ph-add .plus{
+  width:26px;height:26px;border-radius:50%;border:1.4px solid #6f6f75;
+  display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;
+  color:var(--c-text-2);
+}
+.ph-add{position:relative;cursor:pointer;}
+.ph-add input[type=file],.g-add input[type=file]{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
+  font-size:0;border:0;padding:0;
+}
+.g-add{position:relative;overflow:hidden;}
+.ph-item .x{
+  position:absolute;right:0;top:0;width:22px;height:22px;background:rgba(0,0,0,.6);
+  color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;
+  border-bottom-left-radius:8px;
+}
+
+/* ---------------- 图3 头像昵称 ---------------- */
+.an{padding:0 0 40px;}
+.an-me{display:flex;align-items:center;gap:10px;padding:10px 16px 6px;}
+.an-me-lb{font-size:16px;color:var(--c-text);width:26px;}
+.an-pill{
+  display:flex;align-items:center;gap:9px;padding:5px 16px 5px 5px;border-radius:22px;
+  background:var(--card2);
+}
+.an-pill .a{width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--c-bg-bubble-in);
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;}
+.an-pill .a img{width:100%;height:100%;object-fit:cover;}
+.an-pill span{font-size:15.5px;color:var(--c-text-strong);}
+
+.an-hero{padding:16px 16px 4px;display:flex;flex-direction:column;align-items:center;}
+.an-hero .big{
+  width:96px;height:96px;border-radius:15px;overflow:hidden;background:var(--c-bg-panel);
+  display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600;
+}
+.an-hero .big img{width:100%;height:100%;object-fit:cover;}
+.an-hero .nm{font-size:20px;font-weight:600;margin-top:12px;color:var(--c-text-strong);}
+.an-hero .hint{font-size:12.5px;color:var(--sub2);margin-top:7px;text-align:center;line-height:1.5;}
+
+.tabs{
+  display:flex;gap:2px;margin:16px 16px 0;padding:4px;border-radius:12px;background:var(--c-bg-page);
+}
+.tab{
+  flex:1 1 0;min-width:0;text-align:center;padding:9px 2px;border-radius:9px;
+  font-size:14.5px;color:var(--c-text-2);white-space:nowrap;
+}
+.tab.on{background:var(--c-bg-bubble-in);color:var(--c-text-strong);font-weight:500;}
+
+.freq{display:flex;align-items:center;gap:8px;padding:16px 16px 4px;flex-wrap:wrap;}
+.freq-lb{font-size:13.5px;color:var(--sub);}
+.chip{
+  padding:6px 13px;border-radius:16px;background:var(--c-bg-elev);font-size:13.5px;color:var(--c-text-2);
+}
+.chip.on{background:var(--c-bg-bubble-in);color:var(--c-text-strong);}
+
+.an-note{font-size:12.5px;line-height:1.55;color:var(--sub2);padding:9px 16px 0;}
+
+.card-blk{background:var(--card);border-radius:12px;margin:12px 12px 0;padding:14px 14px 16px;}
+.card-blk h4{margin:0;font-size:16.5px;font-weight:600;color:var(--c-text-strong);}
+.card-blk p{margin:7px 0 0;font-size:13px;line-height:1.55;color:var(--sub);}
+.card-blk p b{color:var(--c-text);font-weight:400;}
+.auto-line{display:flex;align-items:center;gap:9px;margin-top:14px;flex-wrap:wrap;}
+.auto-line .ck{
+  width:23px;height:23px;border-radius:50%;background:var(--green);flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;
+}
+.auto-line .ck svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.6;}
+.auto-line .tx{font-size:14px;color:var(--c-text);}
+.auto-line .ck.off{background:var(--c-bg-bubble-in);}
+.auto-line .ck.off svg{stroke:#6e6e73;}
+.rng-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px;color:var(--c-text);}
+.rng-hd b{font-size:14px;font-weight:600;color:var(--green);white-space:nowrap;}
+input.rng[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:26px;margin:10px 0 0;
+  background:transparent;outline:none;display:block;
+}
+input.rng[type=range]::-webkit-slider-runnable-track{
+  height:4px;border-radius:2px;
+  /* 未填充段原写死 #3a3a3d，浅色主题下轨道是一只深灰条，改走 --c-line-strong */
+  background:linear-gradient(90deg,var(--green) 0%,var(--green) var(--fill,0%),var(--c-line-strong) var(--fill,0%),var(--c-line-strong) 100%);
+}
+input.rng[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+  background:#fff;margin-top:-8px;box-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+input.rng[type=range]::-moz-range-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,var(--green) 0%,var(--green) var(--fill,0%),var(--c-line-strong) var(--fill,0%),var(--c-line-strong) 100%);}
+input.rng[type=range]::-moz-range-thumb{
+  width:20px;height:20px;border:none;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+.rng-ft{display:flex;justify-content:space-between;font-size:11.5px;color:var(--c-text-3);margin-top:-2px;}
+.rng-tip{margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--sub2);}
+.num-line{display:flex;align-items:center;gap:11px;margin-top:14px;font-size:14px;color:var(--c-text);}
+.stepper{display:flex;align-items:center;gap:10px;}
+.stepper .b{
+  width:38px;height:38px;border-radius:9px;background:var(--c-bg-panel);display:flex;align-items:center;
+  justify-content:center;font-size:19px;color:var(--c-text);
+}
+.stepper .b:active{background:var(--c-bg-bubble-in);}
+.stepper .n{width:56px;height:38px;border-radius:9px;background:var(--c-bg-panel);display:flex;
+  align-items:center;justify-content:center;font-size:16px;}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;padding:16px 16px 0;}
+.g-item{
+  position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--c-bg-panel);
+  display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--c-text-2);
+}
+.g-item img{width:100%;height:100%;object-fit:cover;}
+.g-item.on{outline:2px solid var(--green);outline-offset:-2px;}
+.g-item .x{
+  position:absolute;right:0;top:0;width:24px;height:24px;border-radius:50%;
+  background:rgba(0,0,0,.62);color:var(--c-text);font-size:13px;display:flex;align-items:center;
+  justify-content:center;margin:3px;
+}
+.g-item .heat{
+  position:absolute;left:6px;bottom:4px;font-size:12px;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+.g-add{
+  aspect-ratio:1/1;border-radius:14px;background:var(--c-bg-card);border:1px dashed #3a3a3d;
+  display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--c-text-2);
+  position:relative;
+}
+.g-add input{position:absolute;inset:0;opacity:0;}
+
+.name-list{padding:12px 16px 0;display:flex;flex-direction:column;gap:8px;}
+.nl-item{
+  display:flex;align-items:center;gap:10px;background:var(--card);border-radius:10px;
+  padding:13px 14px;font-size:15.5px;color:var(--c-text);
+}
+.nl-item.on{outline:1.5px solid var(--green);outline-offset:-1.5px;}
+.nl-item .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nl-item .x{color:var(--c-text-2);font-size:15px;padding:0 2px;}
+.nl-add{
+  margin:12px 16px 0;height:50px;border-radius:10px;background:var(--c-bg-card);border:1px dashed #3a3a3d;
+  display:flex;align-items:center;justify-content:center;gap:7px;color:var(--c-text-2);font-size:15px;
+}
+
+.an-acts{display:flex;gap:11px;padding:18px 16px 0;}
+.an-btn{
+  flex:1 1 0;height:50px;border-radius:11px;background:var(--c-bg-elev);display:flex;
+  align-items:center;justify-content:center;gap:8px;font-size:15px;color:var(--c-text);
+  position:relative;
+}
+.an-btn:active{background:var(--c-bg-panel);}
+.an-btn.warn{color:#fa5151;}
+.an-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;}
+.an-btn input{position:absolute;inset:0;opacity:0;}
+
+/* ---------------- 底部弹层（图2 / 图6） ---------------- */
+.mask{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none;
+  align-items:flex-end;
+}
+.mask.show{display:flex;}
+.sheet-wrap{width:100%;padding:0 8px calc(8px + env(safe-area-inset-bottom));}
+.sheet{
+  background:var(--c-bg-panel);border-radius:13px;overflow:hidden;
+}
+.sheet-op{
+  height:59px;display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:17.5px;color:var(--c-text-strong);position:relative;
+}
+.sheet-op + .sheet-op::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--c-bg-bubble-in);
+}
+.sheet-op:active{background:var(--c-bg-bubble-in);}
+.sheet-op svg{width:22px;height:22px;stroke:#e8e8ea;fill:none;stroke-width:1.7;}
+.sheet-cancel{
+  margin-top:8px;height:59px;border-radius:13px;background:var(--c-bg-panel);
+  display:flex;align-items:center;justify-content:center;font-size:17.5px;color:var(--c-text-strong);
+}
+.sheet-cancel:active{background:var(--c-bg-bubble-in);}
+
+/* 删除确认（图6） */
+.del-sheet{
+  background:var(--c-bg-panel);border-radius:14px;padding:24px 20px 0;text-align:center;
+}
+.del-ttl{font-size:16.5px;font-weight:600;color:var(--c-text-strong);line-height:1.45;}
+.del-sub{font-size:14.5px;color:var(--c-text-2);margin-top:10px;}
+.del-ck{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:22px;font-size:14.5px;color:var(--c-text);
+}
+.del-ck .box{
+  width:21px;height:21px;border-radius:50%;background:var(--red);flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;
+}
+.del-ck .box.off{background:transparent;box-shadow:inset 0 0 0 1.6px #6c6c72;}
+.del-ck .box svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.8;}
+.del-ck .box.off svg{display:none;}
+.del-acts{display:flex;gap:13px;margin:22px -6px 18px;}
+.del-btn{
+  flex:1 1 0;height:52px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:17px;background:var(--c-bg-bubble-in);color:var(--c-text-strong);
+}
+.del-btn.danger{background:var(--red);color:#fff;font-weight:500;}
+.del-btn:active{filter:brightness(1.12);}
+
+/* toast */
+#toast{
+  position:fixed;left:50%;bottom:90px;transform:translate(-50%,10px);
+  background:rgba(40,40,42,.96);color:var(--c-text-strong);font-size:14px;line-height:1.4;
+  padding:9px 16px;border-radius:9px;max-width:76vw;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:200;
+  word-break:break-word;
+}
+#toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<script src="migrate-old.js?v=7"></script>
+
+<div class="app">
+  <header class="hd">
+    <button class="hd-btn" id="backBtn" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="hd-title" id="hdTitle">详细资料</div>
+    <div class="hd-right" id="hdRight"></div>
+  </header>
+  <div class="scroll" id="scroll"></div>
+</div>
+
+<!-- 图2 音视频通话 -->
+<div class="mask" id="callMask">
+  <div class="sheet-wrap">
+    <div class="sheet">
+      <div class="sheet-op" id="optVideo">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2.4"/><path d="M15 11.2l5.6-3.1v7.8L15 12.8z" stroke-linejoin="round"/></svg>
+        视频通话
+      </div>
+      <div class="sheet-op" id="optVoice">
+        <svg viewBox="0 0 24 24"><path d="M6.4 3.8h3.1l1.4 3.7-2.1 1.5a11.4 11.4 0 006.2 6.2l1.5-2.1 3.7 1.4v3.1a2.1 2.1 0 01-2.3 2.1C10 18.8 5.2 14 4.3 6.1A2.1 2.1 0 016.4 3.8z" stroke-linejoin="round"/></svg>
+        语音通话
+      </div>
+    </div>
+    <div class="sheet-cancel" id="callCancel">取消</div>
+  </div>
+</div>
+
+<!-- 图6 删除确认 -->
+<div class="mask" id="delMask">
+  <div class="sheet-wrap">
+    <div class="del-sheet">
+      <div class="del-ttl" id="delTtl">即将删除联系人</div>
+      <div class="del-sub">删除后对方不会收到通知</div>
+      <div class="del-ck" id="delCk">
+        <span class="box" id="delBox"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        删除联系人同时清空聊天记录
+      </div>
+      <div class="del-acts">
+        <div class="del-btn" id="delCancel">取消</div>
+        <div class="del-btn danger" id="delOk">删除</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* 第39轮：语言习惯统一口径——历史数据可能是 ['英文'] 数组或 '英文' 中文名，
+   这里一律折算成 zh/en/ja/ko 再渲染，避免「添加好友时选了英文，资料页仍显示中文」。 */
+function langCode(v){
+  if(typeof window.__normLang === 'function') return window.__normLang(v);
+  if(Array.isArray(v)) v = v[0];
+  var t = String(v == null ? '' : v).trim();
+  if(/^(en|english|英文|英语)$/i.test(t)) return 'en';
+  if(/^(ja|japanese|日文|日语)$/i.test(t)) return 'ja';
+  if(/^(ko|korean|韩文|韩语)$/i.test(t)) return 'ko';
+  return 'zh';
+}
+
+var P = new URLSearchParams(location.search);
+var WHO = (P.get('who') === 'me') ? 'me' : 'peer';
+var isMe = function(){ return WHO === 'me'; };
+var rawName = P.get('name') || '';  /* 第24轮：不再默认示例梦角 */
+var dreamName = rawName;
+
+/* 星标/黑名单等关系态 */
+var rel = { deletedByPeer:false, blockedByMe:false, deletedByMe:false, star:false, anger:0 };
+
+var GRADS = [
+  ['#5b7cfa','#8a5bfa'],['#f2a05b','#e06d5b'],['#3fbf9f','#2f8fbf'],
+  ['#c95bf2','#8a5bfa'],['#5bbff2','#3f7fbf'],['#8a8a8f','#4c4c52'],
+  ['#f25b8a','#c93f5b'],['#8fbf3f','#4c8f2f'],['#f2c95b','#c9932f'],
+  ['#5bf2a0','#2f8f6a']
+];
+
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+var toastTimer=null;
+function toast(msg){
+  var el=$('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove('show');},1700);
+}
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function jget(k,d){ try{ var v=JSON.parse(lsGet(k)||'null'); return v==null?d:v; }catch(e){ return d; } }
+
+/* ---------------- 对象 ---------------- */
+var peer = {
+  name: rawName, wxid: '', area: '未设置', sign: '',
+  avatar: P.get('av') ? decodeURIComponent(P.get('av')) : '',
+  grad: parseInt(P.get('g')||'0',10)||0,
+  gender: 'male', lang: 'zh',
+  alias:'', phone:'', tag:'', memo:'', photos:[],
+  avatars:[], names:[], impress:[],
+  set:{ auto:true, windowDays:3, maxPerWindow:2, lastTs:0, usedInWindow:0 }
+};
+var ME = {
+  name:'我', wxid:'', area:'', sign:'', avatar:'', grad:3,
+  alias:'', phone:'', tag:'', memo:'', photos:[],
+  avatars:[], names:[], impress:[],
+  set:{ auto:true, windowDays:3, maxPerWindow:2, lastTs:0, usedInWindow:0 }
+};
+var OBJ = isMe() ? ME : peer;
+function OBJ_(){ return isMe() ? ME : peer; }
+
+function wxidGen(){
+  var s='wxid_', c='abcdefghijklmnopqrstuvwxyz0123456789';
+  for(var i=0;i<8;i++) s+=c.charAt(Math.floor(Math.random()*c.length));
+  return s;
+}
+/* 所有梦角的微信号必须唯一：扫描本机缓存里已有的号，重复就重生成 */
+function usedWxids(except){
+  var set = {};
+  try{
+    var arr = jget('wechat_dreams', []);
+    if(Array.isArray(arr)) arr.forEach(function(x){
+      if(!x || !x.wxid) return;
+      if(except && (x.name === except || x.key === except)) return;
+      set[String(x.wxid)] = 1;
+    });
+    for(var i=0;i<localStorage.length;i++){
+      var k = localStorage.key(i);
+      if(!k || k.indexOf('wechat_peer_') !== 0) continue;
+      if(k === 'wechat_peer_' + except) continue;
+      try{
+        var o = JSON.parse(localStorage.getItem(k) || 'null');
+        if(o && o.wxid) set[String(o.wxid)] = 1;
+      }catch(e){}
+    }
+  }catch(e){}
+  return set;
+}
+function uniqueWxid(name, except){
+  var used = usedWxids(except || name);
+  for(var i=0;i<30;i++){
+    var id = wxidGen();
+    if(!used[id]) return id;
+  }
+  return 'wxid_' + Date.now().toString(36) + Math.floor(Math.random()*90+10);
+}
+
+/* 载入 */
+(function load(){
+  var savedMe = jget('wechat_me', null);
+  if(savedMe && savedMe.name){ Object.keys(savedMe).forEach(function(k){ if(k in ME) ME[k]=savedMe[k]; }); }
+  if(!ME.wxid) ME.wxid = uniqueWxid('__me__', '__me__');
+
+  var savedPeer = jget('wechat_peer_' + rawName, null);
+  if(savedPeer){ Object.keys(savedPeer).forEach(function(k){ if(k in peer) peer[k]=savedPeer[k]; }); }
+  /* 第49轮（用户诉求）：刚添加的角色只在 wechat_dreams 里写了 lang，
+     wechat_peer_* 还没建立，资料页就把语言回落成中文。
+     这里按 dreams 记录补一次；已有 peer 记录的只做口径折算，不覆盖用户选过的值。 */
+  try{
+    /* 第51轮（用户诉求）：选了英文，资料页还显示中文。
+       老数据里 peer.lang 可能是 'zh'，而添加角色那次写的是 'en'，两边打架。
+       统一按「非中文优先」取：只要有一处明确是 en/ja/ko，就用那个。 */
+    var _dLang0 = '';
+    var _dl0 = jget('wechat_dreams', []);
+    for(var _i0=0; _i0<_dl0.length; _i0++){
+      var _d0 = _dl0[_i0];
+      if(!_d0) continue;
+      if((_d0.key || _d0.name) === rawName){ _dLang0 = langCode(_d0.lang || _d0.langs); break; }
+    }
+    var _pLang0 = savedPeer ? langCode(savedPeer.lang || savedPeer.langs) : '';
+    if(_dLang0 && _dLang0 !== 'zh') peer.lang = _dLang0;
+    else if(_pLang0) peer.lang = _pLang0;
+    else peer.lang = _dLang0 || 'zh';
+    peer.lang = langCode(peer.lang);
+  }catch(e){}
+  var _wxOld = peer.wxid;
+  var _used = usedWxids(rawName);
+  if(!peer.wxid || _used[String(peer.wxid)]) peer.wxid = uniqueWxid(rawName, rawName);
+  if(!peer.area || peer.area === '未设置'){ peer.area = peer.area || '阿尔及利亚'; }
+  if(!peer.avatars.length && peer.avatar) peer.avatars=[{src:peer.avatar,heat:3}];
+  if(!_wxOld || (_wxOld && peer.wxid !== _wxOld)){
+    /* 旧数据里所有梦角共用 hupo99_：进页面就换成唯一号并回写 */
+    try{ savePeer(); }catch(e){}
+  }
+
+  var savedRel = jget('wechat_rel_' + rawName, null);
+  if(savedRel){ ['deletedByPeer','blockedByMe','deletedByMe','star','anger'].forEach(function(k){
+    if(k in savedRel) rel[k]=savedRel[k]; }); }
+
+  /* 头像/昵称库兜底（首屏有东西可看） */
+  if(!peer.names.length) peer.names = [rawName];
+  /* 兼容旧缓存：没有 key 的补上 key=rawName，并按 key 恢复显示昵称 */
+  try{
+    var dl = jget('wechat_dreams', []);
+    for(var di=0; di<dl.length; di++){
+      var d0 = dl[di];
+      if(!d0) continue;
+      if(!d0.key) d0.key = d0.name;
+      if(d0.key === rawName && d0.name && rawName === dreamName){
+        /* 名片这里以 peer 档案为准，不改 peer.name */
+      }
+    }
+    lsSet('wechat_dreams', JSON.stringify(dl));
+  }catch(e){}
+  if(!peer.impress.length) peer.impress = ['温柔','话少','夜猫子'];
+
+  /* 老版本字段（freq/level/maxPerDay）→ 新随机模型 */
+  [peer, ME].forEach(function(o){
+    if(!o.set || typeof o.set !== 'object') o.set = {};
+    if(o.set.windowDays == null)      o.set.windowDays = 3;
+    if(o.set.maxPerWindow == null)    o.set.maxPerWindow = 2;
+    if(o.set.auto == null)            o.set.auto = true;
+    if(o.set.lastTs == null)          o.set.lastTs = 0;
+    if(o.set.usedInWindow == null)    o.set.usedInWindow = 0;
+    delete o.set.freq; delete o.set.level; delete o.set.maxPerDay;
+  });
+})();
+
+function savePeer(){
+  if(!peer.wxid) peer.wxid = uniqueWxid(rawName, rawName);
+  if(peer.name){
+    peer.names = peer.names || [];
+    if(peer.names.indexOf(peer.name) < 0) peer.names.push(peer.name);
+  }
+  var o = { name:peer.name, wxid:peer.wxid, area:peer.area, sign:peer.sign, avatar:peer.avatar,
+    grad:peer.grad, alias:peer.alias, phone:peer.phone, tag:peer.tag, memo:peer.memo,
+    gender:peer.gender || 'male', lang:peer.lang || 'zh',
+    photos:peer.photos, avatars:peer.avatars, names:peer.names, impress:peer.impress, set:peer.set };
+  lsSet('wechat_peer_' + rawName, JSON.stringify(o));
+  /* 同步到首页会话列表（头像/昵称/微信号） */
+  try{
+    var arr = jget('wechat_dreams', []);
+    if(!Array.isArray(arr)) arr = [];
+    var hit = false;
+    for(var i=0;i<arr.length;i++){
+      var it = arr[i];
+      if(!it) continue;
+      var itk = it.key || it.name;
+      if(itk === rawName){
+        it.key = rawName;
+        it.avatar = peer.avatar || '';
+        it.name = peer.name || rawName;      /* 首页那一行显示新昵称 */
+        it.wxid = peer.wxid || '';
+        it.area = peer.area || '';
+        it.gender = peer.gender || 'male';
+        it.lang = peer.lang || 'zh';
+        hit = true;
+        break;
+      }
+    }
+    if(!hit){
+      /* 首次写入：这条会话还没进过缓存（首页是会内置示例行） */
+      arr.push({ key: rawName, name: peer.name || rawName,
+                 avatar: peer.avatar || '', grad: peer.grad || '', wxid: peer.wxid || '', area: peer.area || '',
+                 gender: peer.gender || 'male', lang: peer.lang || 'zh' });
+    }
+    lsSet('wechat_dreams', JSON.stringify(arr));
+  }catch(e){}
+  /* 会话列表显示名同步（key 不变，避免聊天记录丢失） */
+  try{
+    var list = jget('wechat_chatlist_v2', []);
+    if(Array.isArray(list)){
+      list.forEach(function(row){
+        if(!row) return;
+        var rk = row.key || row.name;
+        if(rk === rawName && !row.isGroup){
+          row.name = peer.name || rawName;
+          row.avatar = peer.avatar || row.avatar || '';
+          row.gender = peer.gender || 'male';
+          row.lang = peer.lang || 'zh';
+        }
+      });
+      lsSet('wechat_chatlist_v2', JSON.stringify(list));
+    }
+  }catch(e){}
+}
+function saveMe(){
+  var o = { name:ME.name, wxid:ME.wxid, area:ME.area, sign:ME.sign, avatar:ME.avatar,
+    grad:ME.grad, alias:ME.alias, phone:ME.phone, tag:ME.tag, memo:ME.memo,
+    photos:ME.photos, avatars:ME.avatars, names:ME.names, impress:ME.impress, set:ME.set };
+  lsSet('wechat_me', JSON.stringify(o));
+}
+function saveRel(){ lsSet('wechat_rel_' + rawName, JSON.stringify(rel)); }
+function saveObj(){ if(isMe()) saveMe(); else savePeer(); }
+
+/* ---------------- 通用小件 ---------------- */
+var ARROW = '<span class="ri-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>';
+function avHTML(o, cls){
+  var g = GRADS[(o.grad||0) % GRADS.length];
+  var ch = (o.name||'梦').slice(-1);
+  var inner = o.avatar ? ('<img src="'+esc(o.avatar)+'" alt="">') : esc(ch);
+  var st = o.avatar ? '' : (' style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')"');
+  return '<div class="'+cls+'"'+st+'>'+inner+'</div>';
+}
+function badgeSVG(o){
+  var female = !!(o && o.gender === 'female');
+  var fill = female ? '#e0613c' : '#3b82f6';
+  return '<svg class="badge" viewBox="0 0 24 24" fill="' + fill + '"><circle cx="12" cy="12" r="10"/>'
+    + '<path d="M12 6.6a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8zM7.2 17.6c0-2.4 2.2-3.9 4.8-3.9s4.8 1.5 4.8 3.9z" fill="#0d0d0d" opacity=".85"/></svg>';
+}
+
+/* ---------------- 页面栈 ---------------- */
+var page = 'card';        /* card | setting | remark | avatar */
+var avatarTab = 'av';     /* av | name | impress */
+
+function setHeader(){
+  var t = '详细资料';
+  if(page === 'card') t = isMe() ? '我的名片' : '详细资料';
+  else if(page === 'setting') t = '朋友设置';
+  else if(page === 'remark') t = '';
+  else if(page === 'avatar') t = '头像昵称';
+  $('hdTitle').textContent = t;
+  $('hdTitle').style.display = (page === 'remark') ? 'none' : '';
+
+  var right = '';
+  if(page === 'card'){
+    if(!isMe()){
+      right = '<button class="hd-btn" id="btnReco" aria-label="推荐">'
+        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        + '<circle cx="9.5" cy="8" r="3.4"/><path d="M3.6 19c0-2.9 2.6-4.6 5.9-4.6 1.3 0 2.5.3 3.4.8"/>'
+        + '<path d="M17.4 10.2v5.4M14.7 12.9h5.4"/></svg></button>';
+    }
+    right += '<button class="hd-btn" id="btnMore3" aria-label="更多">'
+      + '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/>'
+      + '<circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>';
+  }else if(page === 'remark'){
+    right = '<button class="hd-txt" id="rmCancel">取消</button>'
+      + '<button class="hd-txt dim" id="rmDone">完成</button>';
+    $('hdRight').innerHTML = right;
+    $('backBtn').style.visibility='hidden';
+    return;
+  }
+  $('hdRight').innerHTML = right;
+  $('backBtn').style.visibility = (page === 'card') ? 'visible' : 'visible';
+}
+
+function render(){
+  setHeader();
+  if(page === 'card') renderCard();
+  else if(page === 'setting') renderSetting();
+  else if(page === 'remark') renderRemark();
+  else renderAvatarName();
+}
+
+/* ---------------- 图1 名片 ---------------- */
+function renderCard(){
+  var o = OBJ_();
+  var h = '';
+
+  h += '<div class="prof">'
+     +   avHTML(o, 'prof-av')
+     +   '<div class="prof-main">'
+     +     '<div class="prof-name">' + esc(o.name) + (isMe()?'':badgeSVG(o)) + '</div>'
+     +     '<div class="prof-line">微信号：' + esc(o.wxid||'未设置') + '</div>'
+     +     '<div class="prof-line">地区：' + esc(o.area||'未设置') + '</div>'
+     +     (isMe() ? '' : '<div class="prof-line">性别：' + (o.gender === 'female' ? '女' : '男') +
+            ' · 语言习惯：' + ({zh:'中文',en:'English',ja:'日本語',ko:'한국어'}[langCode(o.lang)] || '中文') + '</div>')
+     +   '</div>'
+     + '</div>';
+
+  /* 朋友资料 / 我的资料 */
+  h += '<div class="entry" id="entryInfo">'
+     +   '<div class="entry-top"><span class="entry-ttl">' + (isMe()?'我的资料':'朋友资料') + '</span>' + ARROW + '</div>'
+     +   '<div class="entry-desc">' + (isMe()
+            ? '头像、昵称、个性签名、微信号等基础资料。'
+            : '添加朋友的备注名、电话、标签、备忘、照片等，并设置朋友权限。') + '</div>'
+     + '</div>';
+
+  /* 第十九轮新增：梦角地区与时区（只对「朋友」显示）
+     第二十一轮：把 name= 带上，页面直接锁定这个梦角，不再靠 wcc_region_active 猜 */
+  if(!isMe()){
+    var _rr = null;
+    try{ _rr = window.WCCRegion ? WCCRegion.regionOfDream(peer.key || peer.name) : null; }catch(e0){ _rr = null; }
+    var _ts = null;
+    try{ _ts = window.WCCTimeSense ? WCCTimeSense.cfg(peer.key || peer.name) : null; }catch(e1){ _ts = null; }
+    h += '<div class="blk">'
+       +   '<div class="row-item" id="rowRegion">'
+       +     '<span class="ri-label">地区与时区</span>'
+       +     '<span class="ri-val" style="color:var(--c-text-2);font-size:12px;margin-left:auto;margin-right:6px">'
+       +     esc(_rr ? (_rr.label + ' · ' + _rr.tz) : '未设置') + '</span>' + ARROW
+       +   '</div>'
+       +   '<div class="row-item" id="rowSchedule">'
+       +     '<span class="ri-label">他的作息与睡觉时间</span>'
+       +     '<span class="ri-val" style="color:var(--c-text-2);font-size:12px;margin-left:auto;margin-right:6px">'
+       +     esc(_ts ? ((_ts.on ? _ts.from + '–' + _ts.to + ' 不回消息' : '睡觉也回')) : '未设置') + '</span>' + ARROW
+       +   '</div>'
+       + '</div>';
+  }
+
+  /* 朋友圈 */
+  var thumbs = '<div class="mm-thumbs">'
+    + '<i class="v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10.5l6-2.5v8l-6-2.5z"/></svg></i>'
+    + '<i></i><i></i><i></i></div>';
+  h += '<div class="blk"><div class="row-item" id="rowMoments">'
+     +   '<span class="ri-label">朋友圈</span>' + thumbs + ARROW
+     + '</div></div>';
+
+  /* 发消息 / 音视频通话（按关系态切换） */
+  if(!isMe()){
+    if(rel.deletedByPeer || rel.blockedByMe || rel.deletedByMe){
+      var tip = rel.blockedByMe ? '你已把 TA 加入黑名单'
+              : (rel.deletedByMe ? '你已删除对方' : (peer.alias||peer.name)+' 已把你删除');
+      h += '<div class="gone-tip">' + esc(tip) + '</div>';
+      h += '<div class="blk">'
+         + '<div class="row-item act-row" id="btnAddBack">'
+         + '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9.5" cy="8" r="3.4"/><path d="M3.6 19c0-2.9 2.6-4.6 5.9-4.6 1.3 0 2.5.3 3.4.8"/><path d="M17.4 10.2v5.4M14.7 12.9h5.4" stroke-linecap="round"/></svg>'
+         + '加为朋友</div>'
+         + '</div>';
+      $('scroll').innerHTML = h; bindCard(); return;
+    }
+    h += '<div class="blk">'
+       + '<div class="row-item act-row" id="btnMsg">'
+       + '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M20.5 11.6c0 3.9-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4.5 20l1.2-3.4c-1.3-1.3-2.2-3-2.2-5 0-3.9 3.8-7 8.5-7s8.5 3.1 8.5 7z" stroke-linejoin="round"/></svg>'
+       + '发消息</div>'
+       + '<div class="row-item act-row" id="btnCall">'
+       + '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2.4"/><path d="M15 11.2l5.6-3.1v7.8L15 12.8z" stroke-linejoin="round"/></svg>'
+       + '音视频通话</div>'
+       + '<div class="row-item act-row" id="btnPatLib">'
+       + '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 12.4V6.2a1.4 1.4 0 012.8 0v5.1M11 11V4.7a1.4 1.4 0 012.8 0v6.3M13.8 11.2V5.8a1.4 1.4 0 012.8 0v6.1M16.6 12V8.3a1.3 1.3 0 012.6 0v6.1c0 4-2.9 6.6-6.9 6.6-2.3 0-3.9-.8-5.2-2.5l-2.7-3.4a1.5 1.5 0 012.4-1.8l1.8 2.1"/></svg>'
+       + '拍一拍字卡库</div>'
+       + '</div>';
+  }else{
+    h += '<div class="blk">'
+       + '<div class="row-item" id="btnEditMe"><span class="ri-label">编辑我的资料</span>' + ARROW + '</div>'
+       + '<div class="row-item" id="rowMyQr"><span class="ri-label">我的二维码</span>' + ARROW + '</div>'
+       + '</div>';
+  }
+
+  if(!isMe()){
+    h += '<div class="set-block" style="margin-top:12px"><div class="set-del" id="sDelMain">删除联系人</div></div>';
+  }
+
+  $('scroll').innerHTML = h;
+  bindCard();
+}
+
+function bindCard(){
+  var e;
+  /* 第十九轮：地区与时区（第二十一轮：带 name，落到这个梦角本人头上） */
+  if((e=$('rowRegion'))) e.addEventListener('click', function(){
+    var _k = peer.key || peer.name;
+    try{ localStorage.setItem('wcc_region_active', JSON.stringify(_k)); }catch(e2){}
+    var u = 'settings-region.html?name=' + encodeURIComponent(_k);
+    if(window.WCCNav) WCCNav.go(u); else location.href = u;
+  });
+  if((e=$('rowSchedule'))) e.addEventListener('click', function(){
+    var u = 'dream-schedule.html?name=' + encodeURIComponent(peer.key || peer.name);
+    if(window.WCCNav) WCCNav.go(u); else location.href = u;
+  });
+  if((e=$('entryInfo'))) e.addEventListener('click', function(){
+    /* 对方：进「设置备注」；自己：编辑资料（同一页，标题不同） */
+    page = 'remark'; render();
+  });
+  if((e=$('rowMoments'))) e.addEventListener('click', function(){
+    WCCGo('moments.html');
+  });
+  if((e=$('btnMsg'))) e.addEventListener('click', backToChat);
+  if((e=$('btnAddBack'))) e.addEventListener('click', function(){
+    rel.deletedByPeer = false; rel.blockedByMe = false; rel.deletedByMe = false;
+    saveRel(); render(); toast('已发送朋友验证请求');
+  });
+  if((e=$('btnPatLib'))) e.addEventListener('click', function(){
+    WCCGo('pat.html?who=dream&name=' + encodeURIComponent(rawName));
+  });
+  if((e=$('btnCall'))) e.addEventListener('click', function(){ $('callMask').classList.add('show'); });
+  if((e=$('sDelMain'))) e.addEventListener('click', openDel);
+  if((e=$('btnEditMe'))) e.addEventListener('click', function(){ page='remark'; render(); });
+  if((e=$('rowMyQr'))) e.addEventListener('click', function(){ toast('我的二维码后续接入'); });
+  if((e=$('btnMore3'))) e.addEventListener('click', function(){ page='setting'; render(); });
+  if((e=$('btnReco'))) e.addEventListener('click', function(){ toast('已发送给朋友（示例）'); });
+}
+
+/* ---------------- 图5 朋友设置 ---------------- */
+function renderSetting(){
+  var h = '';
+  if(isMe()){
+    h += '<div class="set-block">'
+       + '<div class="set-row" id="sEditMe"><span class="set-label">编辑我的资料</span>' + ARROW + '</div>'
+       + '<div class="set-row" id="sMyQr"><span class="set-label">我的二维码</span>' + ARROW + '</div>'
+       + '</div>';
+    $('scroll').innerHTML = h;
+    $('sEditMe').addEventListener('click', function(){ page='remark'; render(); });
+    $('sMyQr').addEventListener('click', function(){ toast('我的二维码后续接入'); });
+    return;
+  }
+
+  h += '<div class="set-block">'
+     + '<div class="set-row" id="sRemark"><span class="set-label">设置朋友资料</span>' + ARROW + '</div>'
+     + '<div class="set-row" id="sPerm"><span class="set-label">朋友权限</span>' + ARROW + '</div>'
+     + '</div>';
+
+  h += '<div class="set-block">'
+     + '<div class="set-row" id="sReco"><span class="set-label">把她推荐给朋友</span>' + ARROW + '</div>'
+     + '<div class="set-row" id="sDesk"><span class="set-label">添加到桌面</span>' + ARROW + '</div>'
+     + '</div>';
+
+  h += '<div class="set-block">'
+     + '<div class="set-row" id="sStar"><span class="set-label">设为星标朋友</span>'
+     +   '<span class="sw'+(rel.star?' on':'')+'" id="swStar"></span></div>'
+     + '<div class="set-row" id="sBlock"><span class="set-label">加入黑名单</span>'
+     +   '<span class="sw'+(rel.blockedByMe?' on':'')+'" id="swBlock"></span></div>'
+     + '<div class="set-row" id="sReport"><span class="set-label">投诉</span>' + ARROW + '</div>'
+     + '</div>';
+
+  h += '<div class="set-block"><div class="set-del" id="sDel">删除</div></div>';
+
+  $('scroll').innerHTML = h;
+
+  $('sRemark').addEventListener('click', function(){ page='remark'; render(); });
+  $('sPerm').addEventListener('click', function(){ toast('朋友权限：仅聊天 / 聊天、朋友圈…（后续接入）'); });
+  $('sReco').addEventListener('click', function(){ toast('已选择推荐给朋友（示例）'); });
+  $('sDesk').addEventListener('click', function(){ toast('已添加到桌面（示例）'); });
+  $('sReport').addEventListener('click', function(){ toast('已提交投诉，我们会尽快核实'); });
+
+  $('sStar').addEventListener('click', function(){
+    rel.star = !rel.star; saveRel(); $('swStar').classList.toggle('on', rel.star);
+    toast(rel.star ? '已设为星标朋友' : '已取消星标');
+  });
+  $('sBlock').addEventListener('click', function(){
+    rel.blockedByMe = !rel.blockedByMe; saveRel();
+    $('swBlock').classList.toggle('on', rel.blockedByMe);
+    toast(rel.blockedByMe ? '已加入黑名单，你收不到对方消息' : '已移出黑名单');
+  });
+  $('sDel').addEventListener('click', openDel);
+}
+
+/* ---------------- 图4 设置备注 ---------------- */
+var rmPhotoAdd = null;
+function openRemark(){
+  page = 'remark'; render();
+}
+function renderRemark(){
+  var o = OBJ_();
+  var h = '<div class="rm">';
+  h += '<div class="rm-title">' + (isMe() ? '编辑资料' : '设置备注') + '</div>';
+
+  /* 头像昵称入口（形象 / 头像库 / 昵称库 / 印象簿） */
+  h += '<div class="fld"><div class="fld-lb">头像昵称</div>'
+     + '<div class="fld-box rm-avrow" id="rmAvatarName">'
+     +   avHTML(o, 'rm-av')
+     +   '<span class="rm-av-tx">' + (isMe()?'我的形象':'TA 的形象') + '</span>'
+     +   '<span class="ri-arrow" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>'
+     + '</div>'
+     + '<div class="fld-hint">头像库 · 昵称库 · 印象簿，随机更换的设置都在里面</div></div>';
+
+  h += '<div class="fld"><div class="fld-lb">昵称</div>'
+     + '<div class="fld-box"><input id="rmName" value="' + esc(o.name||'') + '" maxlength="24" placeholder="填写昵称"></div>'
+     + '<div class="fld-hint">聊天页标题、首页会话名字都会跟着改</div></div>';
+
+  if(!isMe()){
+    h += '<div class="fld"><div class="fld-lb">备注名</div>'
+       + '<div class="fld-box"><input id="rmAlias" value="' + esc(o.alias||'') + '" maxlength="24" placeholder="添加备注"></div></div>';
+  }
+
+  h += '<div class="fld"><div class="fld-lb">微信号</div>'
+     + '<div class="fld-box"><input id="rmWxid" value="' + esc(o.wxid||'') + '" maxlength="24" placeholder="留空会自动生成唯一微信号"></div>'
+     + '<div class="fld-hint">每个梦角一个，重复时会自动换新的</div></div>';
+
+  h += '<div class="fld"><div class="fld-lb">地区</div>'
+     + '<div class="fld-box"><input id="rmArea" value="' + esc(o.area==='未设置'?'':(o.area||'')) + '" maxlength="24" placeholder="例如：上海"></div></div>';
+
+  if(!isMe()){
+    h += '<div class="fld"><div class="fld-lb">性别</div>'
+       + '<div class="fld-box"><select id="rmGender">' +
+       '<option value="male"' + (o.gender === 'female' ? '' : ' selected') + '>男 · 蓝色标</option>' +
+       '<option value="female"' + (o.gender === 'female' ? ' selected' : '') + '>女 · 红色标</option>' +
+       '</select></div><div class="fld-hint">默认所有梦角为男性，显示蓝色徽标</div></div>';
+
+    h += '<div class="fld"><div class="fld-lb">语言习惯</div>'
+       + '<div class="fld-box"><select id="rmLang">' +
+       '<option value="zh"' + (langCode(o.lang) === 'zh' ? ' selected' : '') + '>中文</option>' +
+       '<option value="en"' + (langCode(o.lang) === 'en' ? ' selected' : '') + '>English</option>' +
+       '<option value="ja"' + (langCode(o.lang) === 'ja' ? ' selected' : '') + '>日本語</option>' +
+       '<option value="ko"' + (langCode(o.lang) === 'ko' ? ' selected' : '') + '>한국어</option>' +
+       '</select></div><div class="fld-hint">选 English / 日本語 / 한국어 后，梦角会优先挑并发送对应语言的字卡</div></div>';
+  }
+
+  h += '<div class="fld"><div class="fld-lb">电话</div>'
+     + '<div class="fld-box" id="rmPhoneBox">'
+     +   '<span class="plus">+</span>'
+     +   '<input id="rmPhone" value="' + esc(o.phone||'') + '" maxlength="24" placeholder="添加电话" style="margin-left:2px">'
+     + '</div></div>';
+
+  h += '<div class="fld"><div class="fld-lb">标签</div>'
+     + '<div class="fld-box" id="rmTagBox">'
+     +   '<span class="ph" id="rmTagTxt">' + (o.tag ? esc(o.tag) : '添加标签') + '</span>'
+     +   '<span class="ri-arrow" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>'
+     + '</div></div>';
+
+  h += '<div class="fld"><div class="fld-lb">备忘</div>'
+     + '<div class="fld-box"><textarea id="rmMemo" maxlength="120" placeholder="添加文字">' + esc(o.memo||'') + '</textarea></div>'
+     + '<div class="fld-hint">“我是' + esc(o.name) + '” 选词填入</div></div>';
+
+  h += '<div class="fld"><div class="fld-lb">照片</div><div class="photos" id="rmPhotos">';
+  (o.photos||[]).forEach(function(src,i){
+    h += '<div class="ph-item"><img src="'+esc(src)+'" alt=""><span class="x" data-pdel="'+i+'">×</span></div>';
+  });
+  h += '<div class="ph-add" id="rmPhAdd"><span class="plus">+</span>添加照片'
+     + '<input type="file" id="rmPhFile" accept="image/*" multiple></div>';
+  h += '</div></div>';
+
+  h += '</div>';
+  $('scroll').innerHTML = h;
+
+  var markDirty = function(){
+    var d = $('rmDone'); if(d) d.classList.remove('dim');
+  };
+  ['rmName','rmAlias','rmWxid','rmArea','rmPhone','rmMemo'].forEach(function(id){
+    var el=$(id); if(el) el.addEventListener('input', markDirty);
+  });
+
+  var rmAv = $('rmAvatarName');
+  if(rmAv) rmAv.addEventListener('click', function(){ page='avatar'; avatarTab='av'; render(); });
+
+  $('rmTagBox').addEventListener('click', function(){
+    var v = prompt('添加标签', o.tag || '');
+    if(v === null) return;
+    o.tag = v.trim(); saveObj(); $('rmTagTxt').textContent = o.tag || '添加标签'; markDirty();
+  });
+
+  $('rmPhFile').addEventListener('change', function(e){
+    var files = [].slice.call(e.target.files||[]);
+    files.forEach(function(f){
+      readImageCompressed(f, 520, 0.8, function(dataUrl){
+        o.photos.push(dataUrl); saveObj(); renderRemark();
+        toast('已添加照片');
+      });
+    });
+    e.target.value = '';
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pdel]'), function(x){
+    x.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var i = parseInt(x.getAttribute('data-pdel'),10);
+      o.photos.splice(i,1); saveObj(); renderRemark();
+    });
+  });
+
+  $('rmCancel').addEventListener('click', function(){ page = 'card'; render(); });
+  $('rmDone').addEventListener('click', function(){
+    var nm = ($('rmName')||{}).value || '';
+    var a = ($('rmAlias')||{}).value || '';
+    var wx = ($('rmWxid')||{}).value || '';
+    var ar = ($('rmArea')||{}).value || '';
+    var ph = ($('rmPhone')||{}).value || '';
+    var mm = ($('rmMemo')||{}).value || '';
+    if(isMe()){
+      if(nm.trim()) ME.name = nm.trim();
+      ME.wxid = wx.trim();
+      ME.area = ar.trim();
+      if(!ME.wxid) ME.wxid = uniqueWxid('__me__', '__me__');
+      ME.phone = ph.trim(); ME.memo = mm.trim();
+      saveMe();
+    }else{
+      if(nm.trim()) peer.name = nm.trim();
+      o.alias = a.trim(); o.phone = ph.trim(); o.memo = mm.trim();
+      o.area = ar.trim();
+      o.gender = ($('rmGender') && $('rmGender').value) || 'male';
+      o.lang = ($('rmLang') && $('rmLang').value) || 'zh';
+      /* 留空自动生成；重复也自动换一个，保证所有梦角微信号唯一 */
+      var wanted = wx.trim();
+      if(!wanted || wanted !== peer.wxid){
+        var used = usedWxids(rawName);
+        peer.wxid = (!wanted || used[wanted]) ? uniqueWxid(rawName, rawName) : wanted;
+      }
+      /* 备注名同步进昵称库，并作为会话显示名 */
+      if(o.alias){
+        if(o.names.indexOf(o.alias) < 0) o.names.push(o.alias);
+        dreamName = o.alias;
+      }
+      savePeer();
+    }
+    toast('已保存');
+    page = 'card'; render();
+  });
+}
+
+/* ---------------- 图3 头像昵称（纯随机 · 双时间条） ---------------- */
+function impressOf(o){
+  /* 印象簿 = TA 对我的印象 */
+  if(!o.impress) o.impress = [];
+  return o.impress;
+}
+
+function wdLabel(d){
+  if(d <= 0) return '不按时间限制';
+  return '0～' + d + ' 天内随机';
+}
+function mxLabel(n){
+  if(n <= 0) return '不限次数';
+  return '最多 ' + n + ' 次';
+}
+
+function renderAvatarName(){
+  var o = OBJ_();
+  var set = o.set || (o.set = { auto:true, windowDays:3, maxPerWindow:2, lastTs:0, usedInWindow:0 });
+  if(set.auto == null) set.auto = true;
+  var wd = Math.max(0, Math.min(15, set.windowDays|0));
+  var mx = Math.max(0, Math.min(10, set.maxPerWindow|0));
+  var h = '<div class="an">';
+
+  /* 顶部：我 + 胶囊 */
+  h += '<div class="an-me"><span class="an-me-lb">我</span>'
+     + '<div class="an-pill"><div class="a">' + (o.avatar?'<img src="'+esc(o.avatar)+'" alt="">':esc((o.name||'梦').slice(-1))) + '</div>'
+     + '<span>' + esc(o.name) + '</span></div></div>';
+
+  /* 大头像 + 昵称 + 说明 */
+  h += '<div class="an-hero">' + avHTML(o,'big')
+     + '<div class="nm">' + esc(o.name) + '</div>'
+     + '<div class="hint">改的是' + (isMe()?'我在':'他在') + '聊天里的形象（不是通讯录那份基础资料）</div>'
+     + '</div>';
+
+  h += '<div class="tabs">'
+     + '<div class="tab'+(avatarTab==='av'?' on':'')+'" data-tab="av">头像库（'+(o.avatars||[]).length+'）</div>'
+     + '<div class="tab'+(avatarTab==='name'?' on':'')+'" data-tab="name">昵称库（'+(o.names||[]).length+'）</div>'
+     + '<div class="tab'+(avatarTab==='impress'?' on':'')+'" data-tab="impress">印象簿（'+(o.impress||[]).length+'）</div>'
+     + '</div>';
+
+  /* ============ 印象簿：TA 对我的印象（聊天里随机记下来的） ============ */
+  if(avatarTab === 'impress'){
+    h += '<div class="card-blk" style="margin:14px 12px 0">'
+       + '<h4>' + (isMe()?'我对 TA 的印象':'TA 对我的印象') + '</h4>'
+       + '<p>' + (isMe()
+            ? '你平时说过的话，会一点点攒成对 TA 的印象。'
+            : '他会从你们的聊天里随手记下关于你的细节：你说过爱吃什么、习惯几点出现，攒够几句就记一条。')
+       + '</p></div>';
+
+    h += '<div class="name-list" style="padding-top:12px">';
+    var im = impressOf(o);
+    if(!im.length){
+      h += '<div class="an-note">还没有印象。<br>多聊几句，' + (isMe()?'你':'他') + '就会记住你，'
+         + '比如「爱吃芒果」「喜欢夜间出没」。</div>';
+    }
+    im.forEach(function(n,i){
+      h += '<div class="nl-item" data-im="'+i+'"><span class="t">'+esc(n)+'</span>'
+         + '<span class="x" data-imdel="'+i+'">×</span></div>';
+    });
+    h += '</div>';
+    h += '<div class="nl-add" id="imAdd">＋ 手动补一条印象</div>';
+    h += '<div class="an-acts">'
+       + '<div class="an-btn" id="imRoll">从聊天记录里抽一条</div>'
+       + '</div>';
+    h += '<div class="an-note" style="padding-top:12px">聊天时说到「我爱吃…」「我习惯…」这类话，'
+       + '有概率被他随手记成一条印象。</div>';
+    h += '</div>';
+    $('scroll').innerHTML = h;
+    bindAvatarName();
+    return;
+  }
+
+  /* ============ 随机更换（完全随机） ============ */
+  h += '<div class="card-blk">'
+     + '<h4>他自己换' + (avatarTab==='av'?'头像':'昵称') + '</h4>'
+     + '<p>完全随机：在下面设定的时间内，随机挑一个时间点换一次。'
+     + '<b>头像和昵称共用同一份次数</b>，一次只换一样。</p>'
+     + '<div class="auto-line">'
+     +   '<span class="ck'+(set.auto!==false?'':' off')+'" id="swAuto"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#fff" stroke-width="2.6"/></svg></span>'
+     +   '<span class="tx">自动更换</span>'
+     + '</div>'
+     + '</div>';
+
+  /* 时间条 1：0-15 天 */
+  h += '<div class="card-blk">'
+     + '<div class="rng-hd"><span>多久之内换一次</span><b id="wdVal">'+wdLabel(wd)+'</b></div>'
+     + '<input class="rng" type="range" id="wdRange" min="0" max="15" step="1" value="'+wd+'">'
+     + '<div class="rng-ft"><span>0</span><span>15 天</span></div>'
+     + '<p class="rng-tip">在这个天数里随机挑一个时刻换；拖到 0 表示不按时间限制。</p>'
+     + '</div>';
+
+  /* 时间条 2：0-10 次 */
+  h += '<div class="card-blk">'
+     + '<div class="rng-hd"><span>这段时间内最多换几次</span><b id="mxVal">'+mxLabel(mx)+'</b></div>'
+     + '<input class="rng" type="range" id="mxRange" min="0" max="10" step="1" value="'+mx+'">'
+     + '<div class="rng-ft"><span>0</span><span>10 次</span></div>'
+     + '<p class="rng-tip">头像与昵称合计不超过这个次数，用完就等下一个周期；拖到 0 表示不限次数。</p>'
+     + '</div>';
+
+  h += '<div class="an-note" style="padding-top:14px">改的是<b style="color:#cfcfd3">' + (isMe()?'我':'他') + '</b>在聊天里的形象：'
+     + '聊天窗口与首页那一行的头像、昵称跟着换；信箱横幅仍显示原本的头像。</div>';
+
+  if(avatarTab === 'av'){
+    h += '<div class="grid" id="avGrid">';
+    (o.avatars||[]).forEach(function(it,i){
+      var src = (typeof it === 'string') ? it : it.src;
+      h += '<div class="g-item'+(o.avatar===src?' on':'')+'" data-av="'+i+'">'
+         +   '<img src="'+esc(src)+'" alt="">'
+         +   '<span class="x" data-avdel="'+i+'">×</span>'
+         + '</div>';
+    });
+    h += '<div class="g-add">＋<input type="file" id="avFile" accept="image/*" multiple></div>';
+    h += '</div>';
+
+    h += '<div class="an-acts">'
+       + '<div class="an-btn"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 15v3.5A1.5 1.5 0 005.5 20h13A1.5 1.5 0 0020 18.5V15"/></svg>'
+       +   '添加头像<input type="file" id="avFile2" accept="image/*" multiple></div>'
+       + '<div class="an-btn warn" id="avClear">'
+       +   '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.6h6V7M6.4 7l.9 13h9.4l.9-13"/></svg>'
+       +   '清空</div>'
+       + '</div>';
+  }else{
+    h += '<div class="name-list" style="padding-top:14px">';
+    (o.names||[]).forEach(function(n,i){
+      h += '<div class="nl-item'+(o.name===n?' on':'')+'" data-nm="'+i+'">'
+         + '<span class="t">'+esc(n)+'</span>'
+         + '<span class="x" data-nmdel="'+i+'">×</span></div>';
+    });
+    h += '</div>';
+    h += '<div class="nl-add" id="nmAdd">＋ 添加昵称</div>';
+    h += '<div class="an-note" style="padding-top:12px">点一个昵称即设为当前昵称；'
+       + '开启自动更换后，他会在这个库里随机挑一个换上。</div>';
+  }
+
+  h += '</div>';
+  $('scroll').innerHTML = h;
+  bindAvatarName();
+  syncRangeFill();
+}
+
+/* 让滑轨已选部分变成绿色 */
+function syncRangeFill(){
+  ['wdRange','mxRange'].forEach(function(id){
+    var el = $(id);
+    if(!el) return;
+    var mn = parseFloat(el.min) || 0, mx = parseFloat(el.max) || 100;
+    var v = parseFloat(el.value) || 0;
+    var pc = mx > mn ? ((v - mn) / (mx - mn)) * 100 : 0;
+    el.style.setProperty('--fill', pc.toFixed(1) + '%');
+  });
+}
+
+/* 随机抽一条印象（供按钮 / 聊天触发使用）；返回 null 表示没有可加的 */
+var IMPRESS_POOL = [
+  '爱吃芒果','喜欢夜间出没','嘴上很硬心里很软','怕冷','记得所有小事',
+  '不喜欢被催','爱看老电影','会偷偷存聊天截图','对甜食没有抵抗力',
+  '说话很直','容易心软','喜欢下雨天','熬夜冠军','很会安慰人','收集票根'
+];
+function rollImpress(o, custom){
+  o = o || OBJ_();
+  var im = impressOf(o);
+  if(custom && im.indexOf(custom) < 0){ im.push(custom); return custom; }
+  var left = IMPRESS_POOL.filter(function(x){ return im.indexOf(x) < 0; });
+  if(!left.length) return null;
+  var pick = left[Math.floor(Math.random()*left.length)];
+  im.push(pick);
+  return pick;
+}
+
+/* =========================================================
+   随机更换执行器（头像 / 昵称 · 共享次数 · 完全随机）
+   set = { auto, windowDays, maxPerWindow, lastTs, usedInWindow, nextTs }
+   - windowDays = 0 → 不按时间限制（5~90 分钟内随机一次）
+   - maxPerWindow = 0 → 不限次数
+   - 头像与昵称共用同一份次数，一次只换一样
+   ========================================================= */
+function randPick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function quotaLeft(set){
+    if(set.maxPerWindow <= 0) return Infinity;
+    return Math.max(0, set.maxPerWindow - (set.usedInWindow|0));
+}
+
+/* 计划下一次更换的时刻 */
+function planNext(set, now){
+    var wd = Math.max(0, set.windowDays|0);
+    if(wd <= 0){
+        return now + (5 + Math.random()*85) * 60000;
+    }
+    var span = wd * 86400000;
+    var left = quotaLeft(set);
+    var n = (left === Infinity) ? 3 : Math.max(1, left);
+    var used = set.usedInWindow|0;
+    var segStart = now + span * (used / n) * 0.5;
+    var segEnd   = now + span * ((used + 1) / n);
+    if(segEnd <= segStart) segEnd = segStart + 60000;
+    return segStart + Math.random() * (segEnd - segStart);
+}
+
+/* 真正执行一次更换；返回 'avatar' | 'name' | null */
+function doRandSwap(o, set, now){
+    o = o || OBJ_();
+    set = set || (o.set = o.set || {});
+    now = now || Date.now();
+    var avs = (o.avatars||[]).map(function(x){ return (typeof x === 'string') ? x : x.src; })
+                              .filter(function(x){ return x && x !== o.avatar; });
+    var nms = (o.names||[]).filter(function(n){ return n && n !== o.name; });
+    var canAv = avs.length > 0, canNm = nms.length > 0;
+    if(!canAv && !canNm) return null;
+
+    var kind;
+    if(canAv && canNm) kind = Math.random() < 0.5 ? 'avatar' : 'name';
+    else kind = canAv ? 'avatar' : 'name';
+
+    if(kind === 'avatar') o.avatar = randPick(avs);
+    else                  o.name   = randPick(nms);
+
+    set.usedInWindow = (set.usedInWindow|0) + 1;
+    set.lastTs = now;
+    if(set.windowDays > 0 && set.maxPerWindow > 0 && set.usedInWindow >= set.maxPerWindow){
+        set.usedInWindow = 0;          /* 这一轮次数用完，开新的一轮 */
+        set.lastTs = now;
+    }
+    set.nextTs = planNext(set, now);
+    return kind;
+}
+
+/* 打开页面 / 回到前台时调用：到点就换 */
+function tickRandSwap(force){
+    if(isMe()) return null;
+    var o = peer, set = o.set;
+    if(!set || set.auto === false) return null;
+    if(!(o.avatars||[]).length && !(o.names||[]).length) return null;
+
+    var now = Date.now();
+    if(!set.nextTs){
+        set.nextTs = planNext(set, now);
+        savePeer();
+        if(!force) return null;
+    }
+    if(now < set.nextTs && !force) return null;
+
+    var kind = doRandSwap(o, set, now);
+    if(kind){
+        savePeer();
+        try{
+            var arr = jget('wechat_dreams', []);
+            for(var i=0;i<arr.length;i++){
+                var it = arr[i];
+                if(it && (it.key || it.name) === rawName){
+                    it.key = rawName; it.name = o.name; it.avatar = o.avatar || '';
+                }
+            }
+            lsSet('wechat_dreams', JSON.stringify(arr));
+        }catch(e){}
+    }
+    return kind;
+}
+
+function readImageCompressed(file, maxEdge, quality, cb){
+  var fr = new FileReader();
+  fr.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var w = img.width, h = img.height, sc = Math.min(1, maxEdge / Math.max(w,h));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(w*sc); cv.height = Math.round(h*sc);
+        var ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        cb(cv.toDataURL('image/jpeg', quality||0.82));
+      }catch(e){ cb(fr.result); }
+    };
+    img.onerror = function(){ cb(fr.result); };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+function bindAvatarName(){
+  var o = OBJ_();
+  var set = o.set || (o.set = { auto:true, windowDays:3, maxPerWindow:2, lastTs:0, usedInWindow:0 });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(t){
+    t.addEventListener('click', function(){
+      avatarTab = t.getAttribute('data-tab'); renderAvatarName();
+    });
+  });
+
+  /* 自动更换开关 */
+  var sw = $('swAuto');
+  if(sw) sw.addEventListener('click', function(){
+    set.auto = (set.auto === false);
+    saveObj(); renderAvatarName();
+  });
+
+  /* 时间条 1：0–15 天 */
+  var wr = $('wdRange');
+  if(wr){
+    wr.addEventListener('input', function(){
+      set.windowDays = Math.max(0, Math.min(15, parseInt(wr.value,10)||0));
+      var v = $('wdVal'); if(v) v.textContent = wdLabel(set.windowDays);
+      syncRangeFill();
+    });
+    wr.addEventListener('change', function(){ saveObj(); });
+  }
+
+  /* 时间条 2：0–10 次 */
+  var mr = $('mxRange');
+  if(mr){
+    mr.addEventListener('input', function(){
+      set.maxPerWindow = Math.max(0, Math.min(10, parseInt(mr.value,10)||0));
+      var v = $('mxVal'); if(v) v.textContent = mxLabel(set.maxPerWindow);
+      syncRangeFill();
+    });
+    mr.addEventListener('change', function(){ saveObj(); });
+  }
+
+  /* 头像库 */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-av]'), function(g){
+    g.addEventListener('click', function(ev){
+      if(ev.target.getAttribute && ev.target.getAttribute('data-avdel') != null) return;
+      var i = parseInt(g.getAttribute('data-av'),10);
+      var it = (o.avatars||[])[i];
+      var src = (typeof it === 'string') ? it : (it && it.src);
+      if(!src) return;
+      o.avatar = src; saveObj(); renderAvatarName(); toast('已切换当前头像');
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-avdel]'), function(x){
+    x.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var i = parseInt(x.getAttribute('data-avdel'),10);
+      o.avatars.splice(i,1); saveObj(); renderAvatarName();
+    });
+  });
+
+  ['avFile','avFile2'].forEach(function(id){
+    var f = $(id);
+    if(!f) return;
+    f.addEventListener('change', function(e){
+      var files = [].slice.call(e.target.files||[]);
+      var left = files.length;
+      if(!left) return;
+      files.forEach(function(file){
+        readImageCompressed(file, 480, 0.82, function(dataUrl){
+          o.avatars.push({src:dataUrl, heat:0});
+          if(!o.avatar) o.avatar = dataUrl;
+          left--;
+          if(left === 0){ saveObj(); renderAvatarName(); toast('已添加 '+files.length+' 张头像'); }
+        });
+      });
+      e.target.value = '';
+    });
+  });
+  var clr = $('avClear');
+  if(clr) clr.addEventListener('click', function(){
+    if(!confirm('清空头像库？')) return;
+    o.avatars = []; o.avatar = ''; saveObj(); renderAvatarName();
+  });
+
+  /* 昵称库 */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-nm]'), function(g){
+    g.addEventListener('click', function(ev){
+      if(ev.target.getAttribute && ev.target.getAttribute('data-nmdel') != null) return;
+      var i = parseInt(g.getAttribute('data-nm'),10);
+      o.name = o.names[i];
+      if(!isMe()) dreamName = o.name;
+      saveObj();
+      renderAvatarName(); toast('已切换昵称');
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-nmdel]'), function(x){
+    x.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var i = parseInt(x.getAttribute('data-nmdel'),10);
+      if(o.names.length <= 1){ toast('至少保留一个昵称'); return; }
+      o.names.splice(i,1); saveObj(); renderAvatarName();
+    });
+  });
+  var na = $('nmAdd');
+  if(na) na.addEventListener('click', function(){
+    var v = prompt('添加昵称', '');
+    if(v === null || !v.trim()) return;
+    if(o.names.indexOf(v.trim()) < 0) o.names.push(v.trim());
+    saveObj(); renderAvatarName();
+  });
+
+  /* 印象簿 */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-imdel]'), function(x){
+    x.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var i = parseInt(x.getAttribute('data-imdel'),10);
+      impressOf(o).splice(i,1); saveObj(); renderAvatarName();
+    });
+  });
+  var im = $('imAdd');
+  if(im) im.addEventListener('click', function(){
+    var v = prompt('补一条印象（例如：爱吃芒果）', '');
+    if(v === null || !v.trim()) return;
+    impressOf(o).push(v.trim()); saveObj(); renderAvatarName();
+  });
+  var roll = $('imRoll');
+  if(roll) roll.addEventListener('click', function(){
+    var got = rollImpress(o);
+    saveObj(); renderAvatarName();
+    toast(got ? ('记下了一条：' + got) : '能记的都记下了');
+  });
+}
+
+/* 删除联系人：同时从首页、邀请列表、会话、聊天记录里移除，示例角色永久不再补回 */
+function purgeDeletedContact(clearChat){
+  var names = [rawName, peer.name, dreamName].filter(Boolean);
+  /* 第24轮：是不是示例看记录上的 sample 标记，不再死写梦角1/2/3 */
+  var isSample = false;
+  try{
+    var _ds = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+    isSample = (Array.isArray(_ds) ? _ds : []).some(function(d){ return d && d.sample === true && names.indexOf(d.key || d.name) > -1; });
+  }catch(e){}
+  try{
+    var ds = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+    if(Array.isArray(ds)){
+      ds = ds.filter(function(d){ return d && names.indexOf(d.key || d.name) < 0 && names.indexOf(d.name) < 0; });
+      localStorage.setItem('wechat_dreams', JSON.stringify(ds));
+    }
+  }catch(e){}
+  if(isSample){
+    try{
+      var rm = JSON.parse(localStorage.getItem('wcc_removed_samples') || '[]');
+      if(!Array.isArray(rm)) rm = [];
+      names.forEach(function(n){ if(rm.indexOf(n) < 0) rm.push(n); });
+      localStorage.setItem('wcc_removed_samples', JSON.stringify(rm));
+    }catch(e){}
+  }
+  /* 首页会话 + 隐藏标记 */
+  try{
+    var chats = JSON.parse(localStorage.getItem('wechat_chatlist_v2') || '[]');
+    if(Array.isArray(chats)){
+      chats = chats.filter(function(c){ return c && names.indexOf(c.key || c.name) < 0 && names.indexOf(c.name) < 0; });
+      localStorage.setItem('wechat_chatlist_v2', JSON.stringify(chats));
+    }
+    var hm = JSON.parse(localStorage.getItem('wechat_hidden_chats') || '{}') || {};
+    names.forEach(function(n){ hm[n] = 1; });
+    localStorage.setItem('wechat_hidden_chats', JSON.stringify(hm));
+  }catch(e){}
+  /* 摘要 / 未读 / 置顶 / 免打扰 / 星标 */
+  ['wechat_home_summary','wechat_unread','wechat_mutes','wechat_pins','wechat_newfriend','wechat_star'].forEach(function(k){
+    try{
+      var v = JSON.parse(localStorage.getItem(k) || 'null');
+      if(v && typeof v === 'object' && !Array.isArray(v)){
+        names.forEach(function(n){ delete v[n]; });
+        localStorage.setItem(k, JSON.stringify(v));
+      }
+    }catch(e){}
+  });
+  /* 好友申请 / 朋友圈 / 信箱：不留这个人的动态 */
+  ['wcc_reqs','wechat_moments','wechat_letters'].forEach(function(k){
+    try{
+      var list = JSON.parse(localStorage.getItem(k) || '[]');
+      if(Array.isArray(list)){
+        list = list.filter(function(x){ return x && names.indexOf(x.key || x.name) < 0 && names.indexOf(x.name) < 0; });
+        localStorage.setItem(k, JSON.stringify(list));
+      }
+    }catch(e){}
+  });
+  try{
+    var stars = JSON.parse(localStorage.getItem('wechat_star') || '[]');
+    if(Array.isArray(stars)){
+      stars = stars.filter(function(n){ return names.indexOf(n) < 0; });
+      localStorage.setItem('wechat_star', JSON.stringify(stars));
+    }
+  }catch(e){}
+  /* 聊天记录：勾选“同时清空”才删；不勾选保留记录但联系人已移除 */
+  names.forEach(function(n){
+    try{
+      localStorage.removeItem('wechat_peer_' + n);
+      localStorage.removeItem('wechat_rel_' + n);
+      localStorage.removeItem('wechat_clear_' + n);
+      localStorage.removeItem('wechat_keepchat_' + n);
+      if(clearChat) localStorage.removeItem('wechat_msgs_' + n);
+    }catch(e){}
+  });
+}
+
+/* ---------------- 图6 删除 ---------------- */
+var delClear = true;
+function openDel(){
+  var tt = $('toast'); if(tt) tt.classList.remove('show');
+  $('delTtl').textContent = '即将删除联系人“' + (peer.alias || peer.name) + '”';
+  delClear = true;
+  $('delBox').className = 'box';
+  $('delMask').classList.add('show');
+}
+$('delCk').addEventListener('click', function(){
+  delClear = !delClear;
+  $('delBox').className = 'box' + (delClear ? '' : ' off');
+});
+$('delCancel').addEventListener('click', function(){ $('delMask').classList.remove('show'); });
+$('delOk').addEventListener('click', function(){
+  $('delMask').classList.remove('show');
+  rel.deletedByMe = true; saveRel();
+  purgeDeletedContact(delClear);
+  lsDel('wechat_keepchat_' + rawName);
+  toast(delClear ? '已删除联系人并清空聊天记录' : '已删除联系人');
+  setTimeout(function(){ location.replace('wechat-page1-v7.html'); }, 500);
+});
+
+/* ---------------- 通话 ---------------- */
+$('callMask').addEventListener('click', function(e){ if(e.target === $('callMask')) this.classList.remove('show'); });
+$('callCancel').addEventListener('click', function(){ $('callMask').classList.remove('show'); });
+$('optVideo').addEventListener('click', function(){ goCall('video'); });
+$('optVoice').addEventListener('click', function(){ goCall('voice'); });
+function goCall(kind){
+  var nm = peer.alias || peer.name;
+  var url = (kind === 'video' ? 'video-call.html' : 'voice-call.html')
+    + '?name=' + encodeURIComponent(nm) + '&g=' + (peer.grad||0)
+    + (peer.avatar ? '&av=' + encodeURIComponent(peer.avatar) : '');
+  location.replace(url);
+}
+
+/* ---------------- 返回 ---------------- */
+function chatURL(){
+  /* 用固定的会话 key；显示昵称由 chat.html 从 peer 档案里读取 */
+  return 'chat.html?name=' + encodeURIComponent(rawName)
+    + '&g=' + (peer.grad||0)
+    + (peer.avatar ? '&av=' + encodeURIComponent(peer.avatar) : '')
+    + (rel.deletedByPeer ? '&deleted=1' : '')
+    + (rel.deletedByMe ? '&deletedByMe=1' : '');
+}
+function backToChat(){ location.replace(chatURL()); }
+
+/* 系统返回：页内子页先回名片，名片才回聊天；始终只退一级 */
+(function(){
+  var armed = false;
+  try{ history.pushState({ __wx:1 }, '', location.href); armed = true; }catch(e){}
+  window.__pfBackArmed = armed;
+  window.addEventListener('popstate', function(){
+    if(page === 'remark' || page === 'avatar' || page === 'setting'){
+      page = 'card'; render();
+      try{ history.pushState({ __wx:1 }, '', location.href); }catch(e){}
+      return;
+    }
+    backToChat();
+  });
+})();
+
+$('backBtn').addEventListener('click', function(){
+  if(window.__pfBackArmed){ history.back(); return; }  /* 统一走哨兵，只退一级 */
+  if(page === 'remark' || page === 'avatar' || page === 'setting'){
+    page = 'card'; render(); return;
+  }
+  backToChat();
+});
+
+/* ---------------- 启动 ---------------- */
+render();
+/* 第二十一轮：region-data.js / time-sense.js 在页面末尾才加载，
+   首次渲染时读不到时区与作息，卡片上会显示「未设置」，看起来像设置丢了。
+   加载完补一次重绘，把真实值显示出来。 */
+window.addEventListener('load', function(){
+  setTimeout(function(){ try{ render(); }catch(e){} }, 40);
+});
+
+/* 打开页面就检查一次：到点就随机换头像或昵称 */
+try{ tickRandSwap(false); }catch(e){}
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible'){ try{ tickRandSwap(false); }catch(e){} }
+});
+
+window.__profile = {
+  peer: peer, me: ME, rel: rel, who: WHO,
+  render: render, card: renderCard, setting: renderSetting, remark: renderRemark,
+  avatarName: renderAvatarName, openDel: openDel, openCall: function(){ $('callMask').classList.add('show'); },
+  tab: function(t){ avatarTab = t; renderAvatarName(); },
+  go: function(p){ page = p; render(); },
+  chatURL: chatURL, page: function(){ return page; },
+  tick: tickRandSwap, swap: doRandSwap, plan: planNext
+};
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="time-sense.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+
+

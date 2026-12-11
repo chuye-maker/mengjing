@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>聊天信息</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<script src="beautify.js?v=13"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{--bg:var(--c-bg-page);--hd:var(--c-bg-card);--line:var(--c-line);--text:var(--c-text);--sub:var(--c-text-2);--green:var(--c-brand);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;background:var(--c-bg-page);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;}
+body{display:flex;justify-content:center;overflow:hidden;}
+.app{width:100%;max-width:520px;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;}
+.hd{height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);flex:0 0 auto;background:var(--hd);display:flex;align-items:center;border-bottom:.5px solid var(--line);}
+.hd button{width:48px;height:54px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--c-text-strong);}
+.hd svg{width:24px;height:24px;}
+.hd h1{flex:1;margin:0;font-size:17px;font-weight:600;text-align:center;padding-right:48px;}
+.scroll{flex:1;overflow-y:auto;padding-bottom:30px;}
+.profile{display:flex;align-items:flex-start;gap:12px;padding:22px 18px 20px;border-bottom:.5px solid var(--line);}
+.avatar{width:52px;height:52px;border-radius:6px;overflow:hidden;background:var(--c-bg-panel);flex:0 0 52px;}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+.avatar.ph{display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;}
+.p-main{min-width:0;flex:1;}
+.p-name{font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.p-sub{font-size:10.5px;color:var(--sub);margin-top:5px;}
+.add{width:52px;height:52px;border:1px dashed #4a4a4e;border-radius:6px;background:none;color:var(--c-text-2);font-size:26px;line-height:50px;flex:0 0 52px;}
+.add:active{background:var(--c-bg-elev);}
+.members{display:flex;gap:8px;padding:0 18px 18px;flex-wrap:wrap;}
+.members .avatar{width:38px;height:38px;flex-basis:38px;font-size:14px;}
+.section{border-bottom:.5px solid var(--line);}
+.row{min-height:50px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:.5px solid var(--line);font-size:15px;color:var(--text);}
+.row:last-child{border-bottom:0;}
+.row .lab{flex:1;}
+.row .val{font-size:11.5px;color:var(--sub);max-width:52%;text-align:right;line-height:1.4;}
+.chev{width:16px;height:16px;color:var(--c-text-3);flex:0 0 16px;}
+.switch{position:relative;width:45px;height:27px;flex:0 0 45px;}
+.switch input{position:absolute;opacity:0;width:0;height:0;}
+.switch i{position:absolute;inset:0;background:var(--c-bg-bubble-in);border-radius:14px;transition:.18s;}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+.switch input:checked + i{background:var(--green);}
+.switch input:checked + i::after{left:21px;}
+.note{padding:12px 18px 4px;font-size:10.5px;color:var(--c-text-3);line-height:1.7;}
+.report-note{padding:0 18px 18px;font-size:10.5px;color:var(--c-text-3);line-height:1.7;}
+.report-note b{color:var(--c-acc-2);font-weight:500;}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:300;background:rgba(25,26,29,.96);border:.5px solid rgba(255,255,255,.12);color:var(--c-text-strong);font-size:12px;padding:10px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;max-width:82vw;text-align:center;}
+.toast.show{opacity:1;}
+.mask{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.56);backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;}
+.mask.show{display:flex;}
+.sheet{width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:var(--c-bg-page);border-radius:18px 18px 0 0;border-top:.5px solid rgba(255,255,255,.1);padding:16px 18px calc(18px + env(safe-area-inset-bottom));}
+.sheet h3{margin:0 0 4px;font-size:16px;font-weight:600;}
+.sheet .sh-sub{margin:0 0 14px;font-size:11px;color:var(--c-text-2);line-height:1.7;}
+.sheet .x{float:right;border:0;background:none;color:var(--c-text-2);font-size:22px;line-height:20px;}
+.bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:8px 0 12px;}
+.bg-item{height:92px;border-radius:10px;border:1px solid transparent;position:relative;overflow:hidden;cursor:pointer;}
+.bg-item.on{border-color:var(--c-brand);}
+.bg-item span{position:absolute;left:5px;bottom:5px;font-size:9px;color:#fff;background:rgba(0,0,0,.42);padding:2px 5px;border-radius:4px;}
+.sheet-btn{width:100%;height:44px;border:0;border-radius:11px;background:var(--c-bg-panel);color:var(--c-text-strong);font-size:14px;margin-top:8px;}
+.sheet-btn.primary{background:var(--green);color:#06180e;font-weight:600;}
+.sheet-btn.danger{background:rgba(250,81,81,.14);color:#ff8f8f;}
+.reason{display:flex;align-items:center;gap:9px;padding:11px 2px;border-bottom:.5px solid rgba(255,255,255,.06);font-size:13px;color:var(--c-text);}
+.reason input{width:18px;height:18px;accent-color:#fa5151;}
+.search-in{width:100%;height:40px;border-radius:9px;border:.5px solid rgba(255,255,255,.1);background:var(--c-bg-elev);color:#eee;padding:0 12px;font-size:13px;outline:none;margin:6px 0 12px;}
+.result{padding:10px 2px;border-bottom:.5px solid rgba(255,255,255,.06);font-size:12.5px;line-height:1.55;color:var(--c-text);}
+.result small{display:block;font-size:10px;color:var(--c-text-3);margin-top:3px;}
+.empty{text-align:center;color:var(--c-text-3);font-size:12px;padding:22px 0;line-height:1.8;}
+.member-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid rgba(255,255,255,.06);font-size:13px;}
+.member-row .avatar{width:36px;height:36px;flex-basis:36px;font-size:13px;}
+.member-row .add-t{flex:1;border:0;background:rgba(7,193,96,.12);color:#7ee2a8;border-radius:8px;padding:6px 10px;font-size:11px;}
+.rng-in{width:100%;margin:10px 0 6px;accent-color:var(--green);height:28px;}
+.rng-val{text-align:center;font-size:20px;font-weight:600;color:var(--c-text-strong);margin-bottom:12px;}
+@media(min-width:521px){body{max-width:520px;margin:auto;box-shadow:0 0 0 1px rgba(255,255,255,.06);}}
+</style>
+<script src="chat-prefs.js?v=15"></script>
+</head>
+<body>
+<div class="app">
+  <div class="hd">
+    <button id="backBtn" aria-label="返回"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+    <h1>聊天信息</h1>
+  </div>
+  <div class="scroll">
+    <div class="profile">
+      <div class="avatar" id="pa"></div>
+      <div class="p-main"><div class="p-name" id="pn">梦角</div><div class="p-sub" id="ps">单聊 · 点右上角 + 可添加成员</div></div>
+      <button class="add" id="addMember" aria-label="添加成员">+</button>
+    </div>
+    <div class="members" id="memberBar"></div>
+
+    <div class="section">
+      <div class="row" id="searchRow"><span class="lab">查找聊天记录</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="section">
+      <div class="row"><span class="lab">消息免打扰</span><label class="switch"><input type="checkbox" id="swMute"><i></i></label></div>
+      <div class="row"><span class="lab">置顶聊天</span><label class="switch"><input type="checkbox" id="swPin"><i></i></label></div>
+      <div class="row"><span class="lab">提醒</span><label class="switch"><input type="checkbox" id="swRemind"><i></i></label></div>
+    </div>
+
+    <!-- 第55轮新增：回复节奏与撤回（只影响当前这个梦角，独立存档） -->
+    <div class="section">
+      <div class="row" id="replyMinRow"><span class="lab">回复最短时间</span><span class="val" id="replyMinVal">1.2 秒</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="row" id="replyMaxRow"><span class="lab">回复最长时间</span><span class="val" id="replyMaxVal">6.0 秒</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+    </div>
+    <div class="note">他会在你设定的最短与最长时间之间随机挑一个时刻回你，不会再秒回得像机器人。</div>
+
+    <div class="section">
+      <div class="row" id="recallProbRow"><span class="lab">他撤回消息的概率</span><span class="val" id="recallProbVal">8%</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="row" id="recallAskRow"><span class="lab">申请查看时同意的概率</span><span class="val" id="recallAskVal">55%</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+    </div>
+    <div class="note">只撤文字消息。撤回后点「申请查看」才有机会看回原文，被他拒绝也很正常。</div>
+
+    <div class="section">
+      <div class="row" id="bgRow"><span class="lab">设置当前聊天背景</span><span class="val" id="bgVal">未设置</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="row" id="clearRow"><span class="lab">清空聊天记录</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="section">
+      <div class="row" id="reportRow"><span class="lab">投诉</span><span class="val" id="reportVal">0 次</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+    </div>
+    <div class="report-note">同一聊天累计投诉超过 <b>55 次</b> 会触发短时间封号；封号期间不能发送消息，计时结束后自动恢复。</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="mask" id="bgMask"><div class="sheet">
+  <button class="x" data-close>×</button><h3>聊天背景</h3><p class="sh-sub">选一张预设，或从相册上传。只影响当前梦角的聊天。</p>
+  <div class="bg-grid" id="bgGrid"></div>
+  <button class="sheet-btn" id="bgUpload">从相册选择图片</button>
+  <button class="sheet-btn" id="bgClear">恢复默认</button>
+</div></div>
+
+<div class="mask" id="clearMask"><div class="sheet">
+  <button class="x" data-close>×</button><h3>清空聊天记录</h3><p class="sh-sub">只清空当前梦角的聊天，头像、背景和设置会保留。</p>
+  <button class="sheet-btn danger" id="clearDo">确认清空</button><button class="sheet-btn" data-close>取消</button>
+</div></div>
+
+<div class="mask" id="reportMask"><div class="sheet">
+  <button class="x" data-close>×</button><h3>投诉「<span id="rpName">梦角</span>」</h3><p class="sh-sub">选择投诉原因，提交后计入该聊天的投诉次数。</p>
+  <div id="reasons"></div>
+  <button class="sheet-btn primary" id="reportDo">提交投诉</button>
+  <button class="sheet-btn" data-close>取消</button>
+</div></div>
+
+<div class="mask" id="memberMask"><div class="sheet">
+  <button class="x" data-close>×</button><h3>添加聊天成员</h3><p class="sh-sub">从你的梦角里挑一个加入这个聊天。仅作为聊天成员展示，不改变原会话。</p>
+  <div id="memberList"></div>
+</div></div>
+
+<div class="mask" id="searchMask"><div class="sheet">
+  <button class="x" data-close>×</button><h3>查找聊天记录</h3><p class="sh-sub">输入关键词，查找当前聊天的文字内容。</p>
+  <input class="search-in" id="searchInput" placeholder="输入关键词" autocomplete="off">
+  <div id="searchResults"></div>
+</div></div>
+
+<div class="mask" id="rngMask"><div class="sheet">
+  <button class="x" data-close>×</button>
+  <h3 id="rngTitle">回复最短时间</h3><p class="sh-sub" id="rngSub">拖动滑块调整，只影响当前这个梦角的聊天。</p>
+  <input class="rng-in" id="rngInput" type="range" min="0" max="100" step="1">
+  <div class="rng-val" id="rngVal">1.2 秒</div>
+  <button class="sheet-btn primary" id="rngSave">保存</button>
+  <button class="sheet-btn" data-close>取消</button>
+</div></div>
+
+<input type="file" id="bgFile" accept="image/*" style="display:none">
+<script>
+var P = new URLSearchParams(location.search);
+var KEY = P.get('name') || '';  /* 第24轮：不再默认示例梦角 */
+var AV = P.get('av') ? decodeURIComponent(P.get('av')) : '';
+var G = parseInt(P.get('g') || '0', 10) || 0;
+var GRADS = [['#5b7cfa','#8a5bfa'],['#f2a05b','#e06d5b'],['#3fbf9f','#2f8fbf'],['#c95bf2','#8a5bfa'],['#5bbff2','#3f7fbf'],['#8a8a8f','#4c4c52']];
+var prefs = WCCChatPref.get(KEY);
+var allMsgs = [];
+try{ allMsgs = JSON.parse(localStorage.getItem('wechat_msgs_' + KEY) || '[]'); }catch(e){ allMsgs = []; }
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function toast(msg){
+  var el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove('show'); }, 1800);
+}
+function dreamInfo(){
+  try{
+    var list = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+    if(Array.isArray(list)){
+      var hit = list.filter(function(x){ return x && (x.key === KEY || x.name === KEY); })[0];
+      if(hit) return { name: hit.name || hit.key || KEY, avatar: hit.avatar || '', grad: hit.grad || 0 };
+    }
+  }catch(e){}
+  return { name: KEY, avatar: '', grad: G };
+}
+var D = dreamInfo();
+function avatarHTML(d, size, id){
+  var av = d.avatar || (d.name === KEY ? AV : '');
+  var idAttr = id ? (' id="' + id + '"') : '';
+  if(av) return '<div class="avatar"'+idAttr+' style="width:'+size+'px;height:'+size+'px;flex-basis:'+size+'px"><img src="'+esc(av)+'" alt=""></div>';
+  var g = GRADS[(Number(d.grad) || 0) % GRADS.length];
+  return '<div class="avatar ph"'+idAttr+' style="width:'+size+'px;height:'+size+'px;flex-basis:'+size+'px;background:linear-gradient(135deg,'+g[0]+','+g[1]+')">'+esc((d.name || '梦').slice(-1))+'</div>';
+}
+function chatUrl(extra){
+  return 'chat.html?name=' + encodeURIComponent(KEY) + '&av=' + encodeURIComponent(AV || D.avatar || '') + '&g=' + encodeURIComponent(String(G || D.grad || 0)) + (extra || '');
+}
+function refresh(){
+  prefs = WCCChatPref.get(KEY);
+  $('pa').outerHTML = avatarHTML(D, 52, 'pa');
+  $('pn').textContent = D.name || KEY;
+  $('ps').textContent = (prefs.members && prefs.members.length ? ('群聊成员 ' + (prefs.members.length + 1) + ' 人') : '单聊') + ' · 设置只影响这个聊天';
+  $('swMute').checked = !!prefs.mute;
+  $('swPin').checked = !!prefs.pin;
+  $('swRemind').checked = !!prefs.remind;
+  $('bgVal').textContent = prefs.bgLabel || (prefs.bg ? '已设置' : '未设置');
+  $('reportVal').textContent = (prefs.reports || 0) + ' 次' + (WCCChatPref.banned(KEY) ? ' · 已封禁' : '');
+  refreshRhythm();
+  renderMembers();
+}
+function renderMembers(){
+  var h = '';
+  (prefs.members || []).forEach(function(m, i){
+    h += avatarHTML(m, 38);
+  });
+  $('memberBar').innerHTML = h;
+}
+function toggle(kind, val){
+  var patch = {}; patch[kind] = val;
+  prefs = WCCChatPref.set(KEY, patch);
+  refresh();
+  if(kind === 'mute') toast(val ? '已开启消息免打扰，这个聊天不会响' : '已关闭消息免打扰');
+  if(kind === 'pin') toast(val ? '已置顶聊天' : '已取消置顶');
+  if(kind === 'remind') toast(val ? '已开启提醒，下一条消息会强提醒' : '已关闭提醒');
+}
+$('swMute').addEventListener('change', function(){ toggle('mute', this.checked); });
+$('swPin').addEventListener('change', function(){ toggle('pin', this.checked); });
+$('swRemind').addEventListener('change', function(){ toggle('remind', this.checked); });
+
+/* ===== 第55轮新增：回复节奏 + 撤回概率（单人会话配置） =====
+   数据全部落在 WCCChatPref（键 wcc_chat_prefs_v1）里，不新建存储，
+   默认值统一由 chat-prefs.js 的 replyRange/recallProb/recallAsk 提供。
+   滑块用法：
+   回复最短/最长：0..120 的档位，线性映射到 200ms .. 60000ms
+   撤回概率：0..30 %
+   同意概率：0..100 % */
+var RNG_MODE = '';                 /* 当前正在编辑的字段名 */
+var MS_MAX = 60000, MS_MIN = 200;  /* 时长滑块的取值范围（毫秒） */
+var MS_STEP = 100;                 /* 每档 100ms */
+
+function fmtSec(ms){
+  var s = ms / 1000;
+  return (s % 1 === 0 ? s.toFixed(0) : s.toFixed(1)) + ' 秒';
+}
+/* 把毫秒换算成滑块档位 */
+function ms2tick(ms){
+  return Math.round((Math.max(MS_MIN, Math.min(MS_MAX, ms)) - MS_MIN) / MS_STEP);
+}
+function tick2ms(t){
+  return MS_MIN + t * MS_STEP;
+}
+/* 刷新这四行的显示值 */
+function refreshRhythm(){
+  var r = WCCChatPref.replyRange ? WCCChatPref.replyRange(KEY) : [1200, 6000];
+  $('replyMinVal').textContent = fmtSec(r[0]);
+  $('replyMaxVal').textContent = fmtSec(r[1]);
+  var rp = WCCChatPref.recallProb ? WCCChatPref.recallProb(KEY) : 8;
+  var ra = WCCChatPref.recallAsk ? WCCChatPref.recallAsk(KEY) : 55;
+  $('recallProbVal').textContent = rp + '%';
+  $('recallAskVal').textContent = ra + '%';
+}
+/* 打开滑块弹层。mode: replyMin / replyMax / recallProb / recallAsk */
+function openRng(mode){
+  RNG_MODE = mode;
+  var r = WCCChatPref.replyRange ? WCCChatPref.replyRange(KEY) : [1200, 6000];
+  var inp = $('rngInput'), title = '', sub = '', val = 0;
+  if(mode === 'replyMin'){
+    title = '回复最短时间';
+    sub = '他最早也要等这么久才回你。建议不要低于 0.8 秒，否则又像机器人了。';
+    inp.min = 0; inp.max = ms2tick(MS_MAX); inp.value = ms2tick(r[0]);
+  }else if(mode === 'replyMax'){
+    title = '回复最长时间';
+    sub = '他最晚会在这么久之内回你。必须不小于最短时间，否则会自动拉齐。';
+    inp.min = 0; inp.max = ms2tick(MS_MAX); inp.value = ms2tick(r[1]);
+  }else if(mode === 'recallProb'){
+    title = '他撤回消息的概率';
+    sub = '大概每 100 条文字消息，他会撤回几条。默认 8%，调太高会很烦。上限 30%。';
+    inp.min = 0; inp.max = 30; inp.value = WCCChatPref.recallProb ? WCCChatPref.recallProb(KEY) : 8;
+  }else{
+    title = '申请查看时同意的概率';
+    sub = '你点「申请查看」之后，他愿意把撤回的原文给你看的概率。默认 55%。';
+    inp.min = 0; inp.max = 100; inp.value = WCCChatPref.recallAsk ? WCCChatPref.recallAsk(KEY) : 55;
+  }
+  $('rngTitle').textContent = title;
+  $('rngSub').textContent = sub;
+  renderRngVal();
+  $('rngMask').classList.add('show');
+}
+/* 按当前弹层模式渲染数值文案 */
+function renderRngVal(){
+  var inp = $('rngInput'), v = Number(inp.value) || 0, txt = '';
+  if(RNG_MODE === 'replyMin' || RNG_MODE === 'replyMax') txt = fmtSec(tick2ms(v));
+  else txt = v + '%';
+  $('rngVal').textContent = txt;
+}
+$('rngInput').addEventListener('input', renderRngVal);
+$('rngSave').addEventListener('click', function(){
+  var v = Number($('rngInput').value) || 0;
+  var patch = {};
+  if(RNG_MODE === 'replyMin' || RNG_MODE === 'replyMax'){
+    /* 先取现有区间，写入一侧后再做一次 min<=max 纠正，避免出现 min>max */
+    var r = WCCChatPref.replyRange ? WCCChatPref.replyRange(KEY) : [1200, 6000];
+    var lo = RNG_MODE === 'replyMin' ? tick2ms(v) : r[0];
+    var hi = RNG_MODE === 'replyMax' ? tick2ms(v) : r[1];
+    if(hi < lo) hi = lo;
+    patch.replyMin = lo; patch.replyMax = hi;
+  }else if(RNG_MODE === 'recallProb'){
+    patch.recallProb = Math.max(0, Math.min(30, v));
+  }else{
+    patch.recallAsk = Math.max(0, Math.min(100, v));
+  }
+  prefs = WCCChatPref.set(KEY, patch);
+  refreshRhythm();
+  $('rngMask').classList.remove('show');
+  toast('已保存');
+});
+$('replyMinRow').addEventListener('click', function(){ openRng('replyMin'); });
+$('replyMaxRow').addEventListener('click', function(){ openRng('replyMax'); });
+$('recallProbRow').addEventListener('click', function(){ openRng('recallProb'); });
+$('recallAskRow').addEventListener('click', function(){ openRng('recallAsk'); });
+
+$('backBtn').addEventListener('click', function(){ location.href = chatUrl(); });
+
+/* 背景 */
+var BGS = [
+  ['var(--grad-plate)', '深夜'],
+  ['var(--grad-care)', '暖灯'],
+  ['var(--grad-hero)', '青苔'],
+  ['var(--grad-art)', '玫瑰'],
+  ['radial-gradient(circle at 30% 20%,#31445e,#111821 65%)', '雨夜'],
+  ['var(--grad-panel)', '旧纸']
+];
+$('bgRow').addEventListener('click', function(){
+  var h = '';
+  BGS.forEach(function(b, i){ h += '<button class="bg-item'+(prefs.bg === b[0] ? ' on' : '')+'" data-bg="'+i+'" style="background:'+b[0]+'"><span>'+b[1]+'</span></button>'; });
+  if(prefs.bg && /^data:image\//.test(prefs.bg)) h += '<div class="bg-item on" style="background:url('+prefs.bg+') center/cover"><span>自定义</span></div>';
+  $('bgGrid').innerHTML = h;
+  $('bgMask').classList.add('show');
+});
+$('bgGrid').addEventListener('click', function(e){
+  var b = e.target.closest('[data-bg]'); if(!b) return;
+  var i = Number(b.getAttribute('data-bg'));
+  prefs = WCCChatPref.set(KEY, { bg: BGS[i][0], bgLabel: BGS[i][1] });
+  $('bgMask').classList.remove('show'); refresh(); toast('聊天背景已更新');
+});
+$('bgUpload').addEventListener('click', function(){ $('bgFile').click(); });
+$('bgFile').addEventListener('change', function(){
+  var f = this.files && this.files[0]; if(!f) return;
+  if(f.size > 10 * 1024 * 1024){ toast('图片超过 10MB，换一张'); return; }
+  var r = new FileReader();
+  r.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var max = 900, w = img.width, h = img.height;
+        if(w > max || h > max){ var k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        var src = cv.toDataURL('image/webp', 0.78);
+        prefs = WCCChatPref.set(KEY, { bg: src, bgLabel: '自定义' });
+        $('bgMask').classList.remove('show'); refresh(); toast('聊天背景已更新');
+      }catch(e){ toast('这张图处理失败'); }
+    };
+    img.onerror = function(){ toast('图片读不出来'); };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+$('bgClear').addEventListener('click', function(){
+  prefs = WCCChatPref.set(KEY, { bg:'', bgLabel:'' });
+  $('bgMask').classList.remove('show'); refresh(); toast('已恢复默认背景');
+});
+
+/* 清空 */
+$('clearRow').addEventListener('click', function(){ $('clearMask').classList.add('show'); });
+$('clearDo').addEventListener('click', function(){
+  try{ localStorage.setItem('wechat_msgs_' + KEY, '[]'); }catch(e){}
+  try{
+    var list = JSON.parse(localStorage.getItem('wechat_chatlist_v2') || '[]');
+    if(Array.isArray(list)) list.forEach(function(c){ if(c && (c.key === KEY || c.name === KEY)) c.message = '[聊天记录已清空]'; });
+    localStorage.setItem('wechat_chatlist_v2', JSON.stringify(list));
+  }catch(e){}
+  $('clearMask').classList.remove('show'); toast('聊天记录已清空');
+});
+
+/* 投诉 */
+var REASONS = ['发送骚扰信息','冒充他人','欺诈/骗取钱财','发布违法违规内容','人身攻击/辱骂','其他'];
+$('reportRow').addEventListener('click', function(){
+  $('rpName').textContent = D.name || KEY;
+  $('reasons').innerHTML = REASONS.map(function(r, i){
+    return '<label class="reason"><input type="checkbox" name="rp" value="'+esc(r)+'">'+esc(r)+'</label>';
+  }).join('');
+  $('reportMask').classList.add('show');
+});
+$('reportDo').addEventListener('click', function(){
+  var picked = Array.prototype.slice.call(document.querySelectorAll('input[name="rp"]:checked')).map(function(x){ return x.value; });
+  if(!picked.length){ toast('先选一个投诉原因'); return; }
+  prefs = WCCChatPref.get(KEY);
+  var n = Number(prefs.reports || 0) + 1;
+  var patch = { reports: n };
+  if(n > 55){ patch.banUntil = Date.now() + 10 * 60 * 1000; }
+  prefs = WCCChatPref.set(KEY, patch);
+  $('reportMask').classList.remove('show');
+  refresh();
+  if(n > 55){ toast('投诉已提交：第 ' + n + ' 次，触发短时间封号'); }
+  else toast('投诉已提交：第 ' + n + ' 次');
+});
+
+/* 成员 */
+$('addMember').addEventListener('click', function(){
+  var list = [];
+  try{ list = JSON.parse(localStorage.getItem('wechat_dreams') || '[]') || []; }catch(e){}
+  var h = '';
+  list.forEach(function(x, i){
+    if(!x || (x.key === KEY || x.name === KEY)) return;
+    var has = (prefs.members || []).some(function(m){ return m && (m.key === x.key || m.name === x.name); });
+    h += '<div class="member-row">' + avatarHTML({ name:x.name || x.key, avatar:x.avatar || '', grad:x.grad || 0 }, 36)
+      + '<span style="flex:1">' + esc(x.name || x.key) + '</span>'
+      + '<button class="add-t" data-add-member="'+i+'" '+(has?'disabled style="opacity:.45"':'')+'>'+(has?'已添加':'添加')+'</button></div>';
+  });
+  $('memberList').innerHTML = h || '<div class="empty">还没有其他梦角，先去通讯录添加。</div>';
+  $('memberMask').classList.add('show');
+});
+$('memberList').addEventListener('click', function(e){
+  var b = e.target.closest('[data-add-member]'); if(!b) return;
+  var i = Number(b.getAttribute('data-add-member'));
+  var list = []; try{ list = JSON.parse(localStorage.getItem('wechat_dreams') || '[]') || []; }catch(err){}
+  var x = list[i]; if(!x) return;
+  var members = (prefs.members || []).slice();
+  members.push({ key:x.key || x.name, name:x.name || x.key, avatar:x.avatar || '', grad:x.grad || 0 });
+  prefs = WCCChatPref.set(KEY, { members: members });
+  $('memberMask').classList.remove('show'); refresh(); toast('已加入聊天成员');
+});
+
+/* 搜索 */
+$('searchRow').addEventListener('click', function(){
+  $('searchInput').value = ''; $('searchResults').innerHTML = '<div class="empty">输入关键词开始查找。</div>';
+  $('searchMask').classList.add('show'); setTimeout(function(){ $('searchInput').focus(); }, 50);
+});
+$('searchInput').addEventListener('input', function(){
+  var q = this.value.trim().toLowerCase();
+  if(!q){ $('searchResults').innerHTML = '<div class="empty">输入关键词开始查找。</div>'; return; }
+  var hits = allMsgs.filter(function(m){ return m && m.text && String(m.text).toLowerCase().indexOf(q) >= 0; }).slice(-40).reverse();
+  $('searchResults').innerHTML = hits.length ? hits.map(function(m){
+    var t = new Date(m.ts || Date.now());
+    return '<div class="result">'+esc(m.text)+'<small>'+(m.side === 'out' ? '我' : esc(D.name))+' · '+t.toLocaleString('zh-CN',{hour12:false})+'</small></div>';
+  }).join('') : '<div class="empty">没有找到相关聊天记录。</div>';
+});
+
+document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ this.closest('.mask').classList.remove('show'); }); });
+document.querySelectorAll('.mask').forEach(function(m){ m.addEventListener('click', function(e){ if(e.target === m) m.classList.remove('show'); }); });
+refresh();
+window.__chatInfo = { prefs:function(){ return prefs; }, refresh:refresh };
+</script>
+<script src="travel-reminder.js?v=16"></script><script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

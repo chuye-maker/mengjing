@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>酒店民宿</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<link rel="stylesheet" href="travel.css">
+<style>
+  html,body{background:var(--c-bg-seam)}
+  .ht{padding:0 0 26px}
+  .ht-hero{padding:16px 14px 14px;background:
+    radial-gradient(110% 90% at 94% -10%,rgba(242,196,119,.15),transparent 58%),
+    radial-gradient(90% 80% at 0% 0%,rgba(127,178,240,.1),transparent 60%),
+    var(--grad-hero2);border-bottom:.5px solid rgba(255,255,255,.06)}
+  .ht-hero .kick{font-size:9px;letter-spacing:2.4px;color:#8b919a}
+  .ht-hero h2{font-size:22px;font-weight:650;letter-spacing:.4px;margin-top:8px;line-height:1.3}
+  .ht-hero h2 em{font-style:normal;color:var(--c-acc-2)}
+  .ht-hero p{font-size:10.5px;color:var(--c-text-2);margin-top:6px;line-height:1.6}
+  .ht-search{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .hs-city{flex:0 0 auto;height:40px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.09);display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--c-text)}
+  .hs-city svg{width:14px;height:14px;color:var(--c-acc-1)}
+  .hs-city b{font-weight:550}
+  .hs-txt{flex:1;min-width:0;height:40px;border-radius:10px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.09);display:flex;align-items:center;gap:7px;padding:0 11px;color:var(--c-text-2);font-size:11.5px}
+  .hs-txt svg{width:15px;height:15px;color:var(--c-text-2);flex:0 0 auto}
+  .hs-txt input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--c-text);font-size:11.5px}
+  .hs-txt input::placeholder{color:var(--c-text-2)}
+  .ht-sec{padding:14px 12px 0}
+  .ht-sech{display:flex;align-items:baseline;justify-content:space-between;padding:0 3px 9px}
+  .ht-sech h3{font-size:14.5px;font-weight:600}
+  .ht-sech h3 small{font-size:9.5px;font-weight:400;color:var(--c-text-2);margin-left:5px}
+  .ht-sech button{font-size:10.5px;color:var(--c-acc-1);display:flex;align-items:center;gap:4px}
+  .ht-sech button svg{width:13px;height:13px}
+  .chip-scroll{display:flex;gap:7px;overflow-x:auto;padding:0 1px 4px;scrollbar-width:none}
+  .chip-scroll::-webkit-scrollbar{height:0}
+  .chip-scroll .t-chip{flex:0 0 auto}
+  .hotel-list{padding:0 10px}
+  .hotel{width:100%;text-align:left;display:block;background:var(--c-bg-page);border:.5px solid rgba(255,255,255,.065);border-radius:16px;overflow:hidden;margin-bottom:11px}
+  .hotel:active{background:var(--c-bg-card)}
+  .ho-cover{height:146px;position:relative;overflow:hidden;background:var(--c-bg-seam)}
+  .ho-cover .cv{position:absolute;inset:0}
+  .ho-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,10,.18) 0%,rgba(6,8,10,0) 30%,rgba(10,12,14,.92) 100%)}
+  .ho-badge{position:absolute;left:11px;top:11px;z-index:2;display:flex;gap:5px}
+  .ho-badge span{font-size:9px;padding:3px 7px;border-radius:5px;background:rgba(10,12,14,.62);border:.5px solid rgba(255,255,255,.14);color:var(--c-text);backdrop-filter:blur(6px)}
+  /* 徽章底是封面图上的深色蒙层，恒用亮金，避免浅色主题下深金压深图 */
+  .ho-badge span.gold{color:#F2C477;border-color:rgba(242,196,119,.34)}
+  .ho-name{position:absolute;left:13px;right:13px;bottom:11px;z-index:2;display:flex;align-items:flex-end;gap:8px}
+  .ho-name .hn{flex:1;min-width:0}
+  .ho-name h3{font-size:19px;font-weight:650;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+  .ho-name h3 i{font-style:normal;font-size:8.5px;font-weight:400;color:var(--c-acc-3);border:.5px solid rgba(242,196,119,.4);border-radius:4px;padding:1px 4px}
+  .ho-name p{font-size:10px;color:var(--c-text);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .ho-score{flex:0 0 auto;text-align:right}
+  .ho-score b{font-size:16px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .ho-score span{display:block;font-size:8.5px;color:var(--c-text-2);margin-top:1px}
+  .ho-info{padding:10px 13px 12px}
+  .ho-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .ho-tags .t-pill{font-size:9px;height:19px}
+  .ho-foot{display:flex;align-items:center;justify-content:space-between;padding-top:9px;border-top:.5px solid rgba(255,255,255,.055)}
+  .ho-foot .hroom{font-size:10px;color:var(--c-text-2)}
+  .ho-foot .hp{font-size:19px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .ho-foot .hp small{font-size:9px;font-weight:400;color:#9b8157;margin-right:1px}
+  .ho-foot .hp em{font-style:normal;font-size:9.5px;color:var(--c-text-2);margin-left:2px}
+  /* 详情弹层 */
+  .hdhero{height:158px;position:relative;overflow:hidden;margin:0}
+  .hdhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(20,23,27,.98))}
+  .hdhero .hdtext{position:absolute;left:18px;right:18px;bottom:12px;z-index:2}
+  .hdhero h3{font-size:22px;font-weight:650}
+  .hdhero p{font-size:10.5px;color:var(--c-text);margin-top:4px}
+  .hdbody{padding:14px 16px 0}
+  .hdbody .hblurb{font-size:11.5px;color:var(--c-text-2);line-height:1.7}
+  .hdlabel{display:flex;align-items:baseline;justify-content:space-between;margin:14px 2px 8px}
+  .hdlabel b{font-size:13px;font-weight:600}
+  .hdlabel span{font-size:9.5px;color:var(--c-text-3)}
+  .roomlist{display:grid;gap:8px}
+  .rm{display:flex;align-items:center;gap:10px;width:100%;padding:12px 12px;border-radius:11px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07);text-align:left}
+  .rm.on{border-color:rgba(7,193,96,.5);background:rgba(7,193,96,.09)}
+  .rm .rmi{flex:1;min-width:0}
+  .rm .rmi b{display:block;font-size:13.5px;font-weight:550}
+  .rm .rmi span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm .rmp{text-align:right;flex:0 0 auto}
+  .rm .rmp b{display:block;font-size:16px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .rm .rmp span{display:block;font-size:9px;color:var(--c-text-2)}
+  /* 第50轮：房型平面布局缩略图（不同房型不同布局 / 不同风格不同标记） */
+  .rm .rmt{flex:0 0 auto;width:42px;height:42px;border-radius:9px;overflow:hidden;background:#0c0e11;border:.5px solid rgba(255,255,255,.08)}
+  .rm .rmt svg{display:block;width:100%;height:100%}
+  .rm.on .rmt{border-color:rgba(242,196,119,.45)}
+  .stayblock{margin-top:12px;border-radius:12px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.06);overflow:hidden}
+  .strow{display:flex;align-items:center;gap:10px;min-height:53px;padding:8px 13px;position:relative}
+  .strow + .strow::before{content:"";position:absolute;left:13px;right:0;top:0;height:.5px;background:rgba(255,255,255,.06)}
+  .strow .lab{flex:0 0 72px;font-size:11.5px;color:var(--c-text-2)}
+  .strow .val{flex:1;min-width:0;font-size:13.5px;display:flex;align-items:center;gap:6px}
+  .strow .val small{font-size:9.5px;color:var(--c-text-2)}
+  .datepick{display:flex;gap:6px;overflow-x:auto;padding:8px 13px 6px;scrollbar-width:none}
+  .datepick::-webkit-scrollbar{height:0}
+  .dp{flex:0 0 52px;height:48px;border-radius:8px;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .dp b{font-size:12.5px;font-weight:550}
+  .dp span{font-size:8.5px;color:var(--c-text-2)}
+  .dp.on{background:rgba(7,193,96,.12);border-color:rgba(7,193,96,.45)}
+  .dp.on b,.dp.on span{color:var(--c-acc-1)}
+  .invite{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}
+  .invite::-webkit-scrollbar{height:0}
+  .inv{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 5px;border-radius:8px;border:.5px solid transparent}
+  .inv .t-av{width:33px;height:33px;border-radius:9px}
+  .inv span{font-size:8.5px;color:var(--c-text-2);max-width:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .inv.on{border-color:rgba(7,193,96,.45);background:rgba(7,193,96,.08)}
+  .inv.on span{color:var(--c-acc-1)}
+  .book-bar{position:sticky;bottom:-16px;z-index:6;margin-top:10px;padding:8px 18px 10px;background:linear-gradient(180deg,rgba(23,24,27,.86),rgba(23,24,27,.98));border-top:.5px solid rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+  .ht-total{display:flex;align-items:baseline;gap:8px;padding:13px 18px 0}
+  .ht-total span{font-size:11px;color:var(--c-text-2)}
+  .ht-total b{flex:1;font-size:24px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .ht-total em{font-style:normal;font-size:9.5px;color:var(--c-text-2)}
+  .ht-note{font-size:9.5px;color:var(--c-text-3);line-height:1.6;padding:8px 18px 0;text-align:center}
+  /* 订单 */
+  .hord{display:flex;gap:10px;background:var(--c-bg-page);border:.5px solid rgba(255,255,255,.06);border-radius:13px;padding:12px;margin-bottom:8px}
+  .hord .hcover{width:66px;height:66px;border-radius:10px;overflow:hidden;flex:0 0 auto;position:relative}
+  .hord .hi{flex:1;min-width:0}
+  .hord .hi b{display:block;font-size:13.5px;font-weight:550}
+  .hord .hi span{display:block;font-size:10px;color:var(--c-text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hord .hi .rmline{color:var(--c-text-2);font-size:10px;margin-top:5px}
+  .hord .hst{flex:0 0 auto;text-align:right}
+  .hord .hst em{display:inline-block;font-style:normal;font-size:9px;padding:2px 6px;border-radius:5px;background:rgba(7,193,96,.12);color:var(--c-acc-1)}
+  .hord .hst em.out{background:rgba(255,255,255,.06);color:var(--c-text-2)}
+  .hord .hst em.wait{background:rgba(250,81,81,.12);color:#ffa0a0}
+  .hord .hst b{display:block;font-size:10px;font-weight:400;color:var(--c-text-2);margin-top:7px}
+  .hordact{display:flex;gap:6px;justify-content:flex-end;margin:-2px 0 10px}
+  .hordact button{height:29px;padding:0 11px;border-radius:7px;font-size:10.5px;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.08);color:var(--c-text-2)}
+  .hordact button.main{background:rgba(7,193,96,.14);border-color:rgba(7,193,96,.32);color:var(--c-acc-1)}
+  .hordact button.danger{background:rgba(250,81,81,.1);border-color:rgba(250,81,81,.25);color:#ffa0a0}
+  /* 订房成功 */
+  .ok-stay{padding:0 18px 4px;text-align:center}
+  .ok-ico{width:58px;height:58px;border-radius:50%;margin:6px auto 12px;background:rgba(7,193,96,.12);display:grid;place-items:center;color:var(--c-acc-1)}
+  .ok-ico svg{width:28px;height:28px}
+  .ok-stay h3{font-size:19px;font-weight:650}
+  .ok-stay p{font-size:11px;color:var(--c-text-2);margin-top:6px;line-height:1.7}
+  .ok-card{margin:14px 16px 0;border-radius:12px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.08);padding:2px 13px}
+  .ok-card .orow{display:flex;align-items:center;min-height:44px;gap:10px;position:relative;font-size:12px}
+  .ok-card .orow + .orow::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:rgba(255,255,255,.06)}
+  .ok-card .orow span{flex:0 0 72px;color:var(--c-text-2);font-size:10.5px}
+  .ok-card .orow b{flex:1;font-weight:550}
+  /* 梦角邀请 */
+  .dm-invite{max-width:340px}
+  .dmi-av{width:64px;height:64px;border-radius:16px;margin:0 auto 12px;overflow:hidden;background:var(--grad-plate);display:grid;place-items:center;font-size:24px;font-weight:650}
+  .dmi-av img{width:100%;height:100%;object-fit:cover}
+  .dmi-k{font-size:9.5px;letter-spacing:1.8px;color:var(--c-text-2);text-align:center}
+  .dmi-q{font-size:12.5px;color:var(--c-text-2);line-height:1.85;text-align:left;margin:12px 4px 0;padding:12px 13px;border-radius:10px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07)}
+  .dmi-q b{color:var(--c-text);font-weight:550}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" onclick="location.href='services.html'" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">酒店民宿</div>
+    <div class="right">
+      <button id="btnMine" aria-label="我的订单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16v14H4z"/><path d="M8 7V5a4 4 0 018 0v2M4 12h16"/></svg></button>
+    </div>
+  </header>
+
+  <div class="view ht">
+    <section class="ht-hero">
+      <div class="kick">STAY SOMEWHERE IMPOSSIBLE</div>
+      <h2>今晚，住进<em>梦里</em></h2>
+      <p>十五家只在夜里营业的酒店。挑一间房，把想见的人一起写进房卡。</p>
+      <div class="ht-search">
+        <button class="hs-city" id="cityBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg><b id="cityLabel">全部城市</b></button>
+        <div class="hs-txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.4 15.4L20 20"/></svg><input id="hotelSearch" placeholder="搜酒店名 · 地名 · 房型"></div>
+      </div>
+    </section>
+
+    <div class="ht-sec" style="padding-top:13px">
+      <div class="chip-scroll" id="cityChips"></div>
+    </div>
+
+    <div class="ht-sec" style="padding-top:12px">
+      <div class="ht-sech">
+        <h3>梦境精选 <small id="hotelCount">15 家</small></h3>
+        <button id="onlineBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v13M12 17l-4-4M12 17l4-4"/><path d="M5 20h14"/></svg>联网上新</button>
+      </div>
+      <div class="chip-scroll" id="sortChips"></div>
+      <div class="hotel-list" id="hotelList"></div>
+    </div>
+
+    <div class="ht-sec" id="mineSec">
+      <div class="ht-sech"><h3>我的入住</h3><span id="ordCount" style="font-size:10px;color:#72777f"></span></div>
+      <div id="orderList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="wallet.js?v=15"></script>
+<script src="travel-store.js?v=16"></script>
+<script src="react-core.js?v=1"></script>
+<script src="travel-ui.js?v=16"></script>
+<script>
+(function(){
+  'use strict';
+  var T=window.WCCTravel, U=window.WCCTravelUI;
+  if(!T||!U) return;
+
+  var state={city:'all', sort:'rating', q:''};
+  function $(s){return document.querySelector(s);}
+  function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+  function yuan(n){n=Number(n)||0;return Math.abs(n-Math.round(n))<1e-6?String(Math.round(n)):T.fmt(n);}
+  function cityName(id){ if(id==='all') return '全部城市'; var c=T.city(id); return c.name; }
+
+  function paintCities(){
+    var box=$('#cityChips'); box.innerHTML='';
+    var list=[{id:'all',name:'全部'}].concat(T.CITIES.map(function(c){return {id:c.id,name:c.name};}));
+    list.forEach(function(c){
+      var b=el('button','t-chip'+(state.city===c.id?' on':''),T.esc(c.name));
+      b.addEventListener('click',function(){state.city=c.id;paintCities();paintHotels();});
+      box.appendChild(b);
+    });
+    var sorts=[{id:'rating',label:'评分优先'},{id:'price',label:'价格从低到高'},{id:'lux',label:'最贵优先'}];
+    var sb=$('#sortChips'); sb.innerHTML='';
+    sorts.forEach(function(s){
+      var b=el('button','t-chip'+(state.sort===s.id?' on':''),s.label);
+      b.addEventListener('click',function(){state.sort=s.id;paintCities();paintHotels();});
+      sb.appendChild(b);
+    });
+  }
+  function paintSort(){ /* handled in paintCities */ }
+
+  function listHotels(){
+    var all=T.allHotels().filter(function(h){
+      if(state.city!=='all'&&h.cityId!==state.city) return false;
+      if(state.q){
+        var q=state.q.toLowerCase();
+        var hay=(h.name+' '+h.area+' '+h.blurb+' '+T.hotelCity(h).name+' '+T.roomList(h).map(function(r){return r.name+' '+r.tags.join(' ');}).join(' ')).toLowerCase();
+        if(hay.indexOf(q)<0) return false;
+      }
+      return true;
+    });
+    if(state.sort==='price'){
+      all.sort(function(a,b){return T.roomList(a)[0].price-T.roomList(b)[0].price;});
+    } else if(state.sort==='lux'){
+      all.sort(function(a,b){return T.roomList(b)[0].price-T.roomList(a)[0].price;});
+    } else {
+      all.sort(function(a,b){return b.rating-a.rating;});
+    }
+    return all;
+  }
+
+  function paintHotels(){
+    var list=listHotels();
+    $('#hotelCount').textContent=list.length+' 家';
+    var box=$('#hotelList'); box.innerHTML='';
+    if(!list.length){ box.innerHTML='<div class="t-empty" style="padding:36px 20px"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16v14H4z"/><path d="M8 7V5a4 4 0 018 0v2"/></svg></div><h3>这座城市还没有房</h3><p>换个城市，或者点「联网上新」看看。</p></div>'; return; }
+
+    list.forEach(function(h){
+      var rooms=T.roomList(h);
+      var from=rooms.slice().sort(function(a,b){return a.price-b.price;})[0];
+      var card=el('button','hotel');
+      card.innerHTML='<div class="ho-cover"><span class="cv">'+U.cover(h,{h:150})+'</span>'+
+        '<div class="ho-badge"><span class="gold">'+T.esc(h.online?'新上架':'梦境地标')+'</span><span>'+T.esc(T.hotelCity(h).name)+'</span></div>'+
+        '<div class="ho-name"><div class="hn"><h3>'+T.esc(h.name)+(h.rating>=4.97?' <i>殿堂</i>':'')+'</h3><p>'+T.esc(h.area)+'</p></div>'+
+        '<div class="ho-score"><b>'+h.rating.toFixed(2)+'</b><span>'+h.reviews+' 条评价</span></div></div></div>'+
+        '<div class="ho-info"><div class="ho-tags">'+h.tags.map(function(t){return '<span class="t-pill'+(t.indexOf('总统')>=0||t.indexOf('古堡')>=0?' gold':'')+'">'+T.esc(t)+'</span>';}).join('')+'</div>'+
+        '<div class="ho-foot"><span class="hroom">'+T.esc(rooms.length)+' 种房型 · '+T.esc(from.name)+' 起</span>'+
+        '<span class="hp"><small>¥</small>'+yuan(from.price)+'<em>/晚起</em></span></div></div>';
+      card.addEventListener('click',function(){ openHotel(h); });
+      box.appendChild(card);
+    });
+  }
+
+  /* 第50轮：房型平面布局缩略图。
+     用户要求「不同房型不同布局的可视化要分明」，所以在房型列表每行左侧
+     画一张 42×42 的平面示意图：格子数量、分区位置、是否有泳池/庭院/回廊
+     都按房型区分，一眼能看出这是套房还是独栋。 */
+  var SUITE_PLAN = {
+    presidential:{c:'#c8a15c',cells:[[0,0,22,14],[22,0,20,14],[0,14,14,22],[14,14,28,22]],extra:'dining'},
+    exec:{c:'#8aa0b8',cells:[[0,0,26,18],[26,0,16,18],[0,18,42,18]],extra:''},
+    sky:{c:'#7fa6e0',cells:[[0,0,42,20],[0,20,26,16],[26,20,16,16]],extra:''},
+    onsen:{c:'#c98b5e',cells:[[0,0,24,20],[0,20,24,16],[24,0,18,36]],extra:'spring'},
+    loft:{c:'#9a8f85',cells:[[0,0,42,18],[0,18,20,18],[20,18,22,18]],extra:'stairs'},
+    castle:{c:'#a06a72',cells:[[0,0,20,18],[20,0,22,18],[0,18,20,18],[20,18,22,18]],extra:'fire'},
+    villa:{c:'#5fc3c8',cells:[[0,0,24,16],[24,0,18,16],[0,16,24,20],[24,16,18,20]],extra:'pool'},
+    minsu:{c:'#a98a63',cells:[[6,4,30,16],[6,20,14,16],[20,20,16,16]],extra:'yard'},
+    exotic:{c:'#c08a53',cells:[[0,0,42,14],[0,14,20,22],[20,14,22,22]],extra:'arch'},
+    seaview:{c:'#6fb6d8',cells:[[0,0,42,16],[0,16,22,20],[22,16,20,20]],extra:'sea'}
+  };
+  function planSVG(suite){
+    var p = SUITE_PLAN[suite] || SUITE_PLAN.exec;
+    var g = '';
+    p.cells.forEach(function (c) {
+      g += '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + (c[2] - 1) + '" height="' + (c[3] - 1)
+         + '" rx="1.6" fill="' + p.c + '" fill-opacity=".16" stroke="' + p.c + '" stroke-opacity=".5" stroke-width=".8"/>';
+    });
+    /* 不同房型的差异化标记 */
+    if (p.extra === 'pool')   g += '<rect x="26" y="19" width="14" height="9" rx="3" fill="#5fc3c8" fill-opacity=".5"/>';
+    if (p.extra === 'yard')   g += '<rect x="22" y="22" width="13" height="12" rx="2" fill="#a98a63" fill-opacity=".3" stroke="#a98a63" stroke-opacity=".5" stroke-width=".7"/>';
+    if (p.extra === 'arch')   g += '<path d="M8 34V26a5 5 0 0110 0v8z" fill="#c08a53" fill-opacity=".45"/>';
+    if (p.extra === 'sea')    g += '<path d="M4 33c4 2 7-2 11 0s7-2 11 0 7-2 12 0" stroke="#6fb6d8" stroke-width="1.4" fill="none" stroke-opacity=".8"/>';
+    if (p.extra === 'spring') g += '<circle cx="33" cy="27" r="6" fill="#c98b5e" fill-opacity=".45"/>';
+    if (p.extra === 'stairs') g += '<path d="M24 20h6v5h5v5h6" stroke="#9a8f85" stroke-width="1.6" fill="none" stroke-opacity=".8"/>';
+    if (p.extra === 'fire')   g += '<rect x="17" y="24" width="8" height="8" rx="2" fill="#a06a72" fill-opacity=".5"/>';
+    if (p.extra === 'dining') g += '<rect x="15" y="26" width="12" height="6" rx="2" fill="#c8a15c" fill-opacity=".45"/>';
+    return '<svg viewBox="0 0 42 36" preserveAspectRatio="xMidYMid meet">' + g + '</svg>';
+  }
+
+  function openHotel(h){
+    /* 第29轮（用户第9条）：「选了低价房型却按最高价付」。
+       原因有两层：1) 列表卡写的是「¥xxx 起」（最低价），
+       2) 弹层默认 sel=rooms[0] 是酒店配置里的第一间（往往是最贵的总统套）。
+       修法：房型按价格升序展示，默认选中最低价，与卡面「起」价一致。 */
+    var rooms=T.roomList(h).slice().sort(function(a,b){ return a.price - b.price; });
+    var sel=rooms[0];
+    var checkIn=T.today();
+    var nights=1;
+    var guests=1;
+    var dreamKey='';
+    var dreams=T.dreams();
+
+    var mask=U.sheet(
+      '<div class="hdhero"><span class="cv" style="position:absolute;inset:0">'+U.cover(h,{h:180})+'</span>'+
+        '<button class="t-x" data-t-close style="position:absolute;right:14px;top:14px;z-index:4;background:rgba(0,0,0,.36)">×</button>'+
+        '<div class="hdtext"><h3>'+T.esc(h.name)+'</h3><p>'+T.esc(h.area)+' · '+h.rating.toFixed(2)+' 分 · '+h.reviews+' 条评价</p></div></div>'+
+      '<div class="hdbody">'+
+        '<p class="hblurb">'+T.esc(h.blurb)+'</p>'+
+        '<div class="hdlabel"><b>选择房型</b><span>含双人早餐 · 24 小时管家</span></div>'+
+        '<div class="roomlist" id="roomList"></div>'+
+        '<div class="hdlabel"><b>入住安排</b><span id="stayLabel"></span></div>'+
+        '<div class="stayblock">'+
+          '<div class="strow"><span class="lab">入住日期</span><div class="val" id="ciText"></div></div>'+
+          '<div class="datepick" id="datePick"></div>'+
+          '<div class="strow"><span class="lab">居住时长</span><div class="val"><div class="t-stepper"><button id="minusNight">−</button><span id="nightNum">1</span><button id="plusNight">+</button></div><small>晚</small></div></div>'+
+          '<div class="strow"><span class="lab">退房日期</span><div class="val" id="coText"><small></small></div></div>'+
+          '<div class="strow"><span class="lab">入住人数</span><div class="val"><div class="t-stepper"><button id="minusGuest">−</button><span id="guestNum">1</span><button id="plusGuest">+</button></div><small>位</small></div></div>'+
+          '<div class="strow"><span class="lab">同行梦角</span><div class="invite" id="inviteRow"></div></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="book-bar"><div class="ht-total"><span>合计</span><b id="htTotal">¥0</b><em id="nightLine"></em></div>'+
+      '<div class="t-sheet-acts"><button class="t-btn" id="bookBtn">立即预订</button></div></div>'+
+      '<div class="ht-note">房费从钱包扣除（若为 TA 邀请/代订，则由 TA 自己付）· 入住前 24 小时可免费取消 · 演示环境不产生真实交易</div>',
+      { grab:false, onOpen:function(mask){
+          var roomBox=mask.querySelector('#roomList');
+          function paintRooms(){
+            roomBox.innerHTML='';
+            rooms.forEach(function(r){
+              var b=el('button','rm'+(r.suite===sel.suite?' on':''));
+              b.innerHTML='<span class="rmt">'+planSVG(r.suite)+'</span><div class="rmi"><b>'+T.esc(r.name)+'</b><span>'+T.esc(r.area)+' · '+T.esc(r.bed)+' · '+T.esc(r.tags.join(' / '))+'</span></div>'+
+                '<div class="rmp"><b>¥'+yuan(r.price)+'</b><span>/晚</span></div>';
+              b.addEventListener('click',function(){sel=r;paintRooms();paintTotal();});
+              roomBox.appendChild(b);
+            });
+          }
+          var dpBox=mask.querySelector('#datePick');
+          function paintDates(){
+            dpBox.innerHTML='';
+            for(var i=0;i<7;i++){
+              var ds=T.addDays(T.today(),i), d=new Date(ds+'T12:00:00');
+              var b=el('button','dp'+(ds===checkIn?' on':''));
+              b.innerHTML='<b>'+(d.getMonth()+1)+'/'+d.getDate()+'</b><span>'+(i===0?'今天':T.weekdayCN(ds))+'</span>';
+              b.addEventListener('click',function(){checkIn=this.getAttribute('data-d')||ds; paintDates(); paintStay(); });
+              b.setAttribute('data-d',ds);
+              dpBox.appendChild(b);
+            }
+          }
+          function paintStay(){
+            var d=new Date(checkIn+'T12:00:00');
+            mask.querySelector('#ciText').textContent=T.dateCN(checkIn)+' '+T.weekdayCN(checkIn)+' · 14:00 后';
+            var co=T.addDays(checkIn,nights);
+            var cd=new Date(co+'T12:00:00');
+            mask.querySelector('#coText').innerHTML=T.dateCN(co)+' '+T.weekdayCN(co)+' <small>· 12:00 前</small>';
+            mask.querySelector('#nightNum').textContent=nights;
+            mask.querySelector('#guestNum').textContent=guests;
+            mask.querySelector('#stayLabel').textContent='共 '+nights+' 晚';
+            mask.querySelector('#nightLine').textContent=nights+' 晚 × ¥'+yuan(sel.price);
+            paintTotal();
+          }
+          function paintTotal(){
+            mask.querySelector('#htTotal').textContent='¥'+yuan(sel.price*nights);
+          }
+          function paintInvite(){
+            var box=mask.querySelector('#inviteRow'); box.innerHTML='';
+            function item(key,name,grad,avatar){
+              var b=el('button','inv'+(dreamKey===key?' on':''));
+              b.innerHTML=U.avatar({name:name,grad:grad==null?3:grad,avatar:avatar||''})+'<span>'+T.esc(name)+'</span>';
+              b.addEventListener('click',function(){dreamKey=key;paintInvite();});
+              return b;
+            }
+            box.appendChild(item('','不邀请',3,''));
+            dreams.forEach(function(d){box.appendChild(item(d.key,d.name,d.grad,d.avatar));});
+          }
+          paintRooms(); paintDates(); paintInvite(); paintStay();
+
+          mask.querySelector('#minusNight').addEventListener('click',function(){ if(nights>1){nights--;paintStay();} });
+          mask.querySelector('#plusNight').addEventListener('click',function(){ if(nights<30){nights++;paintStay();} });
+          mask.querySelector('#minusGuest').addEventListener('click',function(){ if(guests>1){guests--;paintStay();} });
+          mask.querySelector('#plusGuest').addEventListener('click',function(){ if(guests<2){guests++;paintStay();} });
+
+          mask.querySelector('#bookBtn').addEventListener('click',function(){
+            var btn=this; if(btn.disabled) return; btn.disabled=true; btn.textContent='正在开房…';
+            var comp=dreams.filter(function(d){return d.key===dreamKey;})[0];
+            var b=T.createBooking({
+              hotelId:h.id,hotelName:h.name,cityName:T.hotelCity(h).name,
+              roomName:sel.name,suite:sel.suite,price:sel.price,nights:nights,
+              total:sel.price*nights,checkIn:checkIn,checkOut:T.addDays(checkIn,nights),
+              guests:guests,dreamKey:comp?comp.key:'',dreamName:comp?comp.name:'',dreamAccepted:false
+            });
+            var r=T.payBooking(b.id);
+            U.closeMask(mask);
+            if(!r.ok){ U.payFail(r,function(){ retryBooking(b.id); }); paintOrders(); return; }
+            setTimeout(function(){
+              paintOrders();
+              showSuccess(b, comp);
+            },180);
+          });
+        } }
+    );
+  }
+
+  function retryBooking(id){
+    var r=T.payBooking(id);
+    if(!r.ok){ U.payFail(r,function(){retryBooking(id);}); return; }
+    var b=T.getBooking(id);
+    U.toast('支付成功，房间已为你保留');
+    paintOrders();
+    if(b) showSuccess(b, T.currentDream(b.dreamKey,b.dreamName));
+  }
+
+  function showSuccess(b,dream,noInvite){
+    var mask=U.sheet(
+      '<div class="t-sheet-h"><h3>预订成功</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<div class="ok-stay"><div class="ok-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.5l4 4L19 7"/></svg></div>'+
+        '<h3>房卡已经做好</h3><p>'+T.esc(b.hotelName)+' · '+T.esc(b.roomName)+'<br>'+T.dateCN(b.checkIn)+' 入住，'+T.dateCN(b.checkOut)+' 退房</p></div>'+
+      '<div class="ok-card">'+
+        '<div class="orow"><span>房间</span><b>'+T.esc(b.floor)+' 层 · '+T.esc(b.roomNo)+' 房</b></div>'+
+        '<div class="orow"><span>居住</span><b>'+b.nights+' 晚 · '+(b.guests||1)+' 位入住</b></div>'+
+        '<div class="orow"><span>同行</span><b>'+T.esc(dream?dream.name:'独自入住')+'</b></div>'+
+        '<div class="orow"><span>已付</span><b>¥'+yuan(b.total)+' · 钱包</b></div>'+
+      '</div>'+
+      '<div class="t-sheet-acts"><button class="t-btn ghost" data-t-close>稍后</button><button class="t-btn" id="enterRoom">进入房间</button></div>'+
+      '<div class="ht-note">房卡在「我的入住」里，随时可以回来。</div>',
+      { onOpen:function(mask){
+          mask.querySelector('#enterRoom').addEventListener('click',function(){ location.href='room.html?booking='+b.id; });
+          if(dream && dream.key && !noInvite){
+            setTimeout(function(){ U.closeMask(mask); dreamInvite(b,dream); }, 900);
+          }
+        } }
+    );
+  }
+
+  function dreamInvite(b,dream){
+    var mask=document.createElement('div');
+    mask.className='t-mask center';
+    var inner=dream.avatar?'<img src="'+T.esc(dream.avatar)+'" alt="">':T.esc(String(dream.name||'梦').slice(-1));
+    mask.innerHTML='<div class="t-dialog dm-invite">'+
+      '<div class="dmi-av">'+inner+'</div>'+
+      '<div class="dmi-k">A MESSAGE FROM YOUR DREAM</div>'+
+      '<h3 style="margin-top:6px">'+T.esc(dream.name)+' 想和你一起住</h3>'+
+      '<div class="dmi-q">“你订了 <b>'+T.esc(b.hotelName)+'</b> 的 <b>'+T.esc(b.roomName)+'</b>，'+b.nights+' 晚。<br>房卡……可以写两个人的名字吗？”</div>'+
+      '<div class="t-dialog-acts"><button class="t-btn ghost" data-no>下次吧</button><button class="t-btn" data-yes>我愿意</button></div></div>';
+    document.body.appendChild(mask);
+    requestAnimationFrame(function(){mask.classList.add('on');});
+    function close(){mask.classList.remove('on');setTimeout(function(){if(mask.parentNode)mask.parentNode.removeChild(mask);},220);}
+    mask.querySelector('[data-no]').addEventListener('click',function(){
+      T.updateBooking(b.id,{dreamAccepted:false});
+      T.pushDreamMsg(dream.key,'没关系，那我在大堂等你回来。','room');
+      close(); U.toast('已保留独自入住'); paintOrders();
+    });
+    mask.querySelector('[data-yes]').addEventListener('click',function(){
+      T.updateBooking(b.id,{dreamAccepted:true});
+      T.pushDreamMsg(dream.key,'那我收拾一下，'+T.dateCN(b.checkIn)+' 见。房卡要写我们两个人的名字。','room');
+      close(); U.toast('已接受 '+dream.name+' 的同住邀请'); paintOrders();
+    });
+  }
+
+  function statusText(b){
+    if(!b.paid) return {txt:'待支付',cls:'wait'};
+    if(b.status==='checkedout') return {txt:'已退房',cls:'out'};
+    if(b.status==='active') return {txt:'可入住',cls:''};
+    return {txt:'待入住',cls:''};
+  }
+
+  function paintOrders(){
+    var list=T.bookings();
+    $('#ordCount').textContent=list.length?list.length+' 单':'';
+    var box=$('#orderList'); box.innerHTML='';
+    if(!list.length){
+      box.innerHTML='<div class="t-empty" style="padding:28px 20px 32px"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16v14H4z"/><path d="M8 7V5a4 4 0 018 0v2"/></svg></div><h3>还没有入住记录</h3><p>挑一家酒店，今晚就住进梦里。</p></div>';
+      return;
+    }
+    list.slice(0,8).forEach(function(b){
+      var h=T.hotel(b.hotelId);
+      var st=statusText(b);
+      var item=el('div','hord');
+      item.innerHTML='<div class="hcover">'+(h?U.cover(h,{h:80,k:'ord'}):'')+'</div>'+
+        '<div class="hi"><b>'+T.esc(b.hotelName)+'</b><span>'+T.esc(b.roomName)+' · '+b.nights+' 晚</span>'+
+        '<div class="rmline">'+T.dateCN(b.checkIn)+' → '+T.dateCN(b.checkOut)+' · '+T.esc(b.roomNo)+' 房</div></div>'+
+        '<div class="hst"><em class="'+st.cls+'">'+st.txt+'</em><b>¥'+yuan(b.total)+'</b></div>';
+      box.appendChild(item);
+
+      var acts=el('div','hordact');
+      if(!b.paid){
+        var pay=el('button','main','去支付'); pay.addEventListener('click',function(){retryBooking(b.id);}); acts.appendChild(pay);
+      } else if(b.status==='active'){
+        var enter=el('button','main','进入房间'); enter.addEventListener('click',function(){location.href='room.html?booking='+b.id;}); acts.appendChild(enter);
+        var out=el('button','danger','退房'); out.addEventListener('click',function(){
+          U.confirm({title:'确认退房？',text:'退房后房间会收回，回忆仍会留在「梦境房间」。',ok:'退房',danger:true,onDone:function(ok){
+            if(!ok)return; T.checkOut(b.id); U.toast('已退房，房间已收回'); paintOrders();
+          }});
+        }); acts.appendChild(out);
+      } else {
+        var again=el('button','','再住一次'); again.addEventListener('click',function(){ var h2=T.hotel(b.hotelId); if(h2)openHotel(h2); }); acts.appendChild(again);
+        var detail=el('button','','订单详情'); detail.addEventListener('click',function(){ showSuccess(b,b.dreamKey?T.currentDream(b.dreamKey,b.dreamName):null,true); }); acts.appendChild(detail);
+      }
+      box.appendChild(acts);
+    });
+  }
+
+  function openCity(){
+    var mask=U.sheet(
+      '<div class="t-sheet-h"><h3>选择城市</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<div class="city-list" id="hcList"></div>',
+      {onOpen:function(mask){
+        var box=mask.querySelector('#hcList');
+        [{id:'all',name:'全部城市',en:'ALL'},{id:'yunmeng',name:'云梦泽',en:'YUNMENG'}].concat(T.CITIES.filter(function(c){return !c.dream;}).map(function(c){return {id:c.id,name:c.name,en:c.en};})).forEach(function(c){
+          var b=el('button','city-cell'+(state.city===c.id?' on':''),'<b>'+T.esc(c.name)+'<i>'+T.esc(c.en)+'</i></b><span>'+(c.id==='all'?'十五家梦境酒店':(T.allHotels().filter(function(h){return h.cityId===c.id;}).length+' 家酒店'))+'</span>');
+          b.addEventListener('click',function(){state.city=c.id;U.closeMask(mask);$('#cityLabel').textContent=cityName(c.id);paintCities();paintHotels();});
+          box.appendChild(b);
+        });
+      }}
+    );
+  }
+
+  $('#btnMine').addEventListener('click',function(){$('#mineSec').scrollIntoView({behavior:'smooth',block:'start'});});
+  /* 第二十三轮：事件卡「查看订单」现在带 #mineSec 过来。
+     页面滚动容器不一定是 body，浏览器原生锚点跳不动，这里显式滚一次。 */
+  if(location.hash === '#mineSec'){
+    setTimeout(function(){ var s=document.getElementById('mineSec'); if(s) s.scrollIntoView({block:'start'}); }, 260);
+  }
+  $('#cityBtn').addEventListener('click',openCity);
+  var searchTimer=null;
+  $('#hotelSearch').addEventListener('input',function(){
+    var v=this.value;
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(function(){ state.q=v.trim(); paintHotels(); }, 220);
+  });
+  $('#onlineBtn').addEventListener('click',function(){
+    var h=T.addOnlineHotel();
+    if(!h){U.toast('今晚的房源已经全部上架了');return;}
+    U.toast(h.name+' 已上架 · '+T.hotelCity(h).name);
+    paintHotels();
+  });
+
+  $('#cityLabel').textContent='全部城市';
+  paintCities(); paintHotels(); paintOrders();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<link rel="stylesheet" href="night-force.css">
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

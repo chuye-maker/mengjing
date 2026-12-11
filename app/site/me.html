@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>我</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .me-head{padding:calc(22px + env(safe-area-inset-top,0px)) 16px 12px;background:var(--grad-hero)}
+  .me-sub{padding:0 16px 16px;background:var(--grad-page)}
+  .asset{margin:0 0 8px}
+  .sec{margin:0 0 8px;border-radius:0;background:var(--c-bg-page);box-shadow:none}
+  .sec.asset{margin-top:0}
+  .row{min-height:55px;padding:0 16px;gap:14px}
+  .row + .row::before{left:56px;right:16px}
+  .row .rt{font-size:16px;font-weight:500}
+  .row .rd{font-size:11px;color:var(--c-text-2)}
+  .row .ri{width:26px;height:26px;border-radius:0;background:transparent!important;color:var(--c-acc-5)}
+  .row .ri svg{width:24px;height:24px;stroke-width:1.65}
+  #rowWallet .ri{color:#38b96b}
+  #rowPat .ri{color:#9b7ce0}
+  [data-go="services.html"] .ri{color:var(--c-brand)}
+  [data-go^="system.html?type=mail"] .ri{color:#f0b232}
+  [data-go^="system.html"] .ri{color:var(--c-acc-5)}
+  [data-go="contacts.html"] .ri{color:var(--c-acc-5)}
+  [data-go^="shop.html"] .ri{color:#ef6b5a}
+  [data-go^="favorites.html"] .ri{color:#e7b52e}
+  [data-go="settings.html"] .ri{color:var(--c-acc-5)}
+  .me-head .nm{font-size:21px}
+  .me-head .wx{font-size:12.5px;color:var(--c-text-2)}
+  .tabbar{background:var(--c-bg-seam)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="view" id="view">
+    <div class="me-head">
+      <button class="avatar lg" id="myAvatar" aria-label="我的头像"></button>
+      <div class="info">
+        <div class="nm" id="myName">我</div>
+        <div class="wx" id="myWx">微信号：</div>
+      </div>
+      <button class="qr" id="btnQr" aria-label="我的二维码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></svg>
+      </button>
+    </div>
+    <div class="me-sub">
+      <button class="pill" id="btnStatus"><span class="add">＋</span><span id="statusTxt">状态</span></button>
+      <button class="pill" id="btnFriends">
+        <span class="friends-avs" id="friendAvs"></span>
+        <span id="friendTxt">0 个朋友</span>
+      </button>
+    </div>
+
+    <div class="sec asset">
+      <button class="row" id="rowWallet">
+        <span class="ri" style="background:linear-gradient(145deg,#25c26a,#079a4b)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2.2"/><path d="M3 9.5h18M16.2 13.6h2.2"/></svg>
+        </span>
+        <span class="rm"><span class="rt">钱包</span><span class="rd" id="walletSub">余额与收支记录</span></span>
+        <span class="rv mono" id="walletVal">¥0.00</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowPat">
+        <span class="ri" style="background:linear-gradient(145deg,#b08aef,#7452cf)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 12.4V6.2a1.4 1.4 0 012.8 0v5.1M11 11V4.7a1.4 1.4 0 012.8 0v6.3M13.8 11.2V5.8a1.4 1.4 0 012.8 0v6.1M16.6 12V8.3a1.3 1.3 0 012.6 0v6.1c0 4-2.9 6.6-6.9 6.6-2.3 0-3.9-.8-5.2-2.5l-2.7-3.4a1.5 1.5 0 012.4-1.8l1.8 2.1"/></svg>
+        </span>
+        <span class="rm"><span class="rt">拍一拍字卡库</span><span class="rd">双击头像时随机抽取一个动作</span></span>
+        <span class="rv" id="patVal">0 个</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="sec">
+      <button class="row" data-go="services.html">
+        <span class="ri" style="background:linear-gradient(145deg,#26c56b,#079e4d)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.2" y="5.2" width="17.6" height="13.6" rx="3"/><path d="M7 12h3M8.5 10.5v3M14.5 11h3M14.5 13.4h3"/></svg>
+        </span>
+        <span class="rm"><span class="rt">服务</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-go="system.html?type=mail&k=sys_mail">
+        <span class="ri" style="background:linear-gradient(145deg,#ffc94f,#e49313)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.2"/><path d="M3.8 6.4l8.2 6 8.2-6M3.8 18l5.8-5.2M20.2 18l-5.8-5.2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="rm"><span class="rt">信箱</span><span class="rd">来信 · 写信 · 回信</span></span>
+        <span class="rv" id="mailVal">信件</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-go="mood-calendar.html">
+        <span class="ri" style="background:linear-gradient(145deg,#7fd4b0,#2f9b78)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.4" y="5" width="17.2" height="15" rx="2.4"/><path d="M7.2 3.2v4M16.8 3.2v4M3.8 9.4h16.4" stroke-linecap="round"/><circle cx="8.2" cy="13.4" r="1.1"/><circle cx="12" cy="13.4" r="1.1"/><circle cx="15.8" cy="13.4" r="1.1"/><path d="M8.2 16.8h3.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="rm"><span class="rt">心情日历</span><span class="rd">日记 · 经期 · 梦角写的日历</span></span>
+        <span class="rv" id="moodVal">今天</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-go="album.html">
+        <span class="ri" style="background:linear-gradient(145deg,#5a9cf8,#3567cc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.2" y="5" width="17.6" height="14" rx="2.2"/><circle cx="8.2" cy="10" r="1.7"/><path d="M4.6 17.2l4.8-4 3.5 2.8 3-2.4 3.5 3.6"/></svg>
+        </span>
+        <span class="rm"><span class="rt">相册</span></span>
+        <span class="rv">按梦角收藏</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-go="shop.html?mode=mall">
+        <span class="ri" style="background:linear-gradient(145deg,#ff8a6b,#e14b45)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.2 9.4h15.6l-1.2 10.2H5.4z"/><path d="M8 9.4V7a4 4 0 018 0v2.4"/></svg>
+        </span>
+        <span class="rm"><span class="rt">梦境商城</span></span>
+        <span class="rv">商城 · 卡包</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-go="favorites.html">
+        <span class="ri" style="background:linear-gradient(145deg,#ffd85a,#e7a51b)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.4 4.2h11.2a1.4 1.4 0 011.4 1.4v15l-7-4.4-7 4.4V5.6a1.4 1.4 0 011.4-1.4z"/><path d="M9.2 8.4h5.6M9.2 11.4h3.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="rm"><span class="rt">收藏</span><span class="rd">按梦角分类 · 歌 / 字卡 / 电影</span></span>
+        <span class="rv" id="favVal">0 件</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="sec">
+      <button class="row" data-go="settings.html">
+        <span class="ri" style="background:linear-gradient(145deg,#5e9bf7,#3464ca)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.6v2.2M12 18.2v2.2M3.6 12h2.2M18.2 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/></svg>
+        </span>
+        <span class="rm"><span class="rt">设置</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div style="height:18px"></div>
+  </div>
+
+  <nav class="tabbar">
+    <a href="wechat-page1-v7.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 11.4c0 3.7-3.6 6.7-8 6.7-1 0-2-.2-2.9-.5L4.6 19l1.4-3.5A6.4 6.4 0 014 11.4c0-3.7 3.6-6.7 8-6.7s8 3 8 6.7z"/></svg>
+      <span>微信</span>
+    </a>
+    <a href="contacts.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9.4" cy="8" r="3.4"/><path d="M3.4 19c0-2.9 2.7-4.6 6-4.6s6 1.7 6 4.6M16.6 5.2a3.4 3.4 0 010 6.6M17.4 14.8c2.1.4 3.6 1.9 3.6 4.2"/></svg>
+      <span>通讯录</span>
+    </a>
+    <a href="discover.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.8"/><path d="M15.4 8.6l-2.2 4.6-4.6 2.2 2.2-4.6z"/></svg>
+      <span>发现</span>
+    </a>
+    <a class="on" href="me.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 19.4c0-3.4 3.2-5.7 7.2-5.7s7.2 2.3 7.2 5.7"/></svg>
+      <span>我</span>
+    </a>
+  </nav>
+</div>
+
+<div class="mask" id="statusMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>我的状态</h3>
+    <p>状态会显示在「我」的主页，也会同步给梦角。</p>
+    <div class="chips" id="statusChips"></div>
+  </div>
+</div>
+<div class="mask" id="qrMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>我的二维码</h3>
+    <p>这是仅在本站内使用的展示码，不包含真实账号信息。</p>
+    <div style="display:grid;place-items:center;padding:12px 0 8px">
+      <div id="qrBox" style="width:196px;height:196px;border-radius:14px;background:#fff;display:grid;place-items:center"></div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--c-text-2);margin-bottom:10px" id="qrName"></div>
+    <div class="acts"><button class="btn ghost" data-close>关闭</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="wallet.js"></script>
+<script src="me-store.js"></script>
+<script src="pat-store.js"></script>
+<script src="mood-store.js?v=15"></script>
+<script src="favorites-store.js?v=16"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var me = WCCMe.get();
+  var dreamArr = [];
+  try{ dreamArr = JSON.parse(localStorage.getItem('wechat_dreams') || '[]'); }catch(e){ dreamArr = []; }
+  if (!Array.isArray(dreamArr)) dreamArr = [];
+  if (window.WCCFav) { try{ WCCFav.ensure(); }catch(e){} }
+  var toastTimer = null;
+  function toast(t){
+    var el = $('.toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function avatarEl(el, name, avatar, grad, cls){
+    el.className = 'avatar ' + (cls || '');
+    if (avatar && (/^data:image/.test(avatar) || /^https?:/.test(avatar) || /^blob:/.test(avatar))) {
+      el.innerHTML = '<img src="' + esc(avatar) + '" alt="">';
+      el.style.background = '';
+    } else {
+      el.innerHTML = esc(String(name || '我').slice(-1));
+      el.style.background = WCCMe.avatarStyle({ grad: grad });
+    }
+  }
+  function paintHeader(){
+    me = WCCMe.get();
+    avatarEl($('#myAvatar'), me.name, me.avatar, me.grad, 'lg');
+    $('#myName').textContent = me.name || '我';
+    $('#myWx').textContent = '微信号：' + (me.wxid || 'mengjing_my');
+    $('#statusTxt').textContent = me.status && me.status !== '在线' ? me.status : '状态';
+    var friends = dreamArr.filter(function(x){ return x && !x.isGroup; });
+    var n = friends.length;
+    $('#friendTxt').textContent = n + ' 个朋友';
+    var avs = $('#friendAvs'); avs.innerHTML = '';
+    friends.slice(0, 5).forEach(function(d){
+      var i = document.createElement('span');
+      avatarEl(i, d.name || d.key, d.avatar || '', d.grad, 'xs');
+      avs.appendChild(i);
+    });
+    var wallet = WCCWallet.get();
+    $('#walletVal').textContent = '¥' + WCCWallet.format(wallet.balance);
+    $('#walletSub').textContent = wallet.balance > 0 ? '可用于商城、外卖、红包与转账' : '余额为 0，点这里充值';
+    $('#patVal').textContent = WCCPat.count('me') + ' 个';
+    try{
+      var fs = window.WCCFav ? WCCFav.stats() : null;
+      $('#favVal').textContent = fs ? (fs.total + ' 件') : '—';
+    }catch(e){ $('#favVal').textContent = '—'; }
+    try{
+      var ls = JSON.parse(localStorage.getItem('wechat_letters') || '[]');
+      var lr = JSON.parse(localStorage.getItem('wechat_letter_read') || '{}') || {};
+      if(Array.isArray(ls)){
+        var un = ls.filter(function(l){ return l && l.direction !== 'out' && l.fromName !== '我' && !lr[l.id]; }).length;
+        $('#mailVal').textContent = ls.length ? (ls.length + ' 封' + (un ? ' · ' + un + ' 未读' : '')) : '写一封';
+      }
+    }catch(e){ $('#mailVal').textContent = '信件'; }
+    try{
+      var md = window.WCCMood ? WCCMood.get() : null;
+      var tk = window.WCCMood ? WCCMood.today() : '';
+      var td = md && md.entries && md.entries[tk];
+      var ps = window.WCCMood ? WCCMood.periodState() : {state:''};
+      $('#moodVal').textContent = ps.state === 'on' ? '经期中' : (td && td.mood ? td.mood : '今天');
+    }catch(e){ $('#moodVal').textContent = '今天'; }
+    paintDreams();
+  }
+  function paintDreams(){
+    var box = $('#dreamList');
+    if (!box) return;
+    var friends = dreamArr.filter(function(x){ return x && !x.isGroup; });
+    box.innerHTML = '';
+    if (!friends.length) {
+      box.innerHTML = '<div class="empty">还没有梦角。<br>去「通讯录」里添加一个吧。</div>';
+      return;
+    }
+    friends.slice(0, 8).forEach(function(d){
+      var key = d.key || d.name;
+      var b = document.createElement('button');
+      b.className = 'row';
+      var av = document.createElement('span');
+      av.className = 'avatar';
+      if (d.avatar && (/^data:image/.test(d.avatar) || /^https?:/.test(d.avatar))) {
+        av.innerHTML = '<img src="' + esc(d.avatar) + '" alt="">';
+      } else {
+        av.textContent = String(d.name || '梦').slice(-1);
+        av.style.background = WCCMe.avatarStyle({ grad: d.grad == null ? 3 : d.grad });
+      }
+      var main = document.createElement('span');
+      main.className = 'rm';
+      main.innerHTML = '<span class="rt">' + esc(d.name || key) + '</span><span class="rd">双击头像拍一拍 · 共 ' + WCCPat.count('dream', key) + ' 个动作</span>';
+      var chev = document.createElement('span');
+      chev.className = 'chev';
+      chev.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:8px;height:13px"><path d="M9 5l7 7-7 7"/></svg>';
+      b.appendChild(av); b.appendChild(main); b.appendChild(chev);
+      b.addEventListener('click', function(){ WCCGo('chat.html?name=' + encodeURIComponent(key) + '&g=' + encodeURIComponent(d.grad == null ? 3 : d.grad)); });
+      box.appendChild(b);
+    });
+  }
+  function openMask(id){ $(id).classList.add('on'); }
+  function closeMask(id){ $(id).classList.remove('on'); }
+  $$('.mask').forEach(function(m){
+    m.addEventListener('click', function(e){ if (e.target === m) m.classList.remove('on'); });
+  });
+  $$('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ b.closest('.mask').classList.remove('on'); }); });
+
+  $('#btnStatus').addEventListener('click', function(){
+    var sts = ['在线','忙碌','睡觉','发呆','想你','听歌中'];
+    var box = $('#statusChips'); box.innerHTML = '';
+    sts.forEach(function(st){
+      var c = document.createElement('button');
+      c.className = 'chip' + ((me.status === st) ? ' on' : '');
+      c.textContent = st;
+      c.addEventListener('click', function(){
+        WCCMe.save({ status: st });
+        paintHeader(); closeMask('#statusMask'); toast('状态已更新：' + st);
+      });
+      box.appendChild(c);
+    });
+    openMask('#statusMask');
+  });
+  $('#btnQr').addEventListener('click', function(){ buildQr(); openMask('#qrMask'); });
+  function buildQr(){
+    me = WCCMe.get();
+    var box = $('#qrBox'); box.innerHTML = '';
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 392;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 392, 392);
+    var n = 21, cell = 16, pad = 28;
+    ctx.fillStyle = '#111';
+    function seedAt(x, y){
+      var s = String((me.wxid || '') + '|' + me.name + '|' + x + '|' + y);
+      var h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) & 0x7fffffff; }
+      return (h % 7) < 3;
+    }
+    function finder(px, py){
+      ctx.fillStyle = '#111';
+      ctx.fillRect(pad + px * cell, pad + py * cell, 7 * cell, 7 * cell);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(pad + (px + 1) * cell, pad + (py + 1) * cell, 5 * cell, 5 * cell);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(pad + (px + 2) * cell, pad + (py + 2) * cell, 3 * cell, 3 * cell);
+    }
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      if ((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) continue;
+      if (seedAt(x, y)) { ctx.fillStyle = '#111'; ctx.fillRect(pad + x * cell, pad + y * cell, cell, cell); }
+    }
+    finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+    var av = document.createElement('img');
+    if (me.avatar) {
+      av.onload = function(){
+        ctx.save();
+        ctx.fillStyle = '#fff'; roundRect(ctx, 150, 150, 92, 92, 12); ctx.fill();
+        ctx.beginPath(); roundRect(ctx, 156, 156, 80, 80, 9); ctx.clip();
+        ctx.drawImage(av, 156, 156, 80, 80); ctx.restore();
+        finish();
+      };
+      av.onerror = finish;
+      av.src = me.avatar;
+    } else {
+      ctx.save(); ctx.fillStyle = '#07c160'; roundRect(ctx, 150, 150, 92, 92, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '600 42px -apple-system,PingFang SC,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(me.name || '我').slice(-1), 196, 197); ctx.restore();
+      finish();
+    }
+    function finish(){
+      canvas.style.width = '100%'; canvas.style.height = '100%'; box.appendChild(canvas);
+      $('#qrName').textContent = me.name + ' · ' + (me.wxid || '');
+    }
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  $$('[data-go]').forEach(function(el){
+    el.addEventListener('click', function(){ WCCGo(el.getAttribute('data-go')); });
+  });
+  $('#btnFriends').addEventListener('click', function(){ WCCGo('contacts.html'); });
+  $('#rowWallet').addEventListener('click', function(){ WCCGo('wallet.html'); });
+  $('#rowPat').addEventListener('click', function(){ WCCGo('pat.html?who=me'); });
+  $('.me-head').addEventListener('click', function(e){ if (!e.target.closest('#btnQr')) WCCGo('my-profile.html'); });
+  $('.me-head').style.cursor = 'pointer';
+  $('#myAvatar').addEventListener('click', function(e){ e.stopPropagation(); WCCGo('my-profile.html'); });
+  WCCWallet.onChange(function(){ paintHeader(); });
+  window.addEventListener('storage', function(e){ if (e.key === 'wcc_wallet_v1' || e.key === 'wechat_me' || e.key === 'wcc_pat_v1' || e.key === 'wcc_favorites_v1' || e.key === 'wechat_letters') paintHeader(); });
+  paintHeader();
+})();
+</script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

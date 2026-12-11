@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>收藏</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .tabs{display:flex;gap:7px;padding:10px 12px 2px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;height:33px;padding:0 14px;border-radius:9px;background:rgba(255,255,255,.055);border:.5px solid transparent;font-size:12.5px;color:var(--c-text-2)}
+  .tabs button.on{background:rgba(7,193,96,.13);border-color:rgba(7,193,96,.35);color:var(--c-acc-1)}
+  .sum{padding:9px 16px 3px;font-size:11px;color:var(--c-text-2);display:flex;gap:10px;align-items:center}
+  .sum b{color:var(--c-text);font-weight:500}
+  .dg{padding:12px 12px 2px}
+  .dhead{display:flex;align-items:center;gap:9px;padding:5px 2px 8px}
+  .dav{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;overflow:hidden;font-size:12px;color:#fff;background:var(--c-bg-panel);flex:0 0 auto}
+  .dav img{width:100%;height:100%;object-fit:cover}
+  .dname{font-size:13px;font-weight:600;color:var(--fg,#e5e7ea)}
+  .dcount{margin-left:auto;font-size:10.5px;color:var(--fg3,#777c84)}
+  .subhead{padding:9px 2px 4px;font-size:10px;color:var(--c-text-3);letter-spacing:.08em}
+  .cg{display:flex;flex-direction:column;gap:6px}
+  .cc{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;background:var(--card,#17181b);border:.5px solid var(--line,transparent);text-align:left;min-height:0}
+  .cc:active{background:var(--c-bg-card)}
+  .favck{width:19px;height:19px;border-radius:50%;border:1px solid var(--line,rgba(0,0,0,.16));display:grid;place-items:center;flex:0 0 auto;color:#fff;font-size:11px}
+  .favck.on{background:var(--c-brand);border-color:var(--c-brand)}
+  .tic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;font-size:13px;color:var(--c-text-strong);background:var(--grad-plate)}
+  .tic.music{background:var(--grad-plate)}
+  .tic.card{background:var(--grad-plate)}
+  .tic.movie{background:var(--grad-plate)}
+  .cbody{flex:1;min-width:0}
+  .ct{display:block;font-size:13px;color:var(--fg,#e6e8eb);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cs{display:block;font-size:10.5px;color:var(--fg3,#777c84);line-height:1.5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctag{font-size:9.5px;color:var(--fg3,#8b919a);background:var(--card2,rgba(255,255,255,.055));border-radius:4px;padding:2px 5px;flex:0 0 auto}
+  .empty{text-align:center;padding:52px 20px;color:var(--c-text-2);font-size:12px;line-height:1.9}
+  .batch{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--c-bg-card);border-top:.5px solid #e3e4e6;padding:9px 12px calc(9px + env(safe-area-inset-bottom));display:none;align-items:center;gap:10px}
+  .batch.on{display:flex}
+  .batch .sel{font-size:11.5px;color:var(--c-text-2);flex:1;min-width:0}
+  .batch button{height:36px;padding:0 15px;border-radius:9px;font-size:12.5px;background:#fff;color:var(--c-text-3);border:.5px solid #e3e4e6}
+  .batch .del{background:var(--c-bg-card);color:#d33;border-color:#f3d7d7}
+  .batch .del:disabled{opacity:.4}
+  .foot{height:76px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title" id="title">收藏</div>
+    <div class="right"><button class="txt" id="btnManage">管理</button></div>
+  </header>
+  <div class="view">
+    <div class="tabs" id="tabs"></div>
+    <div class="sum" id="sum"></div>
+    <div id="list"></div>
+    <div class="foot"></div>
+  </div>
+</div>
+<div class="batch" id="batch">
+  <span class="sel" id="selText">已选 0 件</span>
+  <button id="btnAll">全选</button>
+  <button class="del" id="btnDel" disabled>删除</button>
+</div>
+<div class="mask" id="detailMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="dTitle">收藏详情</h3>
+    <p id="dSub"></p>
+    <div id="dBody" style="padding:2px 16px 10px"></div>
+    <div class="acts"><button class="btn ghost" id="dSend">发给 TA</button><button class="btn" id="dClose">关闭</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="me-store.js"></script>
+<script src="favorites-store.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(s){return document.querySelector(s);};
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+  var Q=new URLSearchParams(location.search);
+  var TAB=Q.get('tab')||'all';
+  var manage=false, selected={}, current=null;
+  var toastTimer=null;
+  function toast(t){var el=$('.toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1700);}
+  var esc=WCCFav.esc;
+  var dreams=[];
+  try{ dreams=JSON.parse(localStorage.getItem('wechat_dreams')||'[]'); }catch(e){}
+  if(!Array.isArray(dreams)) dreams=[];
+  dreams=dreams.filter(function(d){ return d && !d.isGroup; });
+  function dreamOf(key){
+    var hit=dreams.filter(function(d){ return String(d.key||d.name)===String(key); })[0];
+    return hit || { key:key, name:key || '梦角', grad:3 };
+  }
+  function avHTML(d){
+    var n=d.name||d.key||'梦';
+    if(d.avatar && (/^data:image/.test(d.avatar)||/^https?:/.test(d.avatar)||/^blob:/.test(d.avatar))){
+      return '<span class="dav"><img src="'+esc(d.avatar)+'" alt=""></span>';
+    }
+    var g=d.grad==null?3:d.grad;
+    return '<span class="dav" style="background:'+(window.WCCMe&&WCCMe.avatarStyle?WCCMe.avatarStyle({grad:g}):'#3a4046')+'">'+esc(String(n).slice(-1))+'</span>';
+  }
+  function paintTabs(){
+    var box=$('#tabs'); box.innerHTML='';
+    WCCFav.types.forEach(function(t){
+      var b=document.createElement('button');
+      b.className=(t.k===TAB?'on':''); b.textContent=t.n;
+      b.addEventListener('click',function(){ TAB=t.k; selected={}; paintTabs(); paint(); });
+      box.appendChild(b);
+    });
+  }
+  function typeOrder(){ return ['music','card','movie']; }
+  function paint(){
+    var items=WCCFav.all();
+    if(TAB!=='all') items=items.filter(function(x){ return x.type===TAB; });
+    var by={};
+    items.forEach(function(it){ (by[it.dreamKey]=by[it.dreamKey]||[]).push(it); });
+    var stats=WCCFav.stats();
+    $('#sum').innerHTML='共 <b>'+stats.total+'</b> 件 · '+stats.dreams+' 位梦角 · 歌 '+stats.music+' / 字卡 '+stats.card+' / 电影 '+stats.movie;
+    var box=$('#list'); box.innerHTML='';
+    if(!items.length){
+      box.innerHTML='<div class="empty">这里还没有收藏。<br>在聊天页点「＋ → 收藏」就能看到梦角收藏的歌、字卡和电影。</div>';
+      paintBatch(); return;
+    }
+    var keys=Object.keys(by).sort(function(a,b){
+      var da=dreamOf(a), db=dreamOf(b);
+      return String(da.name||da.key).localeCompare(String(db.name||db.key),'zh');
+    });
+    keys.forEach(function(key){
+      var d=dreamOf(key);
+      var arr=by[key].slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+      var sec=document.createElement('section'); sec.className='dg';
+      sec.innerHTML='<div class="dhead">'+avHTML(d)+'<span class="dname">'+esc(d.name||key)+'</span>'
+        +'<span class="dcount">'+arr.length+' 件</span></div>';
+      typeOrder().forEach(function(type){
+        var sub=arr.filter(function(x){ return x.type===type; });
+        if(!sub.length) return;
+        var h=document.createElement('div'); h.className='subhead'; h.textContent=WCCFav.label(type).toUpperCase()+' · '+sub.length;
+        sec.appendChild(h);
+        var g=document.createElement('div'); g.className='cg';
+        sub.forEach(function(it){
+          var row=document.createElement('button'); row.className='cc';
+          var checked=!!selected[it.id];
+          row.innerHTML=(manage?'<span class="favck'+(checked?' on':'')+'">'+(checked?'✓':'')+'</span>':'')
+            +'<span class="tic '+esc(it.type)+'">'+WCCFav.icon(it.type)+'</span>'
+            +'<span class="cbody"><span class="ct">'+esc(it.title)+'</span><span class="cs">'+esc(it.subtitle||'')+'</span></span>'
+            +'<span class="ctag">'+WCCFav.label(it.type)+'</span>';
+          row.addEventListener('click',function(){
+            if(manage){ selected[it.id]=!selected[it.id]; paint(); return; }
+            openDetail(it);
+          });
+          g.appendChild(row);
+        });
+        sec.appendChild(g);
+      });
+      box.appendChild(sec);
+    });
+    paintBatch();
+  }
+  function paintBatch(){
+    $('#batch').classList.toggle('on',manage);
+    var n=Object.keys(selected).filter(function(k){return selected[k];}).length;
+    $('#selText').textContent='已选 '+n+' 件';
+    $('#btnDel').disabled=!n;
+    $('#btnAll').textContent=(n && n===WCCFav.all().filter(function(x){return TAB==='all'||x.type===TAB;}).length)?'取消全选':'全选';
+    $('#btnManage').textContent=manage?'完成':'管理';
+    $('#title').textContent=manage?'管理收藏':'收藏';
+  }
+  function openDetail(it){
+    current=it;
+    var d=dreamOf(it.dreamKey);
+    $('#dTitle').textContent=it.title;
+    $('#dSub').textContent=d.name+' 的收藏 · '+WCCFav.label(it.type)+' · '+new Date(it.ts||Date.now()).toLocaleDateString('zh-CN');
+    $('#dBody').innerHTML='<div style="background:var(--card);border-radius:12px;padding:14px;font-size:13px;line-height:1.9;white-space:pre-wrap">'+esc(it.text||it.title)+'</div>';
+    $('#detailMask').classList.add('on');
+  }
+  function closeDetail(){ $('#detailMask').classList.remove('on'); current=null; }
+  $('#dClose').addEventListener('click',closeDetail);
+  $('#detailMask').addEventListener('click',function(e){ if(e.target===this) closeDetail(); });
+  $('#dSend').addEventListener('click',function(){
+    if(!current) return;
+    var d=dreamOf(current.dreamKey);
+    location.href='chat.html?name='+encodeURIComponent(d.key||d.name)+'&nm='+encodeURIComponent(d.name||d.key)+'&g='+(d.grad==null?3:d.grad)+'&fav='+encodeURIComponent(current.id);
+  });
+  $('#btnManage').addEventListener('click',function(){
+    manage=!manage; selected={}; if(!manage) closeDetail(); paint();
+    if(manage) toast('点选要删除的收藏，再按底部删除');
+  });
+  $('#btnAll').addEventListener('click',function(){
+    var items=WCCFav.all().filter(function(x){return TAB==='all'||x.type===TAB;});
+    var n=Object.keys(selected).filter(function(k){return selected[k];}).length;
+    if(n && n===items.length){ selected={}; }
+    else { selected={}; items.forEach(function(x){selected[x.id]=1;}); }
+    paint();
+  });
+  $('#btnDel').addEventListener('click',function(){
+    var ids=Object.keys(selected).filter(function(k){return selected[k];});
+    if(!ids.length) return;
+    if(!confirm('确定删除选中的 '+ids.length+' 件收藏？删除后不会影响梦角原字卡库。')) return;
+    var n=WCCFav.removeMany(ids);
+    selected={}; paint(); toast('已删除 '+n+' 件收藏');
+  });
+  $('#back').addEventListener('click',function(){ location.href='me.html'; });
+  document.addEventListener('click',function(e){ if(e.target.closest('[data-close]')) closeDetail(); });
+  try{ WCCFav.ensure(); }catch(e){}
+  paintTabs(); paint();
+})();
+</script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

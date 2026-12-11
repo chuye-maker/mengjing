@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>系统消息</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{
+  --bg:var(--c-bg-page);
+  --panel:var(--c-bg-elev);
+  --line:var(--c-line);
+  --txt:var(--c-text);
+  --sub:var(--c-text-2);
+  --green:var(--c-brand);
+  --accent:#f5a623;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--c-bg-page);color:var(--txt);
+  display:flex;justify-content:center;
+  overflow:hidden;overscroll-behavior:none;
+}
+.app{
+  width:100%;max-width:450px;
+  height:100vh;height:100dvh;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+}
+
+/* ---------- 顶栏 ---------- */
+.header{
+  flex:0 0 auto;height:calc(50px + env(safe-area-inset-top,0px));
+  display:flex;align-items:center;
+  padding:env(safe-area-inset-top,0px) 8px 0;
+  background:var(--panel);
+  border-bottom:.5px solid var(--line);
+  position:relative;z-index:20;
+}
+.back{
+  width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border-radius:8px;
+}
+.back:active{background:var(--c-bg-elev);}
+.back svg{width:23px;height:23px;fill:var(--txt);}
+.title{
+  position:absolute;left:50%;transform:translateX(-50%);
+  font-size:17px;font-weight:500;white-space:nowrap;
+}
+.hd-right{
+  margin-left:auto;width:38px;height:38px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border-radius:8px;
+}
+.hd-right:active{background:var(--c-bg-elev);}
+.hd-right svg{width:21px;height:21px;fill:var(--accent);}
+
+/* ---------- 头像入口提示 ---------- */
+.hint{
+  flex:0 0 34px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:12px;color:var(--c-text-2);background:var(--c-bg-seam);
+  border-bottom:.5px solid #1f1f1f;
+  cursor:pointer;
+}
+.hint b{color:var(--accent);font-weight:500;}
+.hint svg{width:13px;height:13px;fill:#9a9a9e;}
+
+/* ---------- 聊天区 ---------- */
+.chat{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  padding:14px 12px 20px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.chat::-webkit-scrollbar{width:0;height:0;}
+.time{text-align:center;font-size:12px;color:var(--c-text-3);margin:4px 0 2px;}
+.sys{
+  align-self:center;max-width:84%;
+  font-size:12px;color:var(--c-text-2);background:var(--c-bg-card);
+  border:.5px solid #2a2a2c;border-radius:6px;
+  padding:5px 10px;line-height:1.5;text-align:center;
+}
+.row{display:flex;gap:9px;align-items:flex-start;}
+.av{
+  width:40px;height:40px;flex:0 0 40px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;
+}
+.av:active{transform:scale(.96);}
+.av svg{width:22px;height:22px;fill:#fff;}
+.av .tap-dot{
+  position:absolute;right:-3px;bottom:-3px;
+  width:12px;height:12px;border-radius:50%;
+  background:var(--accent);
+  border:1.5px solid var(--bg);
+}
+.bubble{
+  max-width:76%;
+  padding:9px 12px;border-radius:9px;
+  background:var(--c-bg-panel);color:var(--c-text);
+  font-size:14.5px;line-height:1.55;
+  word-break:break-word;
+}
+.bubble.card{padding:0;background:var(--c-bg-elev);overflow:hidden;border:.5px solid #2c2c2e;}
+
+/* 聊天内卡片 */
+.mcard{width:236px;cursor:pointer;}
+.mcover{
+  height:104px;position:relative;overflow:hidden;
+  background:var(--g,linear-gradient(135deg,#0f2027,#2c5364));
+}
+.mcover::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 78% 22%,rgba(255,255,255,.35),transparent 42%),
+             radial-gradient(circle at 18% 88%,rgba(255,255,255,.14),transparent 46%);
+}
+.mcover .tag{
+  position:absolute;left:10px;top:10px;z-index:2;
+  font-size:10px;color:#fff;background:rgba(0,0,0,.42);
+  border:.5px solid rgba(255,255,255,.35);
+  padding:2px 7px;border-radius:10px;backdrop-filter:blur(3px);
+}
+.mbody{padding:10px 12px 11px;}
+.mname{font-size:14px;color:var(--fg,#f0f0f0);font-weight:500;}
+.mdesc{font-size:11.5px;color:var(--c-text-2);margin-top:3px;}
+.mfoot{display:flex;align-items:center;margin-top:9px;}
+.mprice{font-size:13px;color:var(--c-price-2);font-weight:600;}
+.mgo{margin-left:auto;font-size:11px;color:var(--c-text-2);border:.5px solid #3a3a3c;border-radius:12px;padding:3px 9px;}
+
+/* 朋友圈卡片 */
+.mm-head{display:flex;align-items:center;gap:8px;padding:10px 12px 0;}
+.mm-av{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;}
+.mm-nm{font-size:13px;color:var(--c-text-2);}
+.mm-txt{padding:9px 12px 0;font-size:13.5px;line-height:1.6;color:var(--c-text);}
+.mm-img{display:none;}
+/* 第24轮：朋友圈卡片改为微信「分享卡片」结构——正文在左、缩略图在右，
+   不再用一块 92px 高的大渐变当配图（玩家反馈那块纯色块不像微信） */
+.mm-body{display:flex;gap:10px;padding:9px 12px 0;align-items:flex-start;}
+.mm-cap{flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.55;color:var(--c-text);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.mm-thumb{
+  flex:0 0 auto;width:54px;height:54px;border-radius:4px;overflow:hidden;position:relative;
+  background:var(--g,linear-gradient(135deg,#304352,#d5d4d0));
+}
+.mm-thumb::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 70% 28%,rgba(255,255,255,.28),transparent 50%);
+}
+.mm-thumb img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1;}
+.mm-foot{padding:9px 12px 11px;font-size:11px;color:var(--c-text-2);display:flex;gap:12px;}
+
+/* 信件卡片 */
+.lt{padding:12px 13px;width:236px;cursor:pointer;}
+.lt-top{display:flex;align-items:center;gap:8px;}
+.lt-env{width:30px;height:30px;border-radius:6px;background:#4a9ef5;display:flex;align-items:center;justify-content:center;}
+.lt-env svg{width:17px;height:17px;fill:#fff;}
+.lt-from{font-size:12px;color:var(--c-text-2);}
+.lt-title{font-size:14.5px;color:var(--c-text-strong);margin-top:9px;font-weight:500;}
+.lt-pre{font-size:12px;color:var(--c-text-2);line-height:1.5;margin-top:4px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+/* ---------- 底部按钮 ---------- */
+.bar{
+  flex:0 0 auto;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:var(--panel);
+  border-top:.5px solid var(--line);
+}
+.bar button{
+  width:100%;height:42px;border:0;border-radius:8px;
+  background:var(--green);color:#fff;font-size:15px;font-weight:500;
+  cursor:pointer;font-family:inherit;
+}
+.bar button:active{filter:brightness(.92);}
+
+/* ---------- 功能页 ---------- */
+.fn{
+  position:absolute;inset:0;z-index:50;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .26s cubic-bezier(.22,.61,.36,1);
+}
+.fn.show{transform:translateX(0);}
+.fn .header .title{font-size:16.5px;}
+.fn-body{flex:1;min-height:0;overflow-y:auto;padding-bottom:26px;}
+.fn-body::-webkit-scrollbar{width:0;height:0;}
+
+/* 商城 */
+.banner{
+  padding:22px 18px 20px;
+  background:var(--grad-frame);
+  border-bottom:.5px solid #2a2a2c;
+}
+.banner h2{font-size:20px;font-weight:600;letter-spacing:.5px;}
+.banner p{font-size:12px;color:var(--c-text-2);margin-top:6px;line-height:1.6;}
+.banner .accent{color:var(--accent);}
+.sec-title{font-size:13px;color:var(--c-text-2);padding:18px 16px 10px;}
+.goods{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px;}
+.good{
+  background:var(--c-bg-card);border:.5px solid #2a2a2c;border-radius:10px;
+  overflow:hidden;cursor:pointer;
+}
+.good:active{background:var(--c-bg-elev);}
+.good-cover{
+  height:92px;position:relative;overflow:hidden;
+  background:var(--g,linear-gradient(135deg,#0f2027,#2c5364));
+}
+.good-cover::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 76% 24%,rgba(255,255,255,.34),transparent 44%);
+}
+.good-body{padding:9px 10px 11px;}
+.good-nm{font-size:13.5px;color:var(--c-text-strong);font-weight:500;}
+.good-ds{font-size:11px;color:var(--c-text-2);margin-top:3px;}
+.good-p{font-size:12.5px;color:#f5a623;margin-top:7px;font-weight:600;}
+.good-p span{font-size:10px;color:var(--c-text-3);font-weight:400;margin-left:4px;}
+
+/* 朋友圈 */
+.mm-cover{
+  margin:14px;height:150px;border-radius:12px;
+  background:var(--grad-plate);
+  border:.5px solid #2c2c2e;
+  display:flex;align-items:flex-end;
+  padding:16px;position:relative;overflow:hidden;
+}
+.mm-cover::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 82% 18%,rgba(63,196,90,.16),transparent 44%),
+             radial-gradient(circle at 20% 90%,rgba(74,158,245,.12),transparent 46%);
+}
+.mm-cover h2{font-size:19px;position:relative;z-index:2;}
+.mm-cover p{font-size:11.5px;color:var(--c-text-2);position:relative;z-index:2;margin-top:4px;}
+.feed{padding:0 14px;display:flex;flex-direction:column;gap:12px;}
+.feed-card{
+  background:var(--c-bg-page);border:.5px solid #2a2a2c;border-radius:10px;
+  padding:12px;
+}
+.feed-head{display:flex;align-items:center;gap:9px;}
+.feed-av{width:36px;height:36px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:600;flex:0 0 36px;}
+.feed-nm{font-size:14px;color:var(--c-text);}
+.feed-star{font-size:10px;color:#3fc45a;border:.5px solid rgba(63,196,90,.5);border-radius:10px;padding:1px 6px;margin-left:6px;}
+.feed-txt{font-size:13.5px;line-height:1.7;color:var(--c-text);margin-top:10px;white-space:pre-wrap;}
+.feed-img{
+  height:112px;border-radius:8px;margin-top:10px;position:relative;overflow:hidden;
+  background:var(--g,linear-gradient(135deg,#304352,#d5d4d0));
+}
+.feed-img::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 72% 28%,rgba(255,255,255,.34),transparent 46%),
+             linear-gradient(180deg,transparent,rgba(0,0,0,.3));
+}
+.feed-foot{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:11.5px;color:var(--c-text-2);}
+.feed-like{cursor:pointer;color:var(--c-text-2);}
+.feed-like.on{color:#f25b8a;}
+
+/* 信箱 */
+.mail-stat{
+  margin:14px;padding:12px 14px;border-radius:10px;
+  background:var(--c-bg-page);border:.5px solid #2a2a2c;
+  font-size:12.5px;color:var(--c-text-2);
+}
+.mail-stat b{color:#4a9ef5;font-weight:600;}
+.mail-list{padding:0 14px;display:flex;flex-direction:column;gap:9px;}
+.mail-row{
+  display:flex;gap:11px;align-items:flex-start;
+  padding:12px;border-radius:10px;
+  background:var(--c-bg-page);border:.5px solid #2a2a2c;
+  cursor:pointer;position:relative;
+}
+.mail-row:active{background:var(--c-bg-elev);}
+.mail-av{width:40px;height:40px;border-radius:8px;flex:0 0 40px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:600;}
+.mail-main{flex:1;min-width:0;}
+.mail-from{font-size:11.5px;color:var(--c-text-2);}
+.mail-title{font-size:14.5px;color:var(--c-text);margin-top:3px;font-weight:500;}
+.mail-pre{font-size:12px;color:var(--c-text-2);line-height:1.5;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mail-date{font-size:11px;color:var(--c-text-3);margin-top:5px;}
+.mail-dot{position:absolute;right:10px;top:10px;width:7px;height:7px;border-radius:50%;background:#ff3b30;}
+
+/* 信箱卡片（可展开） */
+.mail-tools{display:flex;gap:9px;padding:2px 14px 10px;}
+.mail-tools button{flex:1;height:36px;border-radius:9px;border:.5px solid rgba(74,158,245,.35);background:rgba(74,158,245,.12);color:#8dc2ff;font-size:12px;font-family:inherit;}
+.mail-tools button:active{background:rgba(74,158,245,.22);}
+.mail-card{background:var(--c-bg-page);border:.5px solid #2a2a2c;border-radius:10px;padding:12px 13px;position:relative;}
+.mail-card.out{border-color:rgba(74,158,245,.3);background:var(--c-bg-card);}
+.mail-card .mc-head{display:flex;align-items:center;gap:8px;}
+.mail-card .mc-av{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:600;flex:0 0 30px;background:#2b5876;}
+.mail-card .mc-who{flex:1;min-width:0;}
+.mail-card .mc-name{font-size:12px;color:var(--c-text);}
+.mail-card .mc-time{font-size:10px;color:var(--c-text-2);margin-top:2px;}
+.mail-card .mc-badge{font-size:9px;border:.5px solid rgba(74,158,245,.45);color:#8dc2ff;border-radius:3px;padding:1px 4px;}
+.mail-card .mc-subject{font-size:14px;color:var(--c-text);font-weight:500;margin-top:8px;line-height:1.45;}
+.mail-card .mc-pre{font-size:12px;color:var(--c-text-2);line-height:1.6;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mail-card .mc-body{display:none;font-size:13px;color:var(--c-text);line-height:1.9;white-space:pre-wrap;margin-top:9px;padding-top:9px;border-top:.5px dashed rgba(255,255,255,.1);}
+.mail-card.open .mc-body{display:block;}
+.mail-card.open .mc-pre{display:none;}
+.mail-card .mc-act{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:10.5px;color:var(--c-text-2);}
+.mail-card .mc-exp{color:#8dc2ff;background:none;border:0;font-size:10.5px;font-family:inherit;padding:0;margin-left:auto;}
+.mail-card .mc-rep{color:var(--c-text-2);background:none;border:0;font-size:10.5px;font-family:inherit;padding:0;}
+
+/* 写信弹层 */
+.mail-compose{position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--c-bg-card);border-radius:14px 14px 0 0;padding:4px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(105%);transition:.22s;max-height:88vh;overflow:auto;}
+.mail-compose.show{transform:none;}
+.mail-compose h3{font-size:16px;font-weight:600;padding:10px 0 2px;}
+.mail-compose .tip{font-size:10.5px;color:var(--c-text-2);line-height:1.6;margin-bottom:8px;}
+.mail-compose label{display:block;font-size:10.5px;color:var(--c-text-2);margin:9px 0 5px 2px;}
+.mail-compose select,.mail-compose input,.mail-compose textarea{width:100%;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.09);border-radius:9px;padding:10px;color:var(--c-text-strong);font-size:13px;outline:none;font-family:inherit;}
+.mail-compose textarea{min-height:120px;resize:vertical;line-height:1.7;}
+.mail-compose .acts{display:flex;gap:8px;margin-top:14px;}
+.mail-compose .acts button{flex:1;height:40px;border-radius:10px;border:0;font-size:12.5px;font-family:inherit;}
+.mail-compose .ghost{background:var(--c-bg-panel);color:var(--c-text);}
+.mail-compose .ok{background:#4a9ef5;color:#04121f;font-weight:600;}
+
+/* 外卖 / 订单橙卡 */
+.order-card{background:var(--grad-hero);border:.5px solid rgba(255,138,61,.32);border-radius:9px;overflow:hidden;min-width:214px;}
+.order-card .oc-top{display:flex;align-items:center;gap:8px;padding:9px 11px 7px;border-bottom:.5px solid rgba(255,138,61,.22);}
+.order-card .oc-ico{width:26px;height:26px;border-radius:7px;background:rgba(255,138,61,.18);display:grid;place-items:center;font-size:12px;color:var(--c-acc-6);}
+.order-card .oc-tt{font-size:11.5px;color:#ffcf9f;font-weight:600;}
+.order-card .oc-ts{font-size:9px;color:#9d806b;margin-top:2px;}
+.order-card .oc-body{padding:9px 11px;font-size:12px;color:#e3cdbd;line-height:1.65;}
+.order-card .oc-row{display:flex;justify-content:space-between;gap:10px;}
+.order-card .oc-muted{color:#a78f7d;font-size:10px;margin-top:3px;}
+.order-card .oc-foot{display:flex;align-items:center;padding:6px 11px;border-top:.5px solid rgba(255,138,61,.18);font-size:9.5px;color:#9d806b;}
+.order-card .oc-pill{margin-left:auto;color:var(--c-acc-6);background:rgba(255,138,61,.14);border-radius:10px;padding:2px 7px;}
+.order-card .oc-pill.done{color:#8fd6a6;background:rgba(63,196,90,.14);}
+
+/* 订单详情 */
+.order-view{position:absolute;inset:0;z-index:85;background:var(--c-bg-seam);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s cubic-bezier(.22,.61,.36,1);}
+.order-view.show{transform:none;}
+.order-body{flex:1;overflow-y:auto;padding:14px 15px calc(24px + env(safe-area-inset-bottom));}
+.ov-hero{background:var(--grad-hero);border:.5px solid rgba(255,138,61,.28);border-radius:12px;padding:16px;text-align:center;}
+.ov-hero .st{font-size:19px;color:#ffc08f;font-weight:600;}
+.ov-hero .sub{font-size:11px;color:#a78f7d;margin-top:6px;}
+.ov-sec{background:var(--c-bg-page);border:.5px solid #2a2a2c;border-radius:11px;padding:12px 14px;margin-top:11px;}
+.ov-sec h4{font-size:11px;color:var(--c-text-2);font-weight:500;margin-bottom:9px;}
+.ov-line{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--c-text);line-height:2;}
+.ov-line span:last-child{color:var(--c-text-2);text-align:right;}
+.ov-item{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:.5px solid rgba(255,255,255,.055);}
+.ov-item:first-child{border-top:0;padding-top:0;}
+.ov-thumb{width:42px;height:42px;border-radius:7px;object-fit:cover;background:var(--grad-plate);flex:0 0 42px;}
+.ov-nm{font-size:12.5px;color:var(--c-text);line-height:1.5;}
+.ov-pr{font-size:10px;color:var(--c-text-2);margin-top:3px;}
+
+/* 信件详情 */
+.letter-view{
+  position:absolute;inset:0;z-index:80;background:var(--c-bg-seam);
+  display:flex;flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .26s cubic-bezier(.22,.61,.36,1);
+}
+.letter-view.show{transform:translateX(0);}
+.letter-body{flex:1;overflow-y:auto;padding:0 0 30px;}
+.paper{
+  margin:16px 16px 0;
+  background:var(--c-bg-page);border:.5px solid #2c2c2e;border-radius:12px;
+  padding:20px 18px 24px;
+  position:relative;
+}
+.paper::before{
+  content:"";position:absolute;left:16px;right:16px;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(74,158,245,.5),transparent);
+}
+.paper h1{font-size:18px;font-weight:600;letter-spacing:.5px;color:var(--c-text-strong);}
+.paper .meta{font-size:11.5px;color:var(--c-text-2);margin-top:6px;}
+.paper .text{
+  margin-top:18px;font-size:14px;line-height:2;
+  color:var(--c-text);white-space:pre-wrap;
+}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:88px;transform:translate(-50%,10px);
+  background:rgba(40,40,42,.96);color:var(--c-text-strong);
+  font-size:13px;padding:9px 16px;border-radius:18px;
+  opacity:0;pointer-events:none;transition:all .2s ease;z-index:120;
+  max-width:80%;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<script src="migrate-old.js?v=7"></script>
+<div class="app" id="app">
+  <header class="header">
+    <div class="back" id="backBtn">
+      <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+    </div>
+    <div class="title" id="hdTitle">系统消息</div>
+    <div class="hd-right" id="hdFn">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+    </div>
+  </header>
+
+  <div class="hint" id="hintBar">
+    <span id="hintText">点击头像进入对应功能</span>
+    <svg viewBox="0 0 24 24"><path d="M8.6 7.4L7.2 8.8 10.4 12l-3.2 3.2 1.4 1.4L13.2 12z"/></svg>
+  </div>
+
+  <main class="chat" id="chat"></main>
+
+  <div class="bar"><button id="fnBtn">查看详情</button></div>
+
+  <!-- 商城 -->
+  <div class="fn" id="fn-mall">
+    <header class="header">
+      <div class="back" data-close="fn-mall">
+        <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+      </div>
+      <div class="title">微信商城</div>
+      <div class="hd-right"></div>
+    </header>
+    <div class="fn-body" id="mallBody"></div>
+  </div>
+
+  <!-- 朋友圈 -->
+  <div class="fn" id="fn-moments">
+    <header class="header">
+      <div class="back" data-close="fn-moments">
+        <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+      </div>
+      <div class="title">朋友圈</div>
+      <div class="hd-right"></div>
+    </header>
+    <div class="fn-body" id="momentsBody"></div>
+  </div>
+
+  <!-- 信箱 -->
+  <div class="fn" id="fn-mail">
+    <header class="header">
+      <div class="back" data-close="fn-mail">
+        <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+      </div>
+      <div class="title">信箱</div>
+      <div class="hd-right"></div>
+    </header>
+    <div class="fn-body" id="mailBody"></div>
+  </div>
+
+  <!-- 信件详情 -->
+  <div class="letter-view" id="letterView">
+    <header class="header">
+      <div class="back" id="letterBack" data-nav-own>
+        <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+      </div>
+      <div class="title">信件</div>
+      <div class="hd-right"></div>
+    </header>
+    <div class="letter-body">
+      <div class="paper">
+        <h1 id="letterTitle"></h1>
+        <div class="meta" id="letterMeta"></div>
+        <div class="text" id="letterText"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 订单详情 -->
+  <div class="order-view" id="orderView">
+    <header class="header">
+      <div class="back" id="orderBack" data-nav-own>
+        <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+      </div>
+      <div class="title">订单详情</div>
+      <div class="hd-right"></div>
+    </header>
+    <div class="order-body" id="orderBody"></div>
+  </div>
+
+  <!-- 写信 / 回信 -->
+  <div class="mail-compose" id="mailCompose">
+    <h3 id="mcTitle">写信</h3>
+    <div class="tip">信会保存进信箱，可以随时展开重看；对方也会收到你的这封信。</div>
+    <label>写给谁</label>
+    <select id="mcTo"></select>
+    <label>主题</label>
+    <input id="mcSubject" placeholder="给这封信起一个名字">
+    <label>正文</label>
+    <textarea id="mcBody" placeholder="见字如面……"></textarea>
+    <div class="acts">
+      <button class="ghost" id="mcCancel">取消</button>
+      <button class="ok" id="mcSend">寄出</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="mall-store.js?v=1"></script>
+<script src="react-core.js?v=1"></script>
+<script>
+/* =========================================================
+   系统消息页
+   - 商城通知 / 朋友圈通知 / 信箱，三个会话各自独立
+   - 聊天页头像点击 = 进入对应功能（不是名片）
+   - 数据生成规则与 wechat-page1-v7.html 完全一致
+   ========================================================= */
+var P = new URLSearchParams(location.search);
+var TYPE = P.get('type') || '';
+var KEY  = P.get('k') || '';
+/* 第十八轮：网址化后查询串偶尔会丢，以前统一兜底成 mall，
+   于是「信箱 / 外卖」点进去全变成商城通知。现在依次用 k、上次进入的类型兜底。 */
+if(!TYPE && /^sys_/.test(KEY)) TYPE = KEY.slice(4);
+if(!TYPE){
+  try{ TYPE = sessionStorage.getItem('wcc_sys_type') || ''; }catch(e){}
+}
+if(['mall','moments','mail','takeout'].indexOf(TYPE) < 0) TYPE = 'mall';
+try{ sessionStorage.setItem('wcc_sys_type', TYPE); }catch(e){}
+if(!KEY) KEY = 'sys_' + TYPE;
+
+var TITLES = { mall:'商城通知', moments:'朋友圈通知', mail:'信箱', takeout:'外卖通知' };
+var FNAMES = { mall:'商城', moments:'朋友圈', mail:'信箱', takeout:'外卖' };
+var ACCENTS = { mall:'#f5a623', moments:'#3fc45a', mail:'#4a9ef5', takeout:'#ff8a3d' };
+var HINTS = {
+  mall:'点击头像进入微信商城',
+  moments:'点击头像查看特别关心动态',
+  mail:'点击头像打开信箱',
+  takeout:'点开查看所有外卖订单'
+};
+var BTNS = { mall:'进入商城', moments:'查看朋友圈', mail:'写一封信', takeout:'查看外卖' };
+
+var BOOT_TS = Date.now();
+
+function jread(key, dflt){
+  try{
+    var v = JSON.parse(localStorage.getItem(key) || 'null');
+    return (v && typeof v === 'object') ? v : dflt;
+  }catch(e){ return dflt; }
+}
+function jwrite(key, obj){
+  try{ localStorage.setItem(key, JSON.stringify(obj)); }catch(e){}
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtHM(ts){
+  var d = new Date(ts || Date.now());
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function fmtChatTime(ts){
+  if(!ts) return '';
+  var d = new Date(ts), now = new Date();
+  if(d.toDateString() === now.toDateString()) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  var y = new Date(now.getTime()); y.setDate(y.getDate() - 1);
+  if(d.toDateString() === y.toDateString()) return '昨天 ' + fmtHM(ts);
+  var days = Math.floor((now - d) / 86400000);
+  if(days >= 0 && days < 7) return '星期' + '日一二三四五六'.charAt(d.getDay()) + ' ' + fmtHM(ts);
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + fmtHM(ts);
+}
+function fmtDay(ts){
+  var d = new Date(ts || Date.now()), now = new Date();
+  if(d.toDateString() === now.toDateString()) return '今天 ' + fmtHM(ts);
+  var y = new Date(now.getTime()); y.setDate(y.getDate() - 1);
+  if(d.toDateString() === y.toDateString()) return '昨天';
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+
+/* ================= 与首页同源的示例数据 ================= */
+function readDreams(){
+  try{
+    var v = JSON.parse(localStorage.getItem('wechat_dreams') || 'null');
+    if(Array.isArray(v)) return v;
+  }catch(e){}
+  /* 第24轮：不再兜底示例梦角 */
+  return [];
+}
+function hashStr(str){
+  var h = 2166136261;
+  var s = String(str || '');
+  for(var i = 0; i < s.length; i++){
+    h ^= s.charCodeAt(i);
+    h = (h * 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+var MOMENT_TEXTS = [
+    '今天修好了一本同治年间的县志，纸的味道很像旧雨天。',
+    '路过花市，看到一束开得有点歪的白桔梗，想起你说的那句「不完美才像真的」。',
+    '夜里改完最后一页稿子，窗外刚好下雨。',
+    '试了新茶，第一泡苦，第二泡就甜了。',
+    '今天有人问我最近好吗，我想了想，说挺好的。',
+    '把旧唱片翻出来听了一遍，唱针划过的时候有点沙沙的响。',
+    '早上出门忘带伞，回来的时候雨却停了。',
+    '在便利店看到你爱喝的那款牛奶，买了两盒，又放回去一盒。',
+    '楼下的桂花开了，风一吹，整条路都是甜的。',
+    '今天把房间重新整理了一遍，翻出很多旧东西。',
+    '傍晚散步，天边那点橘色很像你上次拍给我的照片。',
+    '也没什么，就是忽然想告诉你，今天过得还不错。'
+];
+
+function ensureMoments(){
+  var saved = jread('wechat_moments', null);
+  if(Array.isArray(saved) && saved.length) return saved;
+
+  var ds = readDreams();
+  var now = Date.now();
+  var out = ds.slice(0, 6).map(function(d, i){
+    var h = hashStr(d.name);
+    return {
+      id: 'M' + (i + 1),
+      key: d.key || d.name,
+      name: d.name,
+      avatar: d.avatar || '',
+      grad: d.grad || '',
+      text: MOMENT_TEXTS[i * 2 + (h % 2)],
+      ts: now - (i * 7 + 2) * 3600 * 1000,
+      likes: 3 + (h % 9),
+      comments: h % 4
+    };
+  });
+  jwrite('wechat_moments', out);
+  return out;
+}
+
+function starKeys(){
+  var stars = jread('wechat_star', null);
+  if(Array.isArray(stars) && stars.length) return stars;
+  var ds = readDreams();
+  return ds.length ? [ds[0].key || ds[0].name] : [];
+}
+
+function latestStarMoment(){
+  var all = ensureMoments();
+  var stars = starKeys();
+  var hit = all.filter(function(m){ return stars.indexOf(m.key) >= 0; });
+  if(hit.length){
+    hit.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    return hit[0];
+  }
+  var sorted = all.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  return sorted[0];
+}
+
+var LETTER_TPL = [
+    { t:'见字如面', b:'今天风很大，我把窗关了一半。\n写到这儿的时候忽然想起你上次说，喜欢听纸被翻动的声音。\n所以这封信我没有打字，是一笔一笔写的。\n\n——{name}' },
+    { t:'给你的第二封信', b:'路过旧书店，看见一本封面磨旧的诗集。\n翻开第一页就是你会喜欢的那句。\n我把它买下来了，等你来拿。\n\n——{name}' },
+    { t:'昨夜梦见你', b:'昨夜梦见你站在门口，没有进来。\n醒来以后我在窗边坐了很久。\n如果你也刚好想起我，就把这封信当作我在敲门。\n\n——{name}' },
+    { t:'一些没什么用的近况', b:'今天洗了两次杯子，煮了一次面，忘了放盐。\n天气转凉，我把厚被子找出来了。\n你看，我把自己照顾得还行。\n\n——{name}' },
+    { t:'雨天记事', b:'今天下了很久的雨。\n我把窗开着，听雨落在铁皮上的声音。\n想起你以前说，这样的天气最适合什么都不做。\n\n——{name}' },
+    { t:'路过你的城市', b:'今天路过你住的那座城市，只在站台停了七分钟。\n我没有下车，也没有告诉你。\n只是看着站牌上那个名字，站了一会儿。\n\n——{name}' },
+    { t:'关于一只猫', b:'楼下那只总在晒太阳的猫，今天蹲在了我门口。\n我给它倒了点水，它喝完就走了，没有回头。\n不知道为什么，我想起了你。\n\n——{name}' },
+    { t:'冬天来了', b:'冬天真的来了。\n我把厚围巾找出来，才发现去年那条还在你那里。\n不着急还，等你想起来的时候再说。\n\n——{name}' },
+    { t:'写在你睡着以后', b:'你大概已经睡了。\n我这边灯还亮着，桌上摊着没写完的东西。\n想跟你说的话写了又删，最后只剩下这一句：今天也很好。\n\n——{name}' },
+    { t:'旧物', b:'整理抽屉的时候翻到一张旧车票。\n日期已经模糊了，但我还记得那天你在站台上朝我挥手。\n原来有些东西，不说也会一直在。\n\n——{name}' },
+    { t:'今天想说的一句话', b:'今天想说的其实只有一句。\n谢谢你还在。\n剩下的等我见面再慢慢讲。\n\n——{name}' },
+    { t:'下次见面', b:'下次见面，想带你去吃街角那家面馆。\n老板脾气不好，但汤很好喝。\n如果你愿意，我们可以走远一点再回来。\n\n——{name}' }
+];
+
+function ensureLetters(){
+  var saved = jread('wechat_letters', null);
+  if(Array.isArray(saved) && saved.length) return saved;
+
+  var ds = readDreams();
+  var now = Date.now();
+  var out = [];
+  ds.slice(0, 6).forEach(function(d, di){
+    for(var i = 0; i < 2; i++){
+      var tpl = LETTER_TPL[(di * 2 + i) % LETTER_TPL.length];
+      out.push({
+        id: 'L' + (di + 1) + '_' + i,
+        key: d.key || d.name,
+        fromName: d.name,
+        avatar: d.avatar || '',
+        grad: d.grad || '',
+        title: tpl.t,
+        body: tpl.b.replace(/\{name\}/g, d.name),
+        ts: now - (((di * 2 + i) + 1) * 20) * 3600 * 1000
+      });
+    }
+  });
+  out.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  jwrite('wechat_letters', out);
+  return out;
+}
+function latestLetter(){
+  var list = ensureLetters().filter(function(l){ return l.direction !== 'out' && l.fromName !== '我'; });
+  if(!list.length) list = ensureLetters();
+  return list.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); })[0];
+}
+
+function mallState(){
+  try{ return JSON.parse(localStorage.getItem('wcc_mall_v12') || '{}') || {}; }catch(e){ return {}; }
+}
+function mallOrders(mode){
+  var s = mallState();
+  var list = Array.isArray(s.orders) ? s.orders.slice() : [];
+  if(mode) list = list.filter(function(o){ return o && o.mode === mode; });
+  return list.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+}
+function orderArrived(o){
+  if(!o) return false;
+  if(/送达|已签收|完成|已送出/.test(o.status || '')) return true;
+  return !!(o.etaAt && Date.now() >= o.etaAt);
+}
+function orderStatus(o){
+  if(!o) return '';
+  if(o.mode === 'takeout'){
+    if(orderArrived(o)) return '已送达';
+    if(o.etaAt && Date.now() >= o.etaAt - 12 * 60000) return '骑手配送中';
+    return '商家已接单';
+  }
+  if(o.mode === 'gift') return '已送出';
+  if(/送达|签收/.test(o.status || '') || (o.etaAt && Date.now() >= o.etaAt)) return '已签收';
+  if(/配送/.test(o.status || '')) return '配送中';
+  return '待发货';
+}
+function orderTimeText(o){
+  if(!o) return '';
+  if(o.mode === 'takeout'){
+    if(orderArrived(o)) return '送达时间 ' + fmtHM(o.etaAt || o.ts + 30 * 60000);
+    return '预计 ' + fmtHM(o.etaAt || (o.ts + 30 * 60000)) + ' 送达';
+  }
+  return fmtHM(o.ts);
+}
+
+function sysMeta(type){
+  if(type === 'mall'){
+    var list = mallOrders('mall').filter(function(o){ return (o.to || 'me') === 'me'; });
+    var o = list[0];
+    if(o){
+      var nm = (o.items && o.items[0] && o.items[0].name) || '商品';
+      var signed = /签收|完成|送达/.test(o.status || '') || (o.etaAt && Date.now() >= o.etaAt);
+      return {
+        ts: signed ? (o.receivedAt || o.etaAt || o.ts + 20 * 60000) : (o.ts || BOOT_TS),
+        text: signed ? '你购买的「' + nm + '」已签收，感谢支持。' : '订单已发出：' + nm + '，正在配送中。'
+      };
+    }
+    var fresh = mallNewest();
+    if(fresh && fresh.n) return { ts: BOOT_TS - 3600000, text:'上新 · 「' + fresh.n + '」已到货，点开看看。' };
+    return { ts: BOOT_TS - 5 * 3600 * 1000, text: '本周上新已更新，进商城看看。' };
+  }
+  if(type === 'takeout'){
+    var to = mallOrders('takeout')[0];
+    if(!to){
+      return { ts: BOOT_TS - 26 * 60000, text:'外卖通知已开启：下单、配送、送达都会在这里更新。' };
+    }
+    var nm2 = (to.items && to.items[0] && to.items[0].name) || '外卖';
+    var who = (to.to === 'dream') ? ('送给「' + (to.dreamName || 'TA') + '」的') : '';
+    if(orderArrived(to)) return { ts: to.etaAt || to.ts + 30 * 60000, text: who + '「' + nm2 + '」已送达，记得趁热吃。' };
+    return { ts: to.ts || BOOT_TS, text: who + '「' + nm2 + '」已下单，预计 ' + (to.eta || '30 分钟') + ' 送达。' };
+  }
+  if(type === 'moments'){
+    var m = latestStarMoment();
+    return { ts: m.ts, text: '特别关心「' + m.name + '」发布了新朋友圈：' + m.text };
+  }
+  var l = latestLetter();
+  return { ts: l.ts, text: '「' + l.fromName + '」给你写了一封信：《' + l.title + '》' };
+}
+
+function mallProducts(){
+  try{ if(window.WCCMall && WCCMall.all) return WCCMall.all('mall'); }catch(e){}
+  var s = mallState();
+  return (s.custom || []).concat(s.online || []);
+}
+function mallNewest(){
+  var list = mallProducts();
+  var p = list[0] || null;
+  if(p && p.name){
+    return {
+      id: p.id || '',
+      n: p.name,
+      d: p.short || p.desc || '刚上架的新品',
+      p: '¥' + (p.price == null ? '—' : Number(p.price).toFixed(0)),
+      g: 'linear-gradient(135deg,#2c3e50,#4b6584)',
+      img: p.img || '',
+      tag: p.custom ? '我的上架' : (p.online ? '联网' : '')
+    };
+  }
+  /* 一件都没有时，给「去上架」，不再拿示例皮肤冒充 */
+  return { id:'', n:'还没有上架商品', d:'点开商城，上架第一件', p:'¥—', g:'linear-gradient(135deg,#2c3e50,#4b6584)', img:'', tag:'' };
+}
+
+/* ================= 系统头像 ================= */
+var SYS_SVG = {
+  mall:'<svg viewBox="0 0 24 24"><path d="M7 7V6a5 5 0 0 1 10 0v1h2.2l1 14H3.8l1-14H7zm2 0h6V6a3 3 0 0 0-6 0v1z"/></svg>',
+  moments:'<svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 5.2l-8 4.8-8-4.8V6l8 4.8 8-4.8v3.2z"/></svg>',
+  takeout:'<svg viewBox="0 0 24 24"><path d="M9 7V6a3 3 0 0 1 6 0v1h3.4l.9 14H4.7l.9-14H9zm2 0h2V6a1 1 0 0 0-2 0v1z"/></svg>'
+};
+
+function sysAvHTML(type){
+  var t = type || 'mall';
+  return '<div class="av" data-fn="' + t + '" style="background:' + (ACCENTS[t] || ACCENTS.mall) + '">'
+       + (SYS_SVG[t] || SYS_SVG.mall)
+       + '</div>';
+}
+
+/* ================= 商城商品 ================= */
+var PRODUCTS = [
+  { n:'夜航', d:'深蓝渐变 · 动态气泡', p:'¥18', tag:'限定', g:'linear-gradient(135deg,#0f2027,#2c5364 55%,#3a6b7a)' },
+  { n:'雪落', d:'雾白 · 细雪粒子', p:'¥12', tag:'', g:'linear-gradient(135deg,#304352,#d5d4d0)' },
+  { n:'旧梦', d:'酒红 · 胶片颗粒', p:'¥28', tag:'', g:'linear-gradient(135deg,#c94b4b,#4b134f)' },
+  { n:'潮汐', d:'青绿 · 水纹动效', p:'¥22', tag:'', g:'linear-gradient(135deg,#11998e,#38ef7d)' }
+];
+
+/* ================= 系统聊天内容 ================= */
+function sysMessages(){
+  var meta = sysMeta(TYPE);
+  var out = [];
+
+  if(TYPE === 'mall'){
+    var orders = mallOrders('mall').filter(function(o){ return (o.to || 'me') === 'me'; }).slice(0, 3);
+    out.push({ t:'time', ts: meta.ts - 6 * 3600 * 1000 });
+    out.push({ t:'sys', text:'微信商城 · 上新与订单' });
+    var fresh = mallNewest();
+    /* 第二十六轮：卡片本身已带商品名/价格/状态，不再追加扁平重复文本 */
+    out.push({ t:'card', kind:'mall', p:fresh });
+    var restocks = onlineRestock();
+    restocks.forEach(function(p){
+      out.push({ t:'time', ts: p.ts || p.addedAt || meta.ts });
+      out.push({ t:'card', kind:'restock', p:p });
+    });
+    if(orders.length){
+      orders.slice().reverse().forEach(function(o){
+        out.push({ t:'time', ts:o.ts });
+        out.push({ t:'card', kind:'order', o:o });
+      });
+    }
+    if(!orders.length && !restocks.length){
+      out.push({ t:'time', ts: meta.ts });
+      out.push({ t:'in', text: meta.text });
+    }
+  }else if(TYPE === 'takeout'){
+    var tos = mallOrders('takeout').slice(0, 12);
+    out.push({ t:'time', ts: meta.ts - 6 * 3600 * 1000 });
+    out.push({ t:'sys', text:'外卖通知 · 我和梦角的订单' });
+    if(!tos.length){
+      out.push({ t:'in', text:'还没有外卖订单。首页外卖里点一单，或等梦角给你点，都会出现在这里。' });
+    }else{
+      /* 第二十六轮：订单卡已含商品/送达时间/状态，不再追加扁平文本 */
+      tos.slice().reverse().forEach(function(o){
+        out.push({ t:'time', ts:o.ts });
+        out.push({ t:'card', kind:'order', o:o });
+      });
+    }
+    if(!tos.length){
+      out.push({ t:'time', ts: meta.ts });
+      out.push({ t:'in', text: meta.text });
+    }
+  }else if(TYPE === 'moments'){
+    /* 取最新 4 条，但展示顺序为「旧的在上、新消息在下」，与信箱/订单一致 */
+    var allDesc = ensureMoments().slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).slice(0,4);
+    var all = allDesc.slice().reverse();
+    var firstTs = (all[0] ? all[0].ts : meta.ts) - 3600 * 1000;
+    out.push({ t:'time', ts: firstTs });
+    out.push({ t:'sys', text:'朋友圈 · 特别关心' });
+    all.forEach(function(m){ out.push({ t:'card', kind:'moment', m:m }); });
+    /* 第二十一轮：有卡片时不再追加一条扁平纯文本，风格统一为卡片；没卡片才退回文本提示 */
+    if(!all.length){ out.push({ t:'time', ts: meta.ts }); out.push({ t:'in', text: meta.text }); }
+  }else{
+    var lettersDesc = ensureLetters().slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).slice(0,3);
+    var letters = lettersDesc;
+    out.push({ t:'time', ts: (letters[letters.length-1] ? letters[letters.length-1].ts : meta.ts) - 3600 * 1000 });
+    out.push({ t:'sys', text:'信箱' });
+    letters.slice().reverse().forEach(function(l){ out.push({ t:'card', kind:'letter', l:l }); });
+    if(!letters.length){
+      out.push({ t:'time', ts: meta.ts });
+      out.push({ t:'in', text: meta.text });
+    }
+  }
+
+  return out;
+}
+
+/* 第二十六轮：只有「真实联网补过货」的商品才进到货通知，最多 2 条 */
+function onlineRestock(){
+  try{
+    var s = mallState() || {};
+    var list = (s.online || []).filter(function(p){ return p && p.name && (p.online || p.generated || p.tags && p.tags.indexOf('联网上新') >= 0); });
+    if(!list.length) return [];
+    return list.slice(-2).reverse();
+  }catch(e){ return []; }
+}
+
+function cardHTML(m){
+  if(m.kind === 'mall'){
+    var p = m.p;
+    var cover = p.img
+      ? '<div class="mcover" style="--g:' + (p.g || '#2c3e50') + '"><img src="' + esc(p.img) + '" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\'">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') + '</div>'
+      : '<div class="mcover" style="--g:' + (p.g || '#2c3e50') + '">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') + '</div>';
+    return '<div class="bubble card"><div class="mcard" data-pid="' + esc(p.id || '') + '">'
+      + cover
+      + '<div class="mbody">'
+      +   '<div class="mname">' + esc(p.n) + '</div>'
+      +   '<div class="mdesc">' + esc(p.d) + '</div>'
+      +   '<div class="mfoot"><span class="mprice">' + esc(p.p) + '</span><span class="mgo">查看商品</span></div>'
+      + '</div></div></div>';
+  }
+  if(m.kind === 'restock'){
+    var rp = m.p || {};
+    var rc = rp.img
+      ? '<div class="mcover" style="--g:' + (rp.g || '#2c3e50') + '"><img src="' + esc(rp.img) + '" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\'"><span class="tag">联网到货</span></div>'
+      : '<div class="mcover" style="--g:' + (rp.g || '#2c3e50') + '"><span class="tag">联网到货</span></div>';
+    return '<div class="bubble card"><div class="mcard" data-pid="' + esc(rp.id || '') + '">'
+      + rc
+      + '<div class="mbody">'
+      +   '<div class="mname">' + esc(rp.name || '新到货') + '</div>'
+      +   '<div class="mdesc">' + esc(rp.desc || (rp.short || '联网补货已上架')) + '</div>'
+      +   '<div class="mfoot"><span class="mprice">¥' + esc(String(rp.price || '')).replace('¥','') + '</span><span class="mgo">查看商品</span></div>'
+      + '</div></div></div>';
+  }
+  if(m.kind === 'order'){
+    var o = m.o || {};
+    var first = (o.items && o.items[0]) || { name:'订单', price:0, qty:1, img:'' };
+    var more = (o.items || []).length > 1 ? (' 等 ' + o.items.length + ' 件') : '';
+    var arrived = orderArrived(o);
+    var headTxt = o.mode === 'takeout' ? (o.to === 'dream' ? ('外卖 · 给 ' + (o.dreamName || 'TA')) : '外卖 · 我的订单') : ('商城 · ' + ((o.to === 'dream') ? ('送 ' + (o.dreamName || 'TA')) : '我的订单'));
+    return '<div class="bubble card" style="padding:0;background:none;border:0"><div class="order-card" data-order="' + esc(o.id || '') + '">'
+      + '<div class="oc-top"><div class="oc-ico">' + (o.mode === 'takeout' ? '🛵' : '📦') + '</div><div style="min-width:0"><div class="oc-tt">' + esc(headTxt) + '</div><div class="oc-ts">' + esc(fmtChatTime(o.ts)) + '</div></div></div>'
+      + '<div class="oc-body"><div class="oc-row"><span>' + esc(first.name) + more + '</span><span>¥' + (Number(o.total) || 0).toFixed(2) + '</span></div>'
+      + '<div class="oc-muted">' + esc(o.addr || o.note || (o.merchant || '云梦泽')) + '</div>'
+      + (o.mode === 'takeout' ? ('<div class="oc-muted">' + esc(orderTimeText(o)) + '</div>') : '')
+      + '</div>'
+      + '<div class="oc-foot"><span>' + esc(o.id ? ('单号 ' + String(o.id).slice(-8).toUpperCase()) : '订单') + '</span><span class="oc-pill' + (arrived ? ' done' : '') + '">' + esc(orderStatus(o)) + '</span></div>'
+      + '</div></div>';
+  }
+  if(m.kind === 'moment'){
+    var mm = m.m;
+    return '<div class="bubble card"><div class="mcard" data-fn="moments">'
+      + '<div class="mm-head">'
+      +   '<div class="mm-av" style="background:' + (mm.grad || '#2b5876') + '">' + esc((mm.name || '梦').charAt(0)) + '</div>'
+      +   '<div class="mm-nm">' + esc(mm.name) + ' · 特别关心</div>'
+      + '</div>'
+      + '<div class="mm-body">'
+      +   '<div class="mm-cap">' + esc(mm.text) + '</div>'
+      +   '<div class="mm-thumb" style="--g:' + (mm.grad || 'linear-gradient(135deg,#304352,#d5d4d0)') + '">'
+      +     (mm.img ? ('<img src="' + esc(mm.img) + '" alt="">') : '')
+      +   '</div>'
+      + '</div>'
+      + '<div class="mm-foot"><span>' + esc(fmtDay(mm.ts)) + '</span><span>' + (mm.likes || 0) + ' 赞</span><span>查看朋友圈</span></div>'
+      + '</div></div>';
+  }
+  var l = m.l;
+  var out = l.direction === 'out' || l.fromName === '我';
+  var toName = l.toName || (out ? 'TA' : '');
+  return '<div class="bubble card" style="padding:0;background:none;border:0">'
+    + '<div class="mail-card' + (out ? ' out' : '') + '" data-letter="' + esc(l.id || '') + '">'
+    + '<div class="mc-head"><div class="mc-av" style="background:' + (l.grad || '#2b5876') + '">' + esc((out ? '我' : (l.fromName || '梦')).charAt(0)) + '</div>'
+    + '<div class="mc-who"><div class="mc-name">' + (out ? ('我 写给 ' + esc(toName)) : (esc(l.fromName) + ' 写给你')) + '</div>'
+    + '<div class="mc-time">' + esc(fmtChatTime(l.ts)) + '</div></div>'
+    + (out ? '<span class="mc-badge">已寄出</span>' : '<span class="mc-badge">来信</span>')
+    + '</div>'
+    + '<div class="mc-subject">《' + esc(l.title) + '》</div>'
+    + '<div class="mc-pre">' + esc(String(l.body || '').replace(/\n/g, ' ').slice(0, 52)) + '</div>'
+    + '<div class="mc-body">' + esc(l.body || '') + '</div>'
+    + '<div class="mc-act"><span>' + esc(out ? ('收信人 · ' + toName) : ('主题 · ' + l.title)) + '</span>'
+    + '<button class="mc-rep" data-reply="' + esc(l.id || '') + '">' + (out ? '再写一封' : '回信') + '</button>'
+    + '<button class="mc-exp" data-expand="' + esc(l.id || '') + '">展开全文</button></div>'
+    + '</div></div>';
+}
+
+function renderChat(){
+  var list = sysMessages();
+  var html = '';
+  list.forEach(function(m){
+    if(m.t === 'time'){
+      html += '<div class="time">' + esc(fmtChatTime(m.ts)) + '</div>';
+    }else if(m.t === 'sys'){
+      html += '<div class="sys">' + esc(m.text) + '</div>';
+    }else if(m.t === 'card'){
+      html += '<div class="row in">' + sysAvHTML(TYPE) + cardHTML(m) + '</div>';
+    }else{
+      html += '<div class="row in">' + sysAvHTML(TYPE)
+           + '<div class="bubble">' + esc(m.text) + '</div></div>';
+    }
+  });
+  var chatEl = document.getElementById('chat');
+  chatEl.innerHTML = html;
+  requestAnimationFrame(function(){ chatEl.scrollTop = chatEl.scrollHeight; });
+}
+
+/* ================= 首页摘要同步 ================= */
+function syncHome(){
+  var meta = sysMeta(TYPE);
+
+  var sm = jread('wechat_home_summary', {});
+  sm[KEY] = { message: meta.text, time: fmtHM(meta.ts), ts: meta.ts };
+  jwrite('wechat_home_summary', sm);
+
+  var u = jread('wechat_unread', {});
+  u[KEY] = 0;
+  jwrite('wechat_unread', u);
+
+  /* 第73轮修复（用户：外卖/系统会话点进去已读，返回又变未读）
+     根因：首页 ensureSystemChats() 判定未读时看的是 wechat_seen_sys 里的
+     「用户已看过的最新时间」，但这里从来不写它，于是每次回首页，
+     只要系统消息比 chatlist 存档里的 ts 新，就又被置成未读 1。
+     这里补写：把已同步到首页的最新时间记为「已看过」。 */
+  try{
+    var seen = jread('wechat_seen_sys', {});
+    var prevSeen = Number(seen[KEY] || 0);
+    if((meta.ts || 0) > prevSeen){ seen[KEY] = meta.ts; jwrite('wechat_seen_sys', seen); }
+  }catch(e){}
+
+  var list = jread('wechat_chatlist_v2', null);
+  if(Array.isArray(list)){
+    var hit = null;
+    list.forEach(function(c){ if(c && c.key === KEY) hit = c; });
+    if(hit){
+      hit.message = meta.text;
+      hit.ts = meta.ts;
+      hit.unread = 0;
+      jwrite('wechat_chatlist_v2', list);
+    }
+  }
+}
+
+/* ================= 功能页 ================= */
+var currentFn = '';
+
+function openFn(name){
+  if(name === 'takeout'){ WCCGo('takeout.html'); return; }
+  var el = document.getElementById('fn-' + name);
+  if(!el) return;
+  if(name === 'mall') renderMall();
+  if(name === 'moments') renderMoments();
+  if(name === 'mail') renderMail();
+  document.querySelectorAll('.fn').forEach(function(x){ x.classList.remove('show'); });
+  el.classList.add('show');
+  currentFn = name;
+}
+function closeFn(name){
+  var el = document.getElementById(name) || document.getElementById('fn-' + name);
+  if(el) el.classList.remove('show');
+  currentFn = '';
+}
+
+function renderMall(){
+  var body = document.getElementById('mallBody');
+  var list = mallProducts().slice(0, 12);
+  var mine = list.filter(function(p){ return p.custom; }).length;
+  body.innerHTML = ''
+    + '<div class="banner">'
+    +   '<h2>微信商城 <span class="accent">·</span> 在售商品</h2>'
+    +   '<p>这里和商城页共用同一份商品库。<br>上新、我上架的、联网补的货，都会同步到这张对话里。</p>'
+    + '</div>'
+    + '<div class="sec-title">' + (list.length ? ('在售 ' + list.length + ' 件' + (mine ? ' · 我的上架 ' + mine + ' 件' : '')) : '还没有商品') + '</div>'
+    + '<div class="goods">'
+    + (list.length ? list.map(function(p){
+        var price = p.price == null ? '¥—' : ('¥' + Number(p.price).toFixed(0));
+        var tag = p.custom ? '我的上架' : (p.online ? '联网' : (p.cat || '在售'));
+        return '<div class="good" data-pid="' + esc(p.id || '') + '">'
+          + (p.img ? '<div class="good-cover" style="--g:linear-gradient(135deg,#2c3e50,#4b6584)"><img src="' + esc(p.img) + '" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\'"></div>'
+                   : '<div class="good-cover" style="--g:linear-gradient(135deg,#2c3e50,#4b6584)"></div>')
+          + '<div class="good-body">'
+          +   '<div class="good-nm">' + esc(p.name || '商品') + '</div>'
+          +   '<div class="good-ds">' + esc(p.short || p.desc || '') + '</div>'
+          +   '<div class="good-p">' + price + '<span>' + esc(tag) + '</span></div>'
+          + '</div></div>';
+      }).join('') : '<div class="empty" style="padding:18px 4px;font-size:12.5px;color:var(--c-text-2)">商城还没有商品。点下面的按钮去商城上架一件。</div>')
+    + '</div>'
+    + '<div style="padding:12px 16px 6px"><button id="goShop" style="width:100%;height:42px;border-radius:12px;background:var(--c-brand);color:#fff;font-size:13.5px">进入商城</button></div>'
+    + '<div class="sec-title">说明</div>'
+    + '<div style="padding:0 16px 20px;font-size:12px;color:var(--c-text-3);line-height:1.8;">'
+    +   '商城只负责「上新」和「快递到达」，不掺外卖与信件。<br>点商品可以看详情，下单后回到这里会收到签收卡。'
+    + '</div>';
+
+  var go = document.getElementById('goShop');
+  if(go) go.addEventListener('click', function(){ WCCGo('shop.html'); });
+  body.querySelectorAll('[data-pid]').forEach(function(el){
+    el.addEventListener('click', function(){
+      var id = el.getAttribute('data-pid');
+      if(!id){ toast('这件还没有商品编号'); return; }
+      WCCGo('product.html?kind=mall&id=' + encodeURIComponent(id));
+    });
+  });
+}
+
+function renderMoments(){
+  var body = document.getElementById('momentsBody');
+  var all = ensureMoments().slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  var stars = starKeys();
+
+  body.innerHTML = ''
+    + '<div class="mm-cover">'
+    +   '<div><h2>特别关心</h2><p>他们发朋友圈时，你会第一时间知道</p></div>'
+    + '</div>'
+    + '<div class="feed">'
+    + all.map(function(m, i){
+        var isStar = stars.indexOf(m.key) >= 0;
+        return '<div class="feed-card">'
+          + '<div class="feed-head">'
+          +   '<div class="feed-av" style="background:' + (m.grad || '#2b5876') + '">' + esc((m.name || '梦').charAt(0)) + '</div>'
+          +   '<div class="feed-nm">' + esc(m.name) + (isStar ? '<span class="feed-star">特别关心</span>' : '') + '</div>'
+          + '</div>'
+          + '<div class="feed-txt">' + esc(m.text) + '</div>'
+          + '<div class="feed-img" style="--g:' + (m.grad || 'linear-gradient(135deg,#304352,#d5d4d0)') + '"></div>'
+          + '<div class="feed-foot">'
+          +   '<span>' + esc(fmtDay(m.ts)) + '</span>'
+          +   '<span class="feed-like" data-like="' + i + '">♡ ' + (m.likes || 0) + '</span>'
+          +   '<span>评论 ' + (m.comments || 0) + '</span>'
+          + '</div>'
+          + '</div>';
+      }).join('')
+    + '</div>';
+
+  body.querySelectorAll('[data-like]').forEach(function(el){
+    el.addEventListener('click', function(){
+      var m = all[Number(el.dataset.like)];
+      m.likes = (m.likes || 0) + 1;
+      el.textContent = '♥ ' + m.likes;
+      el.classList.add('on');
+      toast('已点赞');
+    });
+  });
+}
+
+function mailCardHTML(l){
+  var out = l.direction === 'out' || l.fromName === '我';
+  var toName = l.toName || (out ? 'TA' : '');
+  var read = jread('wechat_letter_read', {});
+  return '<div class="mail-card' + (out ? ' out' : '') + '" data-mc="' + esc(l.id) + '">'
+    + '<div class="mc-head"><div class="mc-av" style="background:' + (l.grad || '#2b5876') + '">' + esc((out ? '我' : (l.fromName || '梦')).charAt(0)) + '</div>'
+    + '<div class="mc-who"><div class="mc-name">' + (out ? ('我 写给 ' + esc(toName)) : (esc(l.fromName) + ' 写给你')) + '</div>'
+    + '<div class="mc-time">' + esc(fmtChatTime(l.ts)) + '</div></div>'
+    + '<span class="mc-badge">' + (out ? '已寄出' : (read[l.id] ? '已读' : '未读')) + '</span></div>'
+    + '<div class="mc-subject">《' + esc(l.title) + '》</div>'
+    + '<div class="mc-pre">' + esc(String(l.body || '').replace(/\n/g, ' ').slice(0, 58)) + '</div>'
+    + '<div class="mc-body">' + esc(l.body || '') + '</div>'
+    + '<div class="mc-act"><span>' + esc(out ? ('收信人 · ' + toName) : ('来信 · ' + l.fromName)) + '</span>'
+    + (out ? '' : '<button class="mc-rep" data-reply="' + esc(l.id) + '">回信</button>')
+    + '<button class="mc-exp" data-expand="' + esc(l.id) + '">展开全文</button></div>'
+    + '</div>';
+}
+
+function renderMail(){
+  var body = document.getElementById('mailBody');
+  var all = ensureLetters().slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  var read = jread('wechat_letter_read', {});
+  var incoming = all.filter(function(l){ return l.direction !== 'out' && l.fromName !== '我'; });
+  var unread = incoming.filter(function(l){ return !read[l.id]; }).length;
+
+  body.innerHTML = ''
+    + '<div class="mail-stat">共 <b>' + all.length + '</b> 封 · 来信 <b>' + incoming.length + '</b> 封 · 未读 <b>' + unread + '</b> 封</div>'
+    + '<div class="mail-tools">'
+    +   '<button id="mailWrite">✍️ 写一封信</button>'
+    +   '<button id="mailUnread">只看未读（' + unread + '）</button>'
+    + '</div>'
+    + '<div class="mail-list" id="mailList">'
+    + all.map(mailCardHTML).join('')
+    + '</div>'
+    + '<div style="padding:18px 16px 26px;font-size:11px;color:var(--c-text-3);line-height:1.8;">'
+    +   '来信会一直留在这里；你寄出的信也会保存在同一条时间线上。'
+    + '</div>';
+
+  var write = document.getElementById('mailWrite');
+  if(write) write.addEventListener('click', function(){ openCompose(); });
+  var unreadBtn = document.getElementById('mailUnread');
+  if(unreadBtn) unreadBtn.addEventListener('click', function(){
+    var only = unreadBtn.classList.toggle('on');
+    document.querySelectorAll('#mailList .mail-card').forEach(function(card){
+      var id = card.getAttribute('data-mc');
+      var l = all.filter(function(x){ return x.id === id; })[0];
+      var isUnread = l && l.direction !== 'out' && !read[id];
+      card.style.display = (!only || isUnread) ? '' : 'none';
+    });
+  });
+
+  body.querySelectorAll('[data-reply]').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); openCompose(b.getAttribute('data-reply')); });
+  });
+  body.querySelectorAll('[data-expand]').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var id = b.getAttribute('data-expand');
+      var card = body.querySelector('[data-mc="' + id + '"]');
+      if(!card) return;
+      var open = card.classList.toggle('open');
+      b.textContent = open ? '收起' : '展开全文';
+      markLetterRead(id);
+    });
+  });
+}
+
+function markLetterRead(id){
+  var read = jread('wechat_letter_read', {});
+  if(!read[id]){
+    read[id] = true;
+    jwrite('wechat_letter_read', read);
+  }
+}
+
+/* ---------- 写信 / 回信 ---------- */
+function letterDreams(){
+  var ds = readDreams().filter(function(d){ return d && !d.isGroup; });
+  return ds;
+}
+function openCompose(replyId){
+  var sel = document.getElementById('mcTo');
+  var ds = letterDreams();
+  sel.innerHTML = ds.map(function(d){
+    return '<option value="' + esc(d.key || d.name) + '">' + esc(d.name || d.key) + '</option>';
+  }).join('');
+  var subj = document.getElementById('mcSubject');
+  var bodyEl = document.getElementById('mcBody');
+  var titleEl = document.getElementById('mcTitle');
+  var l = replyId ? ensureLetters().filter(function(x){ return x.id === replyId; })[0] : null;
+  if(l){
+    var toKey = l.direction === 'out' ? (l.toKey || l.toName) : (l.key || l.fromName);
+    if(ds.some(function(d){ return (d.key || d.name) === toKey; })) sel.value = toKey;
+    subj.value = l.direction === 'out' ? ('再寄一封 · ' + l.title) : ('回信 · ' + l.title);
+    titleEl.textContent = l.direction === 'out' ? '再写一封' : '回信给 ' + l.fromName;
+    bodyEl.value = '';
+    bodyEl.placeholder = l.direction === 'out' ? '上次说的那件事，还想补充几句……' : ('谢谢你的《' + l.title + '》，我想说……');
+  }else{
+    subj.value = '';
+    bodyEl.value = '';
+    bodyEl.placeholder = '见字如面……';
+    titleEl.textContent = '写一封信';
+  }
+  document.getElementById('mailCompose').classList.add('show');
+  setTimeout(function(){ subj.focus(); }, 260);
+}
+function closeCompose(){ document.getElementById('mailCompose').classList.remove('show'); }
+function sendLetter(){
+  var ds = letterDreams();
+  var toKey = document.getElementById('mcTo').value;
+  var d = ds.filter(function(x){ return (x.key || x.name) === toKey; })[0] || ds[0];
+  var title = document.getElementById('mcSubject').value.trim() || '无题';
+  var body = document.getElementById('mcBody').value.trim();
+  if(!d){ toast('还没有可以写信的梦角'); return; }
+  if(!body){ toast('正文还没写'); return; }
+
+  var list = ensureLetters();
+  var letter = {
+    id: 'Lout_' + Date.now().toString(36),
+    key: d.key || d.name, fromName: '我', toName: d.name, toKey: d.key || d.name,
+    avatar: '', grad: d.grad || '',
+    title: title, body: body, ts: Date.now(), direction: 'out'
+  };
+  list.push(letter);
+  list.sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  jwrite('wechat_letters', list);
+  markLetterRead(letter.id);
+  closeCompose();
+  toast('已寄给 ' + d.name);
+  renderMail();
+  renderChat();
+
+  /* 对方回一封信，形成闭环 */
+  setTimeout(function(){
+    var replyTexts = [
+      '收到你的信了。\n我把它放在桌上，读了两遍。\n你说的那些，我都记着。\n\n——' + d.name,
+      '见字如面。\n本来想等几天再回，可笔已经先动了。\n等见面，我把没写完的部分讲给你听。\n\n——' + d.name,
+      '信很短，我却看了很久。\n下次别等这么久才写。\n\n——' + d.name
+    ];
+    var l2 = {
+      id: 'Lrep_' + Date.now().toString(36),
+      key: d.key || d.name, fromName: d.name, toName: '我',
+      grad: d.grad || '',
+      title: '回信 · ' + title,
+      body: replyTexts[Math.floor(Math.random() * replyTexts.length)],
+      ts: Date.now(), direction: 'in'
+    };
+    var cur = jread('wechat_letters', []);
+    if(!Array.isArray(cur)) cur = [];
+    cur.push(l2);
+    cur.sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+    jwrite('wechat_letters', cur);
+    renderMail();
+    renderChat();
+    toast('「' + d.name + '」回信了');
+  }, 1800);
+}
+
+/* ---------- 订单详情 ---------- */
+function findOrder(id){
+  return mallOrders().filter(function(o){ return String(o.id) === String(id); })[0] || null;
+}
+function openOrder(id){
+  var o = findOrder(id);
+  if(!o) return;
+  var nm = o.mode === 'takeout' ? '外卖' : (o.mode === 'gift' ? '礼物' : '商城');
+  var st = orderStatus(o);
+  var html = ''
+    + '<div class="ov-hero"><div class="st">' + esc(st) + '</div><div class="sub">' + esc(nm + ' · ' + (o.mode === 'takeout' ? orderTimeText(o) : (o.merchant || '微信商城'))) + '</div></div>'
+    + '<div class="ov-sec"><h4>商品</h4>'
+    + (o.items || []).map(function(it){
+        return '<div class="ov-item"><img class="ov-thumb" src="' + esc(it.img || '') + '" alt=""><div style="flex:1;min-width:0"><div class="ov-nm">' + esc(it.name) + '</div><div class="ov-pr">¥' + (Number(it.price)||0).toFixed(2) + ' × ' + (it.qty || 1) + '</div></div></div>';
+      }).join('')
+    + '</div>'
+    + '<div class="ov-sec"><h4>订单信息</h4>'
+    + '<div class="ov-line"><span>订单号</span><span>' + esc(String(o.id || '').toUpperCase()) + '</span></div>'
+    + '<div class="ov-line"><span>下单时间</span><span>' + esc(fmtChatTime(o.ts)) + '</span></div>'
+    + (o.mode === 'takeout' ? ('<div class="ov-line"><span>预计送达</span><span>' + esc(fmtHM(o.etaAt || o.ts + 30 * 60000)) + '</span></div>') : '')
+    + '<div class="ov-line"><span>下单人</span><span>' + (o.to === 'dream' ? ('我 · 送给 ' + esc(o.dreamName || 'TA')) : '我') + '</span></div>'
+    + '<div class="ov-line"><span>收货地址</span><span>' + esc(o.addr || '云梦泽 · 湖畔旧街 12 号') + '</span></div>'
+    + '<div class="ov-line"><span>商家</span><span>' + esc(o.merchant || (o.mode === 'takeout' ? '云梦小馆' : '微信商城')) + '</span></div>'
+    + '</div>'
+    + '<div class="ov-sec"><h4>金额</h4>'
+    + '<div class="ov-line"><span>商品合计</span><span>¥' + (Number(o.original)||Number(o.total)||0).toFixed(2) + '</span></div>'
+    + (Number(o.discount) > 0 ? '<div class="ov-line"><span>优惠</span><span>-¥' + Number(o.discount).toFixed(2) + '</span></div>' : '')
+    + '<div class="ov-line"><span>实付</span><span style="color:var(--c-acc-6)">¥' + (Number(o.total)||0).toFixed(2) + '</span></div>'
+    + '</div>'
+    + '<div style="padding:14px 2px 2px;font-size:10.5px;color:var(--c-text-3);line-height:1.8">这里只是展示订单，不会产生真实配送与扣款。</div>';
+  document.getElementById('orderBody').innerHTML = html;
+  /* 第十八轮：商城快递卡点进来可以直接签收；外卖卡只展示状态 */
+  var signed = /签收|完成/.test(o.status || '') || !!o.receivedAt;
+  if(!signed && o.mode !== 'takeout'){
+    var rb = document.createElement('button');
+    rb.type = 'button';
+    rb.textContent = '确认签收';
+    rb.style.cssText = 'margin:14px 0 0;width:100%;height:42px;border-radius:10px;border:0;background:var(--accent,#07c160);color:#fff;font-size:13.5px';
+    rb.addEventListener('click', function(){ receiveOrder(o); });
+    document.getElementById('orderBody').appendChild(rb);
+  }
+  document.getElementById('orderView').classList.add('show');
+}
+/* 只改本地这一单的状态，不碰商城其它逻辑 */
+function receiveOrder(o){
+  if(!o || !o.id) return;
+  var s = null;
+  try{ s = JSON.parse(localStorage.getItem('wcc_mall_v12') || 'null'); }catch(e){}
+  if(!s || !Array.isArray(s.orders)) return;
+  var hit = null;
+  s.orders.forEach(function(x){ if(x && String(x.id) === String(o.id)) hit = x; });
+  if(!hit) return;
+  hit.status = '已签收';
+  hit.receivedAt = Date.now();
+  try{ localStorage.setItem('wcc_mall_v12', JSON.stringify(s)); }catch(e){}
+  try{ window.dispatchEvent(new CustomEvent('wcc-mall-change')); }catch(e){}
+  closeOrder();
+  try{ renderChat(); syncHome(); }catch(e){}
+  toast('已签收，谢谢你收下');
+}
+function closeOrder(){ document.getElementById('orderView').classList.remove('show'); }
+
+var letterShowing = false;
+function openLetter(id){
+  var l = ensureLetters().filter(function(x){ return x.id === id; })[0];
+  if(!l) return;
+  document.getElementById('letterTitle').textContent = '《' + l.title + '》';
+  document.getElementById('letterMeta').textContent = l.fromName + ' · ' + fmtDay(l.ts);
+  document.getElementById('letterText').textContent = l.body;
+  document.getElementById('letterView').classList.add('show');
+  letterShowing = true;
+
+  var read = jread('wechat_letter_read', {});
+  if(!read[id]){
+    read[id] = true;
+    jwrite('wechat_letter_read', read);
+    renderMail();
+  }
+}
+function closeLetter(){
+  document.getElementById('letterView').classList.remove('show');
+  letterShowing = false;
+}
+
+/* ================= 导航 ================= */
+function goHome(){
+  try{ syncHome(); }catch(e){}
+  location.replace('wechat-page1-v7.html');
+}
+
+document.getElementById('backBtn').addEventListener('click', goHome);
+document.getElementById('letterBack').addEventListener('click', closeLetter);
+document.getElementById('orderBack').addEventListener('click', closeOrder);
+document.getElementById('mcCancel').addEventListener('click', closeCompose);
+document.getElementById('mcSend').addEventListener('click', sendLetter);
+
+document.getElementById('hintBar').addEventListener('click', function(){ openEntry(TYPE); });
+document.getElementById('hdFn').addEventListener('click', function(){ openEntry(TYPE); });
+document.getElementById('fnBtn').addEventListener('click', function(){ if(TYPE === 'mail'){ openCompose(''); return; } openEntry(TYPE); });
+
+/* 第十八轮：头像 / 提示条 / 底部按钮都进真实功能页，不再停在本地假面板 */
+function openEntry(t){
+  if(t === 'mall'){ WCCGo('shop.html'); return; }
+  if(t === 'takeout'){ WCCGo('takeout.html'); return; }
+  if(t === 'moments'){ WCCGo('moments.html'); return; }
+  openFn(t || TYPE);
+}
+
+document.querySelectorAll('[data-close]').forEach(function(el){
+  el.addEventListener('click', function(){ closeFn(el.dataset.close); });
+});
+
+document.getElementById('chat').addEventListener('click', function(e){
+  var od = e.target.closest('[data-order]');
+  if(od){ openOrder(od.getAttribute('data-order')); return; }
+  var ex = e.target.closest('[data-expand]');
+  if(ex){
+    var id = ex.getAttribute('data-expand');
+    var card = e.target.closest('.mail-card');
+    if(card){
+      var open = card.classList.toggle('open');
+      ex.textContent = open ? '收起' : '展开全文';
+      markLetterRead(id);
+    }
+    return;
+  }
+  var rp = e.target.closest('[data-reply]');
+  if(rp){ openCompose(rp.getAttribute('data-reply')); return; }
+  var lc = e.target.closest('[data-letter]');
+  if(lc && !e.target.closest('[data-expand]')){
+    openLetter(lc.getAttribute('data-letter'));
+    return;
+  }
+  var pidEl = e.target.closest('[data-pid]');
+  if(pidEl){
+    var pid = pidEl.getAttribute('data-pid');
+    if(pid) WCCGo('product.html?kind=mall&id=' + encodeURIComponent(pid));
+    else WCCGo('shop.html');
+    return;
+  }
+  var f = e.target.closest('[data-fn]');
+  if(f){
+    var fnName = f.dataset.fn || TYPE;
+    if(fnName === 'mall'){ WCCGo('shop.html'); return; }
+    if(fnName === 'takeout'){ WCCGo('takeout.html'); return; }
+    if(fnName === 'moments'){ WCCGo('moments.html'); return; }
+    openFn(fnName);
+  }
+});
+
+/* ================= 启动 ================= */
+(function boot(){
+  var accent = ACCENTS[TYPE] || ACCENTS.mall;
+  document.documentElement.style.setProperty('--accent', accent);
+  document.getElementById('hdTitle').textContent = TITLES[TYPE] || '系统消息';
+  document.title = TITLES[TYPE] || '系统消息';
+  document.getElementById('hintText').textContent = HINTS[TYPE] || HINTS.mall;
+  document.getElementById('fnBtn').textContent = BTNS[TYPE] || '查看详情';
+
+  renderChat();
+  syncHome();
+
+  /* 第十八轮：去掉自造的 pushState 陷阱。
+     以前这里 push 了一条假历史，配合浏览器后退会出现「两个页面反复弹」。
+     现在返回统一交给 nav.js 的页面栈，功能面板用自己的返回键关闭。 */
+})();
+
+var toastTimer = null;
+function toast(msg){
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1600);
+}
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<style id="lightfix">
+/* 统一为微信浅色：顶栏、正文、卡片、信件、订单均使用浅底 */
+body,.app{background:var(--c-bg-card);color:var(--c-text-3)}
+.header{background:var(--c-bg-card);border-bottom:.5px solid #e3e4e6}
+.back:active,.hd-right:active{background:var(--c-bg-card)}
+.back svg{fill:#111}
+.hint{background:var(--c-bg-card);border-bottom:.5px solid #e3e4e6;color:var(--c-text-2)}
+.hint b{color:#c47b13}
+.hint svg{fill:#8a8f96}
+.chat{background:var(--c-bg-card)}
+.time{color:var(--c-text-2)}
+.sys{background:var(--c-bg-card);border-color:transparent;color:var(--c-text-3)}
+.bubble{background:#fff;color:var(--c-text-3)}
+.bubble.card{background:#fff;border-color:var(--c-line-strong)}
+.banner{background:linear-gradient(135deg,#fff 0%,#fff8ee 100%);border-bottom:.5px solid #eee}
+.banner p,.sec-title{color:var(--c-text-2)}
+.good,.feed-card,.mail-stat,.mail-row,.mail-card,.ov-sec,.paper,.mail-compose{background:#fff;border-color:var(--c-line-strong)}
+.good:active,.mail-row:active{background:var(--c-bg-card)}
+.good-nm,.feed-nm,.feed-txt,.mail-title,.mail-card .mc-name,.mail-card .mc-subject,.mail-card .mc-body,.ov-line,.ov-nm,.paper h1,.paper .text{color:var(--c-text-3)}
+.good-ds,.feed-foot,.mail-from,.mail-pre,.mail-date,.mail-card .mc-pre,.mail-card .mc-time,.paper .meta{color:var(--c-text-2)}
+.mm-cover{background:linear-gradient(135deg,#f7f7f8,#eef7f1);border-color:var(--c-line-strong)}
+.mm-cover p{color:var(--c-text-2)}
+.mail-card.out{background:var(--c-bg-card);border-color:rgba(74,158,245,.3)}
+.mail-card .mc-body{border-top:.5px dashed #e1e3e6}
+.mail-card .mc-exp{color:#2b7fd4}
+.mail-card .mc-rep{color:var(--c-text-2)}
+.mail-card .mc-badge{color:#2b7fd4;border-color:rgba(74,158,245,.4)}
+.mail-tools button{background:#eef6ff;border-color:rgba(74,158,245,.35);color:#1f74c8}
+.mail-tools button:active{background:#e2efff}
+.mail-compose select,.mail-compose input,.mail-compose textarea{background:var(--c-bg-card);border-color:var(--c-line-strong);color:var(--c-text-3)}
+.mail-compose .ghost{background:var(--c-bg-card);color:var(--c-text-3)}
+.mail-compose .ok{background:var(--c-brand);color:#04240f}
+.order-card{background:linear-gradient(160deg,#fff7ee,#fffdfb);border-color:rgba(255,138,61,.4)}
+.order-card .oc-top{border-bottom:.5px solid rgba(255,138,61,.22)}
+.order-card .oc-ico{background:#ffead8;color:#d97825}
+.order-card .oc-tt{color:#a85a17}
+.order-card .oc-ts,.order-card .oc-muted,.order-card .oc-foot{color:#9a7d65}
+.order-card .oc-body{color:#6b5544}
+.order-card .oc-pill{color:#c56b20;background:#ffeadd}
+.order-card .oc-pill.done{color:#27894a;background:#e4f6ea}
+.order-view,.letter-view{background:var(--c-bg-card)}
+.ov-hero{background:linear-gradient(150deg,#fff6ec,#fffdfa);border-color:rgba(255,138,61,.3)}
+.ov-hero .st{color:#b15916}
+.ov-hero .sub{color:#99705a}
+.ov-sec h4{color:var(--c-text-2)}
+.ov-line span:last-child{color:var(--c-text-2)}
+.ov-item{border-top:.5px solid #f0f1f2}
+.ov-pr{color:var(--c-text-2)}
+</style>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+
+
+

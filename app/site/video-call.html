@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>视频通话</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="react-core.js?v=1"></script>
+<script src="media-guard.js?v=1"></script>
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{
+  --bg:var(--c-bg-page);
+  --panel:var(--c-bg-elev);
+  --line:var(--c-line);
+  --text:var(--c-text);
+  --sub:var(--c-text-2);
+  --green:var(--c-brand);
+  --red:var(--c-danger);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);}
+body{
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;border:0;background:none;color:inherit;padding:0;cursor:pointer;}
+input{font-family:inherit;}
+
+/* ================= 舞台 ================= */
+.call{position:fixed;inset:0;height:100dvh;overflow:hidden;background:#000;}
+/* 通话全屏恒为纯黑画面，内部文字/线条令牌锁回浅色，避免浅色主题黑底黑字 */
+.call{
+  --c-text:#F2F5F7; --c-text-2:rgba(255,255,255,.72); --c-text-3:rgba(255,255,255,.55); --c-text-strong:#FFFFFF;
+  --c-line:rgba(255,255,255,.14); --c-line-strong:rgba(255,255,255,.22);
+  --c-bg-page:#000; --c-bg-card:#141414; --c-bg-elev:#1A1A1A;
+  --c-acc-1:#7FE0A8; --c-acc-4:#8FE3B4; --c-acc-on-img:#FFFFFF;
+  color: var(--c-text);
+}
+
+/* 对方立绘层 */
+#remote{
+  position:absolute;inset:0;z-index:1;overflow:hidden;
+  background:#0B0B0B;
+  transition:all .26s cubic-bezier(.3,.8,.4,1);
+}
+#remote img{width:100%;height:100%;object-fit:cover;display:block;}
+#remote .fallback{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+}
+#remote .fallback .bigav{
+  width:132px;height:132px;border-radius:26px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  font-size:52px;color:#fff;
+  box-shadow:0 12px 34px rgba(0,0,0,.45);
+}
+#remote .fallback .bigav img{width:100%;height:100%;object-fit:cover;}
+#remote .fallback .fb-tip{font-size:12.5px;color:rgba(255,255,255,.5);letter-spacing:.2px;}
+#remote .rmask{
+  position:absolute;inset:0;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(0,0,0,.32),transparent 60%),
+             linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.05) 34%,rgba(0,0,0,.62));
+  pointer-events:none;
+}
+.tag{
+  position:absolute;left:8px;bottom:8px;
+  font-size:11.5px;color:#fff;padding:2px 7px;border-radius:6px;
+  background:rgba(0,0,0,.42);backdrop-filter:blur(4px);
+  max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* 我方摄像头层：默认右上迷你 */
+#selfBox{
+  position:absolute;
+  top:calc(62px + env(safe-area-inset-top));right:12px;
+  width:104px;height:146px;border-radius:13px;overflow:hidden;
+  background:var(--c-bg-elev);z-index:5;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  transition:all .26s cubic-bezier(.3,.8,.4,1);
+}
+#selfBox video{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transform:scaleX(-1);
+  opacity:0;transition:opacity .3s;
+}
+#selfBox.cam-on video{opacity:1;}
+/* 自拍小窗是摄像头画面，恒深底；锁令牌避免浅色主题下黑底黑字 */
+#selfBox{
+  --c-text:#F2F5F7; --c-text-2:rgba(255,255,255,.72); --c-text-3:rgba(255,255,255,.55); --c-text-strong:#FFFFFF;
+  --grad-hero:linear-gradient(160deg,#2A2A2E 0%,#161618 100%);
+  background:#141414; color:var(--c-text);
+}
+#selfBox .camfall{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:var(--grad-hero);
+  text-align:center;padding:8px;
+}
+#selfBox .camfall .ic{font-size:20px;opacity:.75;}
+#selfBox .camfall .ic svg{width:20px;height:20px;display:block;}
+.camfall .ic svg{width:34px;height:34px;display:block;}
+#selfBox .camfall .t1{font-size:11.5px;color:rgba(255,255,255,.72);line-height:1.4;}
+#selfBox .camfall .retry{
+  margin-top:2px;font-size:11px;color:var(--c-text);
+  border:.5px solid rgba(255,255,255,.24);border-radius:11px;padding:2px 9px;
+}
+#selfBox .camfall.hide{display:none;}
+#selfBox .mtag{
+  position:absolute;left:7px;bottom:6px;font-size:11px;color:#fff;
+  padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.4);
+}
+
+/* 互换：我方面板铺满，立绘缩成迷你 */
+.call.swap #remote{
+  top:calc(62px + env(safe-area-inset-top));right:12px;left:auto;bottom:auto;
+  width:104px;height:146px;border-radius:13px;z-index:5;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+.call.swap #remote .rmask{background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.28));}
+.call.swap #remote .fallback{gap:6px;}
+.call.swap #remote .fallback .bigav{width:52px;height:52px;border-radius:14px;font-size:22px;}
+.call.swap #remote .fallback .fb-tip{display:none;}
+.call.swap #selfBox{
+  top:0;right:0;left:0;bottom:0;width:auto;height:auto;
+  border-radius:0;z-index:1;box-shadow:none;
+}
+.call.swap #selfBox .camfall .t1{font-size:13px;}
+
+/* ================= 顶部信息 ================= */
+.topbar{
+  position:absolute;top:0;left:0;right:0;z-index:8;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 24px;
+  display:flex;align-items:flex-start;gap:10px;
+  background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.16) 62%,transparent);
+  pointer-events:none;
+}
+.topbar > *{pointer-events:auto;}
+.tb-btn{
+  width:36px;height:36px;flex:0 0 auto;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.13);backdrop-filter:blur(6px);
+  color:var(--c-text-strong);
+}
+.tb-btn:active{background:rgba(255,255,255,.24);}
+.tb-btn svg{width:19px;height:19px;}
+.who{flex:1 1 auto;text-align:center;padding-top:2px;min-width:0;}
+.who .nm{
+  font-size:16.5px;font-weight:600;letter-spacing:.2px;
+  text-shadow:0 1px 6px rgba(0,0,0,.5);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.who .tm{
+  margin-top:3px;font-size:12.5px;color:rgba(255,255,255,.88);
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  text-shadow:0 1px 5px rgba(0,0,0,.5);
+}
+.who .dot{
+  width:6px;height:6px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 0 rgba(7,193,96,.6);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(7,193,96,.55);}
+  70%{box-shadow:0 0 0 7px rgba(7,193,96,0);}
+  100%{box-shadow:0 0 0 0 rgba(7,193,96,0);}
+}
+
+/* ================= 通话中消息 ================= */
+.msgs{
+  position:absolute;left:12px;right:12px;z-index:6;
+  bottom:calc(102px + env(safe-area-inset-bottom));
+  max-height:44vh;overflow-y:auto;overflow-x:hidden;
+  display:flex;flex-direction:column;gap:8px;
+  padding:2px 0 6px;
+  -webkit-overflow-scrolling:touch;
+  transition:bottom .22s ease;
+}
+.call.typing .msgs{bottom:calc(126px + env(safe-area-inset-bottom));}
+.msgs::-webkit-scrollbar{width:0;}
+.mrow{display:flex;gap:7px;align-items:flex-end;max-width:100%;}
+.mrow .mav{
+  width:26px;height:26px;flex:0 0 auto;border-radius:7px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;color:#fff;background:var(--c-bg-card);
+}
+.mrow .mav img{width:100%;height:100%;object-fit:cover;}
+.mb{
+  max-width:74%;padding:8px 11px;border-radius:11px;
+  font-size:14.5px;line-height:1.45;
+  background:rgba(38,38,43,.82);backdrop-filter:blur(10px);
+  color:var(--c-text-strong);
+  word-break:break-word;white-space:pre-wrap;
+}
+.mrow.me{flex-direction:row-reverse;}
+.mrow.me .mb{background:rgba(7,193,96,.86);color:#08210f;}
+.msys{
+  align-self:center;font-size:11.5px;color:rgba(255,255,255,.62);
+  background:rgba(0,0,0,.34);padding:3px 9px;border-radius:9px;
+  max-width:90%;text-align:center;line-height:1.4;
+}
+/* 语音字卡 */
+.mv{display:flex;flex-direction:column;gap:5px;max-width:78%;}
+.mv .vbar{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 12px;border-radius:11px;
+  background:rgba(38,38,43,.84);backdrop-filter:blur(10px);
+  min-width:96px;
+}
+.mv .wave{display:flex;align-items:center;gap:2.5px;height:16px;}
+.mv .wave i{
+  display:block;width:2.5px;border-radius:2px;background:var(--c-bg-card);
+  height:5px;
+}
+.mv .dur{font-size:13.5px;color:var(--c-text);min-width:22px;text-align:right;}
+.mv .cap{
+  font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.62);
+  background:rgba(0,0,0,.34);border-radius:9px;padding:6px 9px;
+}
+.mv.playing .vbar{background:rgba(7,193,96,.22);}
+.mv.playing .wave i{background:var(--green);animation:bar .62s infinite alternate;}
+@keyframes bar{from{height:4px;}to{height:15px;}}
+.mrow.me .mv .vbar{background:rgba(7,193,96,.86);}
+.mrow.me .mv .wave i{background:rgba(8,33,15,.55);}
+.mrow.me .mv .cap{color:rgba(255,255,255,.7);}
+
+/* ================= 底部控制条 ================= */
+.ctrls{
+  position:absolute;left:0;right:0;bottom:0;z-index:9;
+  padding:14px 16px calc(20px + env(safe-area-inset-bottom));
+  display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
+  background:linear-gradient(0deg,rgba(0,0,0,.7),rgba(0,0,0,.28) 62%,transparent);
+  transition:transform .22s ease,opacity .22s ease;
+}
+.call.typing .ctrls{transform:translateY(110%);opacity:0;pointer-events:none;}
+.cbtn{
+  flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:7px;
+  font-size:11.5px;color:rgba(255,255,255,.8);
+}
+.cbtn .ci{
+  width:56px;height:56px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.16);backdrop-filter:blur(8px);
+  color:#fff;transition:background .16s,transform .12s;
+}
+.cbtn:active .ci{transform:scale(.94);}
+.cbtn .ci svg{width:25px;height:25px;}
+.cbtn.on .ci{background:rgba(255,255,255,.32);}
+.cbtn.hang .ci{background:var(--red);box-shadow:0 8px 22px rgba(250,81,81,.4);}
+.cbtn.hang{color:#ffb3b3;}
+.cbtn.answer{display:none;color:#b6ffd8;}
+.cbtn.answer .ci{background:var(--c-brand);box-shadow:0 8px 22px rgba(7,193,96,.4);}
+body.ringing .cbtn.answer{display:flex;}
+
+/* ================= 输入栏 ================= */
+.ibar{
+  position:absolute;left:0;right:0;bottom:0;z-index:10;
+  padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+  display:none;align-items:center;gap:8px;
+  background:rgba(22,22,25,.94);
+  backdrop-filter:blur(14px);
+  border-top:.5px solid var(--line);
+}
+.call.typing .ibar{display:flex;}
+.ibar .field{
+  flex:1 1 auto;display:flex;align-items:center;
+  background:var(--c-bg-panel);border-radius:9px;padding:0 10px;min-height:38px;
+}
+.ibar input{
+  flex:1 1 auto;background:none;border:0;outline:none;
+  color:var(--text);font-size:15px;padding:9px 0;min-width:0;
+}
+.ibar .send{
+  flex:0 0 auto;background:var(--green);color:#08331a;
+  font-size:14px;font-weight:600;padding:9px 15px;border-radius:8px;
+}
+.ibar .send.off{background:var(--c-bg-bubble-in);color:var(--c-text-2);}
+.ibar .kb{
+  flex:0 0 auto;width:34px;height:34px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;color:var(--c-text);
+}
+.ibar .kb svg{width:22px;height:22px;}
+
+/* ================= 立绘面板 ================= */
+.sheet{
+  position:fixed;inset:0;z-index:140;display:none;
+  background:rgba(0,0,0,.5);backdrop-filter:blur(2px);
+}
+.sheet.show{display:block;}
+.scard{
+  position:absolute;left:0;right:0;bottom:0;
+  background:var(--c-bg-card);border-radius:14px 14px 0 0;
+  padding:8px 10px calc(10px + env(safe-area-inset-bottom));
+}
+.sttl{
+  text-align:center;font-size:13px;color:var(--sub);
+  padding:10px 0 8px;
+}
+.sbtn{
+  position:relative;overflow:hidden;
+  height:50px;border-radius:10px;background:var(--c-bg-panel);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15.5px;color:var(--c-text);margin-bottom:8px;
+}
+.sbtn:active{background:var(--c-bg-bubble-in);}
+.sbtn.primary{background:#24503a;color:#9be8bd;}
+.sbtn.last{background:transparent;color:var(--sub);margin-bottom:0;}
+.sfile{
+  position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;appearance:none;-webkit-appearance:none;border:0;
+}
+.shint{
+  font-size:12px;line-height:1.55;color:#c8933f;
+  padding:0 6px 8px;display:none;
+}
+.shint.show{display:block;}
+
+/* ================= 结束遮罩 ================= */
+.endbox{
+  position:absolute;inset:0;z-index:120;display:none;
+  align-items:center;justify-content:center;
+  background:rgba(0,0,0,.76);backdrop-filter:blur(6px);
+}
+.endbox.show{display:flex;}
+.endcard{
+  width:74%;max-width:300px;text-align:center;
+  background:var(--c-bg-card);border-radius:14px;padding:24px 18px 18px;
+}
+.endcard .et{font-size:16px;font-weight:600;}
+.endcard .es{margin-top:7px;font-size:13px;color:var(--sub);line-height:1.5;}
+.endcard .eb{
+  margin-top:18px;height:44px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--c-bg-panel);font-size:15px;color:var(--c-text);
+}
+.endcard .eb.green{background:var(--green);color:#08331a;font-weight:600;margin-top:10px;}
+
+#toast{
+  position:fixed;left:50%;bottom:24%;transform:translateX(-50%);
+  max-width:78%;padding:9px 14px;border-radius:9px;
+  background:rgba(0,0,0,.86);color:#fff;font-size:13px;line-height:1.45;
+  text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;
+  z-index:200;
+}
+#toast.show{opacity:1;}
+</style>
+<!-- 第二十二轮 · 通话页按微信样子重排（只覆盖视觉，不动通话逻辑） -->
+<style id="wxCallSkin22">
+/* 顶栏：左「隐藏」胶囊、中间计时、右侧工具 */
+.topbar{position:relative;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px 22px;}
+.hide-pill{
+  flex:0 0 auto;height:34px;padding:0 15px;border-radius:17px;line-height:34px;
+  background:rgba(255,255,255,.18);backdrop-filter:blur(10px);color:#fff;font-size:14px;
+}
+.hide-pill:active{background:rgba(0,0,0,.6);}
+.topbar .hd{
+  position:absolute;left:0;right:0;top:calc(12px + env(safe-area-inset-top));height:34px;line-height:34px;
+  text-align:center;font-size:16px;font-weight:600;color:#fff;letter-spacing:.5px;pointer-events:none;
+}
+.tbr{display:flex;align-items:center;gap:8px;margin-left:auto;}
+
+/* 呼叫中的名字与三点 */
+#whoBox{
+  position:absolute;left:0;right:0;top:0;bottom:0;z-index:5;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  transform:translateY(84px);
+}
+#whoBox.gone{display:none;}
+#whoBox .nm{font-size:19px;font-weight:500;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6);}
+/* 无立绘时：用头像铺一层模糊背景（图二样子） */
+#remote img.avbg{
+  position:absolute;inset:-34px;width:calc(100% + 68px);height:calc(100% + 68px);
+  object-fit:cover;filter:blur(28px) saturate(.92) brightness(.82);opacity:.85;z-index:0;
+}
+#remote .fallback{z-index:1;}
+#whoBox .tm{display:flex;align-items:center;justify-content:center;}
+.wxdots{display:inline-flex;align-items:center;gap:9px;height:8px;}
+.wxdots i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.82);animation:wxDot 1.2s infinite;}
+.wxdots i:nth-child(2){animation-delay:.18s;}
+.wxdots i:nth-child(3){animation-delay:.36s;}
+@keyframes wxDot{0%,70%,100%{opacity:.32;transform:scale(.86);}35%{opacity:1;transform:scale(1);}}
+
+/* 控制条：两行三列 */
+.ctrls{flex-direction:column;align-items:stretch;gap:15px;padding:0 14px calc(24px + env(safe-area-inset-bottom));}
+.ctrls .row{display:flex;justify-content:space-between;gap:6px;align-items:flex-start;}
+.cbtn{min-width:0;font-size:12px;color:rgba(255,255,255,.86);gap:9px;}
+.cbtn .ci{width:64px;height:64px;}
+.cbtn .ci svg{width:27px;height:27px;}
+.cbtn.on .ci{background:#fff;color:#111;}
+.cbtn.on{color:#fff;}
+.cbtn.hang .ci{background:#e9544b;color:#fff;box-shadow:none;}
+.cbtn.hang{color:#fff;}
+
+/* 来电：只留 模糊背景 / 翻转，下面两个大圆 */
+.ansbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:11;display:none;
+  padding:0 42px calc(34px + env(safe-area-inset-bottom));
+  align-items:center;justify-content:space-between;
+  background:linear-gradient(0deg,rgba(0,0,0,.6),transparent);
+}
+body.ringing .ansbar{display:flex;}
+body.ringing .ctrls{background:none;flex-direction:row;align-items:flex-end;justify-content:center;gap:24px;padding-bottom:calc(150px + env(safe-area-inset-bottom));}
+body.ringing .ctrls .row{display:contents;}
+body.ringing .ctrls #cMute,body.ringing .ctrls #cSpk,body.ringing .ctrls #cHang{display:none;}
+body.ringing #cFlip{order:1;}
+body.ringing #cBlur{order:2;}
+body.ringing #cCam{order:3;}
+.ansbar .cbtn{flex:0 0 auto;width:80px;}
+.ansbar .cbtn .ci{width:68px;height:68px;}
+.ansbar .cbtn.hang .ci{background:#e9544b;}
+.ansbar .cbtn.ans .ci{background:#07c160;}
+.ansbar .cbtn.ans{color:#fff;}
+.ansbar .cbtn span:last-child{font-size:12.5px;color:rgba(255,255,255,.9);}
+
+/* 对方画面模糊 / 字号 */
+#remote.blurred{filter:blur(14px) saturate(.9);transform:scale(1.04);}
+#remote .tag{display:none;}
+#remote .fb-tip{display:none;}
+.msgs{bottom:calc(224px + env(safe-area-inset-bottom));max-height:28vh;}
+body.ringing .msgs{display:none;}
+</style>
+</head>
+<body>
+<script src="migrate-old.js?v=7"></script>
+
+<div class="call" id="call">
+
+  <!-- 对方立绘 -->
+  <div id="remote"></div>
+
+  <!-- 我方摄像头 -->
+  <div id="selfBox">
+    <video id="cam" autoplay muted playsinline></video>
+    <div class="camfall" id="camFall">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></div>
+      <div class="t1" id="camFallTxt">正在打开前置摄像头…</div>
+      <div class="retry" id="camRetry">重试</div>
+    </div>
+    <div class="mtag">我</div>
+  </div>
+
+  <!-- 顶部 -->
+  <div class="topbar">
+    <button class="hide-pill" id="minBtn">隐藏</button>
+    <div class="hd" id="hdTxt"></div>
+    <div class="tbr">
+      <button class="tb-btn" id="swapBtn" aria-label="切换大小窗">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3.6" width="12.4" height="9.2" rx="2"/>
+          <rect x="12.4" y="10.6" width="8.6" height="9.6" rx="2"/>
+        </svg>
+      </button>
+      <button class="tb-btn" id="lilyBtn" aria-label="设置立绘">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.2" y="4.8" width="17.6" height="14.4" rx="2.6"/>
+          <circle cx="8.6" cy="9.9" r="1.7"/>
+          <path d="M3.6 16.4l4.4-3.9 3.3 2.9 3.1-2.6 5.9 5.1"/>
+        </svg>
+      </button>
+      <button class="tb-btn" id="cText" aria-label="文字交流">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.4 12c0 4-3.8 7.2-8.4 7.2a9.9 9.9 0 01-2.7-.37L4.4 20.2l1.3-3.2A6.9 6.9 0 013.6 12c0-4 3.8-7.2 8.4-7.2s8.4 3.2 8.4 7.2z"/>
+          <path d="M8.6 11.6h6.8M8.6 14.2h4.2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 呼叫中的名字 / 三点（接通后隐藏） -->
+  <div class="who" id="whoBox">
+    <div class="nm" id="nm">—</div>
+    <div class="tm" id="tm"><span class="wxdots"><i></i><i></i><i></i></span></div>
+  </div>
+
+  <!-- 通话中消息 -->
+  <div class="msgs" id="msgs"></div>
+
+  <!-- 控制条：第一行 麦克风/扬声器/摄像头，第二行 模糊背景/挂断/翻转 -->
+  <div class="ctrls">
+    <div class="row r1">
+      <button class="cbtn on" id="cMute">
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="3.4" width="6" height="10.2" rx="3"/>
+            <path d="M5.8 11.4a6.2 6.2 0 0012.4 0M12 17.6v3"/>
+          </svg>
+        </span>
+        <span id="muteTxt">麦克风已开</span>
+      </button>
+      <button class="cbtn on" id="cSpk">
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.4 9.6h3.2L12 6v12L7.6 14.4H4.4z"/>
+            <path d="M15.6 9.2a4 4 0 010 5.6M18 6.8a7.6 7.6 0 010 10.4"/>
+          </svg>
+        </span>
+        <span id="spkTxt">扬声器已开</span>
+      </button>
+      <button class="cbtn on" id="cCam">
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="13" height="12" rx="2"/>
+            <path d="M16 10l5-3v10l-5-3z"/>
+          </svg>
+        </span>
+        <span id="camTxt">摄像头已开</span>
+      </button>
+    </div>
+    <div class="row r2">
+      <button class="cbtn" id="cBlur">
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.6" y="4.4" width="16.8" height="15.2" rx="3"/>
+            <path d="M7.6 9.4h.01M12 9.4h.01M16.4 9.4h.01M7.6 13h.01M12 13h.01M16.4 13h.01M7.6 16.6h.01M12 16.6h.01M16.4 16.6h.01"/>
+          </svg>
+        </span>
+        <span id="blurTxt">模糊背景</span>
+      </button>
+      <button class="cbtn hang" id="cHang">
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.4 13.2c4.9-5.5 12.3-5.5 17.2 0l-2.4 2.4-2.6-1.7v-2.1a11.6 11.6 0 00-7.2 0v2.1L5.8 15.6z"/>
+          </svg>
+        </span>
+        <span>挂断</span>
+      </button>
+      <button class="cbtn" id="cFlip">
+        <span class="ci">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8.6h3.2l1.5-2.2h6.6l1.5 2.2H20a1.4 1.4 0 011.4 1.4v7.2A1.4 1.4 0 0120 18.6H4a1.4 1.4 0 01-1.4-1.4V10A1.4 1.4 0 014 8.6z"/>
+            <path d="M9.6 13.6a3 3 0 115.2 2"/>
+            <path d="M14.4 15.9l.6-2.1 1.9.9"/>
+          </svg>
+        </span>
+        <span>翻转</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 来电应答 -->
+  <div class="ansbar">
+    <button class="cbtn hang" id="cRej">
+      <span class="ci">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.4 13.2c4.9-5.5 12.3-5.5 17.2 0l-2.4 2.4-2.6-1.7v-2.1a11.6 11.6 0 00-7.2 0v2.1L5.8 15.6z"/>
+        </svg>
+      </span>
+      <span>拒绝</span>
+    </button>
+    <button class="cbtn ans" id="cAns">
+      <span class="ci">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.4 10.8c4.9 5.5 12.3 5.5 17.2 0l-2.4-2.4-2.6 1.7v2.1a11.6 11.6 0 01-7.2 0V10.1L5.8 8.4z"/>
+        </svg>
+      </span>
+      <span>接听</span>
+    </button>
+  </div>
+
+  <!-- 输入栏 -->
+  <div class="ibar" id="ibar">
+    <div class="field">
+      <input id="ti" type="text" placeholder="发消息…" autocomplete="off" enterkeyhint="send">
+    </div>
+    <button class="send off" id="sendBtn">发送</button>
+    <button class="kb" id="kbBtn" aria-label="收起输入">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="6" width="18" height="11.4" rx="2.4"/>
+        <path d="M7 10h.01M11 10h.01M15 10h.01M17.6 13H6.4"/>
+        <path d="M9 20.4l1.6-2.2h3.2l1.6 2.2"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 立绘面板 -->
+  <div class="sheet" id="sheet">
+    <div class="scard">
+      <div class="sttl">视频通话立绘</div>
+      <div class="sbtn primary" id="upBtn">从相册上传立绘
+        <input type="file" class="sfile" id="upFile" accept="image/*">
+      </div>
+      <div class="sbtn" id="resetBtn">恢复默认头像</div>
+      <div class="shint" id="shint">没有弹出相册？当前 App 内置浏览器可能不允许直接选图，请改用系统浏览器（Chrome / Safari）打开本页再试。</div>
+      <div class="sbtn last" id="sheetCancel">取消</div>
+    </div>
+  </div>
+
+  <!-- 结束 -->
+  <div class="endbox" id="endbox">
+    <div class="endcard">
+      <div class="et" id="endTitle">通话已结束</div>
+      <div class="es" id="endSub">通话时长 00:00</div>
+      <div class="eb green" id="endBack">返回聊天</div>
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script src="ringtone.js?v=20"></script>
+<script>
+(function(){
+"use strict";
+
+var $ = function(id){ return document.getElementById(id); };
+var P = new URLSearchParams(location.search);
+var EMBED = P.get('embed') === '1';
+var RESUME = P.get('resume') === '1';
+var RESUME_CONNECTED = P.get('connected') === '1';
+var RESUME_T = Math.max(0, parseFloat(P.get('t') || '0') || 0);
+function postCall(o){
+  try{ if(EMBED && parent && parent !== window) parent.postMessage(o, '*'); }catch(e){}
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+var toastTimer = null;
+function toast(msg){
+  var el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+}
+
+/* ================= 会话对象 ================= */
+var GRADS = [
+  ['#5b7cfa','#8a5bfa'],['#f2a05b','#e06d5b'],['#3fbf9f','#2f8fbf'],
+  ['#c95bf2','#8a5bfa'],['#5bbff2','#3f7fbf'],['#8a8a8f','#4c4c52'],
+  ['#f25b8a','#c93f5b'],['#8fbf3f','#4c8f2f'],['#f2c95b','#c9932f'],
+  ['#5bf2a0','#2f8f6a']
+];
+var dream = {
+  /* 第24轮：不再默认示例梦角 */
+  key: P.get('name') || '',
+  name: P.get('nm') ? decodeURIComponent(P.get('nm')) : (P.get('name') || ''),
+  avatar: P.get('av') ? decodeURIComponent(P.get('av')) : '',
+  grad: parseInt(P.get('g') || '0', 10) || 0
+};
+try{
+  var saved = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+  for(var i = 0; i < saved.length; i++){
+    if(saved[i] && saved[i].name === dream.name){
+      if(!dream.avatar && saved[i].avatar) dream.avatar = saved[i].avatar;
+      break;
+    }
+  }
+}catch(e){}
+
+var grad = GRADS[dream.grad % GRADS.length];
+function gradCss(){ return 'linear-gradient(150deg,' + grad[0] + ',' + grad[1] + ')'; }
+function initial(){ return (dream.name || '梦').slice(-1); }
+
+$('nm').textContent = dream.name;
+document.title = dream.name;
+
+/* 立绘：本地保存，重新进入仍生效 */
+var LILY_KEY = 'vc_lily:' + dream.name;
+var lily = '';
+try{ lily = localStorage.getItem(LILY_KEY) || ''; }catch(e){}
+
+function renderRemote(){
+  var box = $('remote');
+  if(lily){
+    box.innerHTML = '<img src="' + esc(lily) + '" alt=""><div class="rmask"></div>'
+      + '<div class="tag">' + esc(dream.name) + '</div>';
+  }else{
+    box.innerHTML = (dream.avatar ? '<img class="avbg" src="' + esc(dream.avatar) + '" alt="">' : '')
+      + '<div class="fallback">'
+      + '<div class="bigav" style="background:' + gradCss() + '">'
+      + (dream.avatar ? '<img src="' + esc(dream.avatar) + '" alt="">' : esc(initial()))
+      + '</div>'
+      + '<div class="fb-tip">点左上角可上传立绘作为通话背景</div>'
+      + '</div><div class="rmask"></div>'
+      + '<div class="tag">' + esc(dream.name) + '</div>';
+  }
+}
+renderRemote();
+
+/* ================= 通话状态 ================= */
+var callState = 'calling';   // calling | active | ended
+var startedAt = 0;
+var tickTimer = null;
+var connected = false;
+
+function mmss(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+}
+function fmtClock(ts){
+  var d = new Date(ts);
+  var h = d.getHours(), mi = d.getMinutes();
+  return (h < 10 ? '0' + h : h) + ':' + (mi < 10 ? '0' + mi : mi);
+}
+
+function setTm(html){ $('tm').innerHTML = html; if(EMBED) postCall({ wxcall:'state', time:(($('clock')||{}).textContent || (String(html).match(/\d{2}:\d{2}/)||[''])[0]), text:($('tm').textContent || '正在通话').slice(0,20) }); }
+
+/* 呼叫 / 来电 / 接通后计时；?dir=in 表示对方来电 */
+var DIR_IN = P.get('dir') === 'in';
+var acceptTimer = null, ringTimer = null;
+var OUT_RING_SECONDS = 30, RING_SECONDS = 30;
+
+function connect(at){
+  if(callState !== 'calling' && callState !== 'ringing') return;
+  if(!EMBED && window.WCCRingtone) WCCRingtone.stop();
+  clearTimeout(acceptTimer);
+  clearInterval(acceptTimer);
+  clearTimeout(ringTimer);
+  clearInterval(ringTimer);
+  callState = 'active';
+  document.body.classList.remove('ringing');
+  connected = true;
+  startedAt = at || Date.now();
+  if(EMBED) postCall({ wxcall:'connected', at: startedAt });
+  setTm('<span id="clock" style="display:none">00:00</span>');
+  var el = $('clock'); if(el) el.textContent = mmss((Date.now() - startedAt) / 1000);
+  /* 图三：计时在顶部正中，名字/三点收起 */
+  if($('whoBox')) $('whoBox').classList.add('gone');
+  tickTimer = setInterval(function(){
+    var c = $('clock');
+    var txt = mmss((Date.now() - startedAt) / 1000);
+    if(c) c.textContent = txt;
+    if(callState === 'active' && $('hdTxt')) $('hdTxt').textContent = txt;
+  }, 1000);
+  /* 接通后对方先开口（较高概率） */
+  setTimeout(function(){
+    if(callState !== 'active') return;
+    if(Math.random() < 0.72) pushVoice(pickLine(VOICE_LINES));
+    else pushText(pickLine(TEXT_LINES));
+  }, 1400 + Math.random() * 1200);
+  scheduleSpontaneous();
+}
+
+/* 去电：接通 / 忙线 / 拒绝 / 30 秒未应答 */
+function placeCall(){
+  callState = 'calling';
+  setTm('<span class="wxdots"><i></i><i></i><i></i></span>');
+  if($('hdTxt')) $('hdTxt').textContent = '';
+  var r = Math.random();
+  if(r < 0.14){
+    acceptTimer = setTimeout(function(){ if(callState === 'calling') endCall('对方忙线中'); }, 4200 + Math.random() * 1800);
+  }else if(r < 0.28){
+    acceptTimer = setTimeout(function(){ if(callState === 'calling') endCall('对方已拒绝'); }, 5200 + Math.random() * 2200);
+  }else if(r < 0.72){
+    acceptTimer = setTimeout(function(){ if(callState === 'calling') connect(); }, 3200 + Math.random() * 3200);
+  }else{
+    var left = OUT_RING_SECONDS;
+    acceptTimer = setInterval(function(){
+      if(callState !== 'calling'){ clearInterval(acceptTimer); return; }
+      left--;
+      if(left <= 0){ clearInterval(acceptTimer); endCall('对方无应答'); return; }
+      setTm('正在呼叫… ' + left + ' 秒未应答');
+    }, 1000);
+  }
+}
+
+/* 来电：30 秒未接听自动未接听 */
+function incomingCall(){
+  callState = 'ringing';
+  document.body.classList.add('ringing');
+  setTm('<span class="wxdots"><i></i><i></i><i></i></span>');
+  if(!EMBED && window.WCCRingtone) WCCRingtone.start();
+  /* 微信来电时自己也在预览，所以这里就把摄像头打开（失败会自动显示占位） */
+  try{ if(!camStream && typeof startCam === 'function') startCam(); }catch(e){}
+  var left = RING_SECONDS;
+  ringTimer = setInterval(function(){
+    if(callState !== 'ringing'){ clearInterval(ringTimer); return; }
+    left--;
+    if(left <= 0){ clearInterval(ringTimer); endCall('未接听'); return; }
+  }, 1000);
+}
+
+/* 结束通话 */
+function endCall(reason){
+  if(callState === 'ended') return;
+  callState = 'ended';
+  if(!EMBED && window.WCCRingtone) WCCRingtone.stop();
+  clearTimeout(acceptTimer);
+  clearInterval(acceptTimer);
+  clearTimeout(ringTimer);
+  clearInterval(ringTimer);
+  if(tickTimer){ clearInterval(tickTimer); tickTimer = null; }
+  if(spontTimer){ clearTimeout(spontTimer); spontTimer = null; }
+  stopCam();
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+
+  var dur = connected ? mmss((Date.now() - startedAt) / 1000) : '00:00';
+  var sec = connected ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
+  if(EMBED) postCall({ wxcall:'ended', reason: reason || '通话已结束', connected: !!connected, duration: dur, seconds: sec, endedAt: Date.now() });
+  $('endTitle').textContent = reason || '通话已结束';
+  $('endSub').textContent = connected ? ('通话时长 ' + dur) : (reason === '对方忙线中' ? '对方忙线中' : (reason === '对方已拒绝' ? '对方已拒绝' : '对方未接听'));
+  setTm('通话已结束');
+  $('endbox').classList.add('show');
+  document.querySelectorAll('.mv.playing').forEach(function(n){ n.classList.remove('playing'); });
+  /* 第二十轮：与语音通话一致 —— 落通话记录、清全局状态、自动回聊天 */
+  if(!EMBED){
+    recordCall(reason, !!connected, sec, dur);
+    try{ if(window.WCCCall) WCCCall.end(); }catch(e){}
+    clearTimeout(autoBackTimer);
+    autoBackTimer = setTimeout(leaveToChat, 1200);
+  }
+}
+
+/* ================= 立绘层大小窗互换 ================= */
+$('swapBtn').addEventListener('click', function(){
+  var c = $('call');
+  c.classList.toggle('swap');
+  toast(c.classList.contains('swap') ? '已放大我的画面' : '已放大对方画面');
+});
+
+/* ================= 摄像头 ================= */
+var camStream = null;
+var facing = 'user';
+var camOK = false;
+
+function camFail(msg){
+  camOK = false;
+  $('selfBox').classList.remove('cam-on');
+  $('camFall').classList.remove('hide');
+  $('camFallTxt').textContent = msg;
+  $('camFall').querySelector('.ic').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>';
+}
+function camOn(){
+  camOK = true;
+  $('selfBox').classList.add('cam-on');
+  $('camFall').classList.add('hide');
+}
+function stopCam(){
+  if(camStream){
+    try{ camStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    camStream = null;
+  }
+  var v = $('cam');
+  try{ v.srcObject = null; }catch(e){}
+}
+
+function startCam(which){
+  facing = which || 'user';
+  if(callState === 'ended') return;
+  stopCam();
+  $('camFallTxt').textContent = '正在打开前置摄像头…';
+  /* 第37轮：统一取流入口。{exact:'environment'} 在只有前置摄像头的机型上会直接
+     OverconstrainedError，media-guard 会自动降级重试，不再一进通话就黑屏。 */
+  var _vcP = (window.WCCMedia && WCCMedia.getStream)
+    ? WCCMedia.getStream({ video: { facingMode: facing === 'user' ? 'user' : { exact: 'environment' } }, audio: false }, 'video')
+    : (navigator.mediaDevices && navigator.mediaDevices.getUserMedia
+        ? navigator.mediaDevices.getUserMedia({ video:true })
+        : Promise.reject(Object.assign(new Error('no getUserMedia'), { name:'NotSupported' })));
+  _vcP.then(function(stream){
+    if(callState === 'ended'){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+    camStream = stream;
+    var v = $('cam');
+    v.srcObject = stream;
+    var p = v.play();
+    if(p && p.catch) p.catch(function(){});
+    camOn();
+  }).catch(function(err){
+    /* 第37轮：文案统一交给 media-guard（能区分 http 非安全上下文 / 权限被拒 / 设备占用） */
+    var m = (window.WCCMedia && WCCMedia.text) ? WCCMedia.text(err, 'video') : '摄像头未开启';
+    if(!m) m = '摄像头未开启';
+    camFail(m);
+  });
+}
+$('camRetry').addEventListener('click', function(){
+  $('camFallTxt').textContent = '正在打开前置摄像头…';
+  startCam(facing === 'user' ? 'user' : 'user');
+});
+$('cFlip').addEventListener('click', function(){
+  if(!camStream){ startCam('user'); toast('正在打开摄像头'); return; }
+  var next = facing === 'user' ? 'environment' : 'user';
+  facing = next;
+  startCam(next);
+  toast(next === 'user' ? '已切换前置摄像头' : '已切换后置摄像头');
+});
+startCam('user');
+
+/* ================= 静音 / 扬声器 / 摄像头 / 模糊背景（视觉状态；通话为模拟，未采集麦克风） ================= */
+var muted = false;
+$('cMute').addEventListener('click', function(){
+  muted = !muted;
+  this.classList.toggle('on', !muted);
+  $('muteTxt').textContent = muted ? '麦克风已关' : '麦克风已开';
+  toast(muted ? '麦克风已关闭，对方听不到你' : '麦克风已打开');
+});
+var speakerOn = true;
+$('cSpk').addEventListener('click', function(){
+  speakerOn = !speakerOn;
+  this.classList.toggle('on', speakerOn);
+  $('spkTxt').textContent = speakerOn ? '扬声器已开' : '扬声器已关';
+  toast(speakerOn ? '已切换到扬声器' : '已切换到听筒');
+});
+/* 摄像头开关：关掉就只留黑屏占位，再点重新申请 */
+var camShown = true;
+$('cCam').addEventListener('click', function(){
+  if(callState === 'ended') return;
+  camShown = !camShown;
+  this.classList.toggle('on', camShown);
+  $('camTxt').textContent = camShown ? '摄像头已开' : '摄像头已关';
+  if(!camShown){
+    stopCam();
+    $('selfBox').classList.remove('cam-on');
+    $('camFall').classList.remove('hide');
+    $('camFallTxt').textContent = '摄像头已关';
+  }else{
+    startCam(facing === 'user' ? 'user' : 'environment');
+  }
+  toast(camShown ? '摄像头已打开' : '摄像头已关闭');
+});
+/* 模糊背景：给对方画面加一层高斯模糊 */
+var blurOn = false;
+$('cBlur').addEventListener('click', function(){
+  blurOn = !blurOn;
+  this.classList.toggle('on', blurOn);
+  $('blurTxt').textContent = blurOn ? '背景已模糊' : '模糊背景';
+  $('remote').classList.toggle('blurred', blurOn);
+  toast(blurOn ? '对方画面已模糊' : '已恢复清晰画面');
+});
+
+/* ================= 消息渲染 ================= */
+var msgsEl = $('msgs');
+function scrollBottom(){
+  requestAnimationFrame(function(){ msgsEl.scrollTop = msgsEl.scrollHeight; });
+}
+function avatarInner(){
+  if(dream.avatar) return '<img src="' + esc(dream.avatar) + '" alt="">';
+  return esc(initial());
+}
+function sys(text){
+  var d = document.createElement('div');
+  d.className = 'msys';
+  d.textContent = text;
+  msgsEl.appendChild(d);
+  scrollBottom();
+}
+function pushText(text){
+  var row = document.createElement('div');
+  row.className = 'mrow';
+  row.innerHTML = '<div class="mav" style="background:' + gradCss() + '">' + avatarInner() + '</div>'
+    + '<div class="mb">' + esc(text) + '</div>';
+  msgsEl.appendChild(row);
+  scrollBottom();
+}
+function pushMine(text){
+  var row = document.createElement('div');
+  row.className = 'mrow me';
+  row.innerHTML = '<div class="mb">' + esc(text) + '</div>';
+  msgsEl.appendChild(row);
+  scrollBottom();
+}
+
+/* 语音字卡：气泡 + 时长 + 字幕（点击朗读） */
+function pushVoice(line){
+  var dur = line.dur || (3 + Math.floor(Math.random() * 6));
+  var bars = '';
+  for(var i = 0; i < 11; i++){
+    bars += '<i style="height:' + (5 + Math.floor(Math.random() * 10)) + 'px"></i>';
+  }
+  var wrap = document.createElement('div');
+  wrap.className = 'mrow';
+  wrap.innerHTML = '<div class="mav" style="background:' + gradCss() + '">' + avatarInner() + '</div>'
+    + '<div class="mv">'
+    +   '<div class="vbar"><span class="wave">' + bars + '</span><span class="dur">' + dur + '"</span></div>'
+    +   '<div class="cap">' + esc(line.text) + '</div>'
+    + '</div>';
+  msgsEl.appendChild(wrap);
+  scrollBottom();
+
+  var mv = wrap.querySelector('.mv');
+  var vbar = wrap.querySelector('.vbar');
+  vbar.addEventListener('click', function(){
+    if(line.url){
+      document.querySelectorAll('.mv.playing').forEach(function(n){ n.classList.remove('playing'); });
+      mv.classList.add('playing');
+      var a = new Audio(line.url);
+      a.onended = a.onerror = function(){ mv.classList.remove('playing'); };
+      a.play().catch(function(){ mv.classList.remove('playing'); });
+      clearTimeout(speakTimer);
+      speakTimer = setTimeout(function(){ mv.classList.remove('playing'); }, Math.max(1, dur) * 1000);
+    }else{
+      playVoice(mv, dur, line.text);
+    }
+  });
+  /* 第二十二轮：对方发来的语音字卡进窗口就直接播，模拟真在打电话 */
+  setTimeout(function(){
+    if(callState !== 'active') return;
+    if(line.url){
+      var au = new Audio(line.url);
+      mv.classList.add('playing');
+      au.onended = au.onerror = function(){ mv.classList.remove('playing'); };
+      au.play().catch(function(){
+        mv.classList.remove('playing');
+        playVoice(mv, dur, line.text);
+      });
+      clearTimeout(speakTimer);
+      speakTimer = setTimeout(function(){ mv.classList.remove('playing'); }, Math.max(1, dur) * 1000);
+    }else{
+      playVoice(mv, dur, line.text);
+    }
+  }, 260);
+}
+
+var speakTimer = null;
+function playVoice(node, dur, text){
+  document.querySelectorAll('.mv.playing').forEach(function(n){ n.classList.remove('playing'); });
+  node.classList.add('playing');
+  try{
+    if(window.speechSynthesis && window.SpeechSynthesisUtterance){
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    }
+  }catch(e){}
+  clearTimeout(speakTimer);
+  speakTimer = setTimeout(function(){ node.classList.remove('playing'); }, Math.max(1, dur) * 1000);
+}
+
+/* ================= 字卡台词（通用示例，不含参考图内容） ================= */
+var VOICE_LINES = [
+  { text:'我在，你说吧，屏幕开着呢。', dur:4 },
+  { text:'刚才信号有点卡，你再说一遍好不好。', dur:6 },
+  { text:'别急着挂，我还想再看看你。', dur:5 },
+  { text:'这边有点吵，等我戴一下耳机。', dur:6 },
+  { text:'你今天看起来有点累，早点休息。', dur:7 },
+  { text:'我一会儿可能要出门，先跟你说一声。', dur:7 },
+  { text:'嗯，我听着呢，继续。', dur:3 },
+  { text:'要不要把镜头转过去让我看看周围？', dur:6 }
+];
+var TEXT_LINES = [
+  '你那边光线有点暗，把灯开一下吧。',
+  '刚在忙，现在专心跟你说话。',
+  '这个角度挺好的，别动。',
+  '我先记一下，等会儿跟你说细节。',
+  '有点困了，但还想再聊一会儿。',
+  '你今天说话的语气不太一样。',
+  '等我一下，倒杯水就回来。',
+  '刚才那句我没听清，打字给我看看？'
+];
+function pickLine(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+function libVoiceCards(){
+  try{
+    var st = JSON.parse(localStorage.getItem('wcc_cards_v2') || 'null');
+    var cards = st && st.cards ? st.cards : [];
+    return cards.filter(function(c){ return c && c.type === 'voice' && c.text; })
+      .map(function(c){ return { text:c.text, dur:(c.voice && c.voice.dur) || 4, url:(c.voice && c.voice.src) || '' }; });
+  }catch(e){ return []; }
+}
+function pickCallVoice(){
+  var lib = libVoiceCards();
+  if(lib.length && Math.random() < 0.55) return pickLine(lib);
+  return pickLine(VOICE_LINES);
+}
+
+/* 对方随机主动发语音字卡 */
+var spontTimer = null;
+function scheduleSpontaneous(){
+  clearTimeout(spontTimer);
+  spontTimer = setTimeout(function(){
+    if(callState !== 'active') return;
+    if(Math.random() < 0.34){
+      if(Math.random() < 0.7) pushVoice(pickCallVoice());
+      else pushText(pickLine(TEXT_LINES));
+    }
+    scheduleSpontaneous();
+  }, 12000 + Math.random() * 9000);
+}
+
+/* ================= 文字输入 ================= */
+var callEl = $('call'), ti = $('ti'), sendBtn = $('sendBtn');
+function openTyping(){
+  callEl.classList.add('typing');
+  setTimeout(function(){ ti.focus(); }, 60);
+  scrollBottom();
+}
+function closeTyping(){
+  callEl.classList.remove('typing');
+  ti.blur();
+  scrollBottom();
+}
+$('cText').addEventListener('click', function(){
+  if(callState === 'ended') return;
+  if(callEl.classList.contains('typing')) closeTyping();
+  else openTyping();
+});
+$('kbBtn').addEventListener('click', closeTyping);
+ti.addEventListener('input', function(){
+  sendBtn.classList.toggle('off', !ti.value.trim());
+});
+ti.addEventListener('focus', function(){
+  setTimeout(function(){ msgsEl.scrollTop = msgsEl.scrollHeight; }, 260);
+});
+function doSend(){
+  var v = ti.value.trim();
+  if(!v) return;
+  if(callState === 'ended'){ toast('通话已结束'); return; }
+  pushMine(v);
+  ti.value = '';
+  sendBtn.classList.add('off');
+  maybeReply(v);
+}
+sendBtn.addEventListener('click', doSend);
+ti.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); doSend(); }
+});
+
+/* 对方按概率回复：文字字卡 / 语音字卡 */
+function maybeReply(userText){
+  if(callState !== 'active'){
+    /* 呼叫中发送的文字，接通后再回 */
+    setTimeout(function(){ if(callState === 'active') maybeReply(userText); }, 2600);
+    return;
+  }
+  var p = 0.8;
+  if(/[?？]/.test(userText)) p = 0.9;          /* 提问更容易回 */
+  if(userText.length > 26) p = 0.74;
+  if(Math.random() > p) return;
+  var delay = 900 + Math.random() * 1500;
+  setTimeout(function(){
+    if(callState !== 'active') return;
+    if(Math.random() < 0.46) pushVoice(pickCallVoice());
+    else pushText(pickLine(TEXT_LINES));
+  }, delay);
+}
+
+/* ================= 立绘上传 ================= */
+var sheet = $('sheet'), shint = $('shint'), upWatch = null;
+function openSheet(){ sheet.classList.add('show'); shint.classList.remove('show'); }
+function closeSheet(){
+  sheet.classList.remove('show');
+  if(upWatch){ clearTimeout(upWatch); upWatch = null; }
+}
+$('lilyBtn').addEventListener('click', openSheet);
+$('sheetCancel').addEventListener('click', closeSheet);
+sheet.addEventListener('click', function(e){ if(e.target === sheet) closeSheet(); });
+
+function setLily(dataUrl){
+  lily = dataUrl || '';
+  try{
+    if(lily) localStorage.setItem(LILY_KEY, lily);
+    else localStorage.removeItem(LILY_KEY);
+  }catch(e){ toast('图片较大，本次有效但未能保存'); }
+  renderRemote();
+}
+/* 压缩到长边 1280，避免 localStorage 超限 */
+function readCompressed(file, cb){
+  var fr = new FileReader();
+  fr.onerror = function(){ cb(null); };
+  fr.onload = function(){
+    var img = new Image();
+    img.onerror = function(){ cb(fr.result); };
+    img.onload = function(){
+      var MAXE = 1280;
+      var w = img.width, h = img.height;
+      var sc = Math.min(1, MAXE / Math.max(w, h));
+      w = Math.round(w * sc); h = Math.round(h * sc);
+      try{
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(cv.toDataURL('image/jpeg', 0.86));
+      }catch(e){ cb(fr.result); }
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+$('upFile').addEventListener('click', function(){
+  if(upWatch) clearTimeout(upWatch);
+  upWatch = setTimeout(function(){
+    upWatch = null;
+    if(sheet.classList.contains('show')) shint.classList.add('show');
+  }, 2400);
+});
+$('upFile').addEventListener('change', function(){
+  if(upWatch){ clearTimeout(upWatch); upWatch = null; }
+  var f = this.files && this.files[0];
+  try{ this.value = ''; }catch(e){}
+  if(!f) return;
+  if(f.type && f.type.indexOf('image/') !== 0){ toast('请选择图片文件'); return; }
+  toast('正在处理立绘…');
+  readCompressed(f, function(src){
+    if(!src){ toast('图片读取失败'); return; }
+    setLily(src);
+    closeSheet();
+    toast('立绘已设为通话背景');
+  });
+});
+$('resetBtn').addEventListener('click', function(){
+  setLily('');
+  closeSheet();
+  toast('已恢复默认头像');
+});
+/* ================= 挂断 / 返回 ================= */
+function chatUrl(){
+  return 'chat.html?name=' + encodeURIComponent(dream.key || dream.name)
+    + '&g=' + dream.grad
+    + (dream.avatar ? '&av=' + encodeURIComponent(dream.avatar) : '')
+    + '&from=call';
+}
+$('cHang').addEventListener('click', function(){
+  endCall(connected ? '通话已结束' : (DIR_IN ? '已拒绝' : '已取消呼叫'));
+});
+$('cAns').addEventListener('click', function(){
+  if(DIR_IN && callState === 'ringing'){ document.body.classList.remove('ringing'); connect(); }
+});
+$('cRej').addEventListener('click', function(){
+  if(callState !== 'ringing') return;
+  endCall('已拒绝');
+});
+$('minBtn').addEventListener('click', function(){
+  if(EMBED) postCall({ wxcall:'min' });
+  else toast('在聊天页打开的通话才能缩成悬浮窗');
+});
+$('endBack').addEventListener('click', function(){
+  if(EMBED){ postCall({ wxcall:'end' }); return; }
+  leaveToChat();
+});
+/* 第二十轮：去掉「留在此页」，挂断自动回聊天；并补齐通话记录 + 导航栈清理 */
+var autoBackTimer = null;
+function callRecordStatus(reason, connected, sec, side){
+  if(connected || sec > 0) return '通话时长 ' + mmss(sec);
+  reason = String(reason || '');
+  if(side === 'in'){
+    if(/拒绝/.test(reason)) return '已拒绝';
+    if(/接听|无人|未接|忙|取消/.test(reason)) return '未接来电';
+    return reason || '未接来电';
+  }
+  if(/忙/.test(reason)) return '对方忙线';
+  if(/拒绝/.test(reason)) return '对方已拒绝';
+  if(/未接|无人|超时/.test(reason)) return '对方未接听';
+  if(/取消/.test(reason)) return '已取消';
+  return reason || '未接通';
+}
+function recordCall(reason, connected, sec, dur){
+  try{
+    var key = dream.key || dream.name;
+    if(!key) return;
+    var side = DIR_IN ? 'in' : 'out';
+    var rec = {
+      type:'call', side:side, kind:'video',
+      status:callRecordStatus(reason, connected, sec, side),
+      startedAt: startedAt || Date.now(),
+      endedAt: Date.now(),
+      durationSec: Math.max(0, sec || 0)
+    };
+    if(window.WCCMsg && WCCMsg.append) WCCMsg.append(key, [rec]);
+    else{
+      var k2 = 'wechat_msgs_' + key;
+      var arr = JSON.parse(localStorage.getItem(k2) || '[]');
+      if(!Array.isArray(arr)) arr = [];
+      arr.push(rec); localStorage.setItem(k2, JSON.stringify(arr.slice(-400)));
+    }
+    /* 第55轮：通话结束后他有机会补一句（接了才回，没接不回，避免「没接还在说话」） */
+    if(connected && window.WCCReact){
+      try{ WCCReact.reply('call', { key: key }); }catch(e){}
+    }
+  }catch(e){}
+}
+function leaveToChat(){
+  try{
+    var st = JSON.parse(sessionStorage.getItem('wcc_nav_stack_v1') || '[]');
+    if(Array.isArray(st)){
+      st = st.filter(function(u){ return !/^(voice-call|video-call)\.html/i.test(String(u || '')); });
+      sessionStorage.setItem('wcc_nav_stack_v1', JSON.stringify(st));
+    }
+  }catch(e){}
+  try{ document.body.classList.remove('in-call'); }catch(e){}
+  location.replace(chatUrl());
+}
+
+/* 页面隐藏时释放摄像头 */
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){
+    if(speakTimer){ clearTimeout(speakTimer); speakTimer = null; }
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  }else if(callState === 'active' && !camStream){
+    startCam(facing);
+  }
+});
+
+/* 启动：resume=1 从跨页悬浮窗接回；否则按 dir 进来电或去电 */
+/* 第二十轮：独立视频通话页也登记全局通话状态 */
+if(!EMBED && window.WCCCall){
+  try{
+    WCCCall.begin({ kind:'video', dir:(DIR_IN ? 'in' : 'out'), dreamKey:(dream.key || dream.name), dreamName:dream.name, avatar:dream.avatar || '', grad:dream.grad || 3, force:true });
+  }catch(e){}
+}
+if(RESUME && RESUME_CONNECTED){
+  connect(Date.now() - RESUME_T * 1000);
+  setTimeout(function(){ var el = $('clock'); if(el) el.textContent = mmss((Date.now() - startedAt) / 1000); }, 80);
+}else if(DIR_IN){
+  incomingCall();
+}else{
+  placeCall();
+}
+
+/* 调试出口 */
+window.__vc = {
+  get state(){ return callState; },
+  get msgs(){ return msgsEl.children.length; },
+  get camOK(){ return camOK; },
+  connect: connect, end: endCall,
+  pushText: pushText, pushVoice: pushVoice, setLily: setLily,
+  get lily(){ return !!lily; }
+};
+})();
+</script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="travel-reminder.js?v=16"></script><script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>聊天记录管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M8 10h16v11H14l-4 3v-3H8z' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .scroll{padding:10px 12px calc(32px + env(safe-area-inset-bottom))}
+  .hero{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:15px 14px;margin-bottom:12px}
+  .hero .big{display:flex;align-items:baseline;gap:6px;font-size:26px;font-weight:650;letter-spacing:-.02em}
+  .hero .big span{font-size:12px;font-weight:400;color:var(--c-text-2)}
+  .hero p{margin:7px 0 0;font-size:11.5px;color:var(--c-text-2);line-height:1.8}
+  .metrics{display:flex;gap:8px;margin-top:12px}
+  .metric{flex:1;background:var(--c-bg-panel);border-radius:11px;padding:9px 10px}
+  .metric b{display:block;font-size:15px;font-weight:650}
+  .metric i{display:block;font-style:normal;font-size:10px;color:var(--c-text-3);margin-top:3px}
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:4px 13px 8px;margin-bottom:12px}
+  .sec > h3{margin:11px 0 3px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .sec > h3 em{font-style:normal;font-size:10.5px;color:var(--c-text-3);font-weight:400;margin-left:auto}
+  .rw{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:.5px solid var(--c-line)}
+  .sec > h3 + .rw{border-top:0}
+  .rw .tx{flex:1;min-width:0}
+  .rw .tx b{display:block;font-size:13px;font-weight:500}
+  .rw .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.55}
+  .rw .go{border:0;background:none;color:var(--c-text-3);font-size:16px;padding:0 2px}
+  .rw .val{font-size:12px;color:var(--c-text-3);flex:0 0 auto}
+  .btnrow{display:flex;gap:9px;margin:11px 0 5px}
+  .btn{flex:1;height:40px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px}
+  .btn.ghost{background:var(--c-bg-panel);color:var(--c-text);border:.5px solid var(--c-line)}
+  .btn.danger{background:rgba(224,77,64,.12);color:#e04d40;border:.5px solid rgba(224,77,64,.3)}
+  .hintbar{font-size:10.5px;color:var(--c-text-3);line-height:1.75;padding:4px 2px 10px}
+  .bar{height:5px;border-radius:3px;background:var(--c-line);overflow:hidden;margin-top:7px}
+  .bar i{display:block;height:100%;background:var(--c-brand);border-radius:3px}
+  .sw{width:46px;height:27px;border-radius:14px;border:0;background:var(--c-line-strong);position:relative;transition:.16s;flex:0 0 auto}
+  .sw:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.16s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw.on{background:var(--c-brand)}
+  .sw.on:after{left:22px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .empty{font-size:11.5px;color:var(--c-text-3);padding:12px 0 8px;text-align:center}
+  .chatrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:.5px solid var(--c-line)}
+  .chatrow .avs{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#9fd8b6,#6fc79a);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600;flex:0 0 auto}
+  .chatrow .tx{flex:1;min-width:0}
+  .chatrow .tx b{display:block;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chatrow .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chatrow .del{border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text-2);font-size:11px;height:28px;padding:0 10px;border-radius:8px;flex:0 0 auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">聊天记录管理</div>
+    <div class="sp"></div>
+  </header>
+  <main class="scroll">
+    <div class="hero">
+      <div class="big" id="msgTotal">0<span>条消息</span></div>
+      <p id="msgSub">正在统计本机的聊天数据…</p>
+      <div class="metrics">
+        <div class="metric"><b id="mChats">0</b><i>个会话</i></div>
+        <div class="metric"><b id="mCards">0</b><i>张字卡</i></div>
+        <div class="metric"><b id="mSize">0</b><i>占用空间</i></div>
+      </div>
+    </div>
+
+    <section class="sec">
+      <h3>数据管理 <em>全部保存在这台设备上</em></h3>
+      <div class="rw"><span class="tx"><b>导出全部数据</b><i>聊天记录、字卡、设置打包成一个 JSON 文件</i></span><button class="go" id="expBtn">›</button></div>
+      <div class="rw"><span class="tx"><b>导入全部数据</b><i>从之前导出的文件恢复，同名会话会被覆盖</i></span><button class="go" id="impBtn">›</button></div>
+      <div class="btnrow">
+        <button class="btn danger" id="clearAll">清空所有聊天记录</button>
+      </div>
+      <div class="hintbar">清空前请先导出备份，这一步不可撤销。</div>
+    </section>
+
+    <section class="sec">
+      <h3>会话 <em id="chatCount"></em></h3>
+      <div id="chatList"><div class="empty">还没有会话记录</div></div>
+    </section>
+
+    <section class="sec">
+      <h3>存储占用 <em id="storePct"></em></h3>
+      <div id="storeList"></div>
+      <div class="rw">
+        <span class="tx"><b>收图省空间</b><i>收到的图片压缩后再保存，聊天记录能存更久</i></span>
+        <button class="sw" id="saveSpace"></button>
+      </div>
+    </section>
+
+    <div class="hintbar">
+      数据只在本机浏览器里，换设备或清缓存会一起消失。重要记录建议定期导出。
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="impFile" accept="application/json,.json" style="display:none">
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var tT = null;
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(tT); tT = setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+  function sizeOf(str){ return String(str || '').length * 2; }   /* UTF-16 估算 */
+  function fmt(n){
+    if(!n) return '0 B';
+    if(n < 1024) return n + ' B';
+    if(n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(2) + ' MB';
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+  /* 键 → 人话分类 */
+  var KIND = [
+    ['wechat_msgs_', '聊天记录'],
+    ['wechat_rel_', '好友关系'],
+    ['wechat_moments', '朋友圈动态'],
+    ['wcc_cards_v2', '字卡库'],
+    ['wcc_mall_inbox_', '礼物 / 商城信箱'],
+    ['wcc_gift', '礼物'],
+    ['wcc_ringtone', '来电铃声'],
+    ['wechat_dreams', '梦角数据'],
+    ['wcc_theme', '外观'],
+    ['wcc_beauty', '美化设置'],
+    ['wcc_sense', '现实感应'],
+    ['wcc_prob', '概率设置'],
+    ['wcc_settings', '设置项'],
+    ['wcc_nav', '导航'],
+    ['wcc_chatpref', '会话设置'],
+    ['wcc_fav', '收藏'],
+    ['wcc_me', '我的资料']
+  ];
+  function kindOf(k){
+    for(var i = 0; i < KIND.length; i++){
+      if(k.indexOf(KIND[i][0]) === 0) return KIND[i][1];
+    }
+    return '其它';
+  }
+
+  var chats = [];       /* [{key, name, count, size}] */
+  function scan(){
+    var total = 0, bytes = 0, out = [];
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k == null) continue;
+      var v = localStorage.getItem(k) || '';
+      var b = sizeOf(k) + sizeOf(v);
+      bytes += b;
+      out.push({ k:k, b:b });
+      if(k.indexOf('wechat_msgs_') === 0){
+        var arr = [];
+        try{ arr = JSON.parse(v) || []; }catch(e){ arr = []; }
+        if(!Array.isArray(arr)) arr = [];
+        var name = k.replace('wechat_msgs_', '');
+        var last = '';
+        for(var j = arr.length - 1; j >= 0; j--){
+          var m = arr[j];
+          if(m && (m.type === 'text' || m.type === 'voice')){ last = m.text || m.card || ''; break; }
+          if(m && m.type === 'image'){ last = '[图片]'; break; }
+          if(m && m.type === 'ask'){ last = '[提问] ' + (m.q || ''); break; }
+        }
+        chats.push({ key:name, name:name, count:arr.length, size:b, last:last, raw:arr });
+        total += arr.length;
+      }
+    }
+    out.sort(function(a, b){ return b.b - a.b; });
+    chats.sort(function(a, b){ return b.count - a.count; });
+    return { total:total, bytes:bytes, keys:out };
+  }
+
+  function paint(){
+    chats = [];
+    var s = scan();
+    $('#msgTotal').innerHTML = s.total + '<span>条消息</span>';
+    $('#msgSub').textContent = s.total
+      ? ('共 ' + chats.length + ' 个会话，全部存在这台设备上')
+      : '还没有聊天记录，去和梦角聊两句吧';
+    $('#mChats').textContent = chats.length;
+    $('#mSize').textContent = fmt(s.bytes);
+
+    var cards = 0;
+    try{
+      var raw = JSON.parse(localStorage.getItem('wcc_cards_v2') || 'null');
+      cards = (raw && raw.cards) ? raw.cards.length : 0;
+    }catch(e){}
+    $('#mCards').textContent = cards;
+
+    /* 会话列表 */
+    var box = $('#chatList');
+    $('#chatCount').textContent = chats.length ? (chats.length + ' 个') : '';
+    if(!chats.length){
+      box.innerHTML = '<div class="empty">还没有会话记录</div>';
+    }else{
+      box.innerHTML = chats.map(function(c, i){
+        return '<div class="chatrow">'
+          + '<div class="avs">' + esc((c.name || '梦').slice(-1)) + '</div>'
+          + '<div class="tx"><b>' + esc(c.name) + '</b><i>' + c.count + ' 条 · ' + fmt(c.size)
+          + (c.last ? (' · ' + esc(String(c.last).slice(0, 16))) : '') + '</i></div>'
+          + '<button class="del" data-del="' + i + '">清理</button></div>';
+      }).join('');
+    }
+
+    /* 存储明细：按分类汇总，取前 8 */
+    var agg = {};
+    s.keys.forEach(function(o){
+      var kd = kindOf(o.k);
+      agg[kd] = (agg[kd] || 0) + o.b;
+    });
+    var list = Object.keys(agg).map(function(k){ return { n:k, b:agg[k] }; })
+      .sort(function(a, b){ return b.b - a.b; }).slice(0, 8);
+    var top = list.length ? list[0].b : 1;
+    $('#storeList').innerHTML = list.length ? list.map(function(o){
+      var pct = Math.max(3, Math.round(o.b / top * 100));
+      return '<div class="rw"><span class="tx"><b>' + esc(o.n) + '</b>'
+        + '<div class="bar"><i style="width:' + pct + '%"></i></div></span>'
+        + '<span class="val">' + fmt(o.b) + '</span></div>';
+    }).join('') : '<div class="empty">暂无可统计的数据</div>';
+    $('#storePct').textContent = '共 ' + fmt(s.bytes);
+
+    /* 收图省空间：记住开关 */
+    var on = true;
+    try{ on = localStorage.getItem('wcc_save_space_v1') !== '0'; }catch(e){}
+    $('#saveSpace').classList.toggle('on', on);
+  }
+
+  $('#chatList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-del]');
+    if(!b) return;
+    var i = Number(b.getAttribute('data-del'));
+    var c = chats[i];
+    if(!c) return;
+    if(!confirm('清理「' + c.name + '」的 ' + c.count + ' 条聊天记录？这一步不可撤销。')) return;
+    try{ localStorage.removeItem('wechat_msgs_' + c.key); }catch(err){}
+    toast('已清理「' + c.name + '」');
+    paint();
+  });
+
+  $('#clearAll').addEventListener('click', function(){
+    if(!chats.length){ toast('本来就没有聊天记录'); return; }
+    if(!confirm('清空全部 ' + chats.length + ' 个会话？建议先导出备份。')) return;
+    chats.forEach(function(c){
+      try{ localStorage.removeItem('wechat_msgs_' + c.key); }catch(e){}
+    });
+    toast('已清空全部聊天记录');
+    paint();
+  });
+
+  $('#expBtn').addEventListener('click', function(){
+    var data = { app:'梦境字卡', ver:1, at:new Date().toISOString(), data:{} };
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k == null) continue;
+      data.data[k] = localStorage.getItem(k);
+    }
+    var blob = new Blob([JSON.stringify(data)], { type:'application/json' });
+    var a = document.createElement('a');
+    var d = new Date();
+    function two(n){ return String(n).padStart(2, '0'); }
+    a.href = URL.createObjectURL(blob);
+    a.download = '梦境字卡备份_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate())
+      + '_' + two(d.getHours()) + two(d.getMinutes()) + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('已导出 ' + fmt(sizeOf(JSON.stringify(data))) + ' 的数据');
+  });
+
+  $('#impBtn').addEventListener('click', function(){ $('#impFile').click(); });
+  $('#impFile').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    try{ this.value = ''; }catch(e){}
+    if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var obj = null;
+      try{ obj = JSON.parse(String(fr.result)); }catch(e){ toast('文件不是有效的备份'); return; }
+      if(!obj || !obj.data || typeof obj.data !== 'object'){ toast('文件格式不对'); return; }
+      var n = 0;
+      if(!confirm('导入会覆盖同名的现有数据，确定继续？')) return;
+      Object.keys(obj.data).forEach(function(k){
+        try{ localStorage.setItem(k, obj.data[k]); n++; }catch(e){}
+      });
+      toast('已导入 ' + n + ' 项数据，正在刷新…');
+      setTimeout(function(){ location.reload(); }, 900);
+    };
+    fr.onerror = function(){ toast('文件读取失败'); };
+    fr.readAsText(f);
+  });
+
+  $('#saveSpace').addEventListener('click', function(){
+    var on = !this.classList.contains('on');
+    this.classList.toggle('on', on);
+    try{ localStorage.setItem('wcc_save_space_v1', on ? '1' : '0'); }catch(e){}
+    toast(on ? '已开启收图省空间' : '已关闭，图片按原图保存');
+  });
+
+  $('#backBtn').addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.back('settings.html'); else location.href = 'settings.html';
+  });
+
+  paint();
+  window.WCCRecords = { repaint: paint };
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

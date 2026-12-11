@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>设置</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  /* 说明文字不再被 .sec 的 overflow:hidden 裁掉：允许换行，最多 3 行 */
+  .sec .row .rd{white-space:normal;overflow:hidden;text-overflow:unset;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.5}
+  .ver{text-align:center;color:var(--fg3);font-size:10.5px;padding:18px 0 8px}
+  .grp{padding:12px 14px 2px;font-size:11px;color:var(--fg3);letter-spacing:1px}
+  .pr{padding:10px 14px 12px;border-bottom:.5px solid var(--line)}
+  .pr:last-child{border-bottom:0}
+  .pr .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .pr .nm{font-size:13px;color:var(--fg)}
+  .pr .ds{font-size:10.5px;color:var(--fg3);margin-top:2px;line-height:1.55}
+  .pr .mt{flex:1;min-width:0}
+  .ph{padding:16px 14px;font-size:12px;color:var(--fg3);line-height:1.6}
+  .pr .vl{font-size:12.5px;color:var(--c-acc-4);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .pr input[type=range]{width:100%;margin:9px 0 0;height:22px;-webkit-appearance:none;background:transparent}
+  /* 轨道配色走令牌：填充段跟主题主色，未填充段走 --c-line-strong。
+   原先写死 #9fd6a8（固定绿）+ rgba(255,255,255,.12)（浅色下隐形），
+   换到樱粉/杏粉等浅色预设时既撞色又看不见轨道。 */
+  .pr input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--c-brand) 0%,var(--c-brand) var(--pc,50%),var(--c-line-strong) var(--pc,50%),var(--c-line-strong) 100%)}
+  .pr input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--c-brand) 0%,var(--c-brand) var(--pc,50%),var(--c-line-strong) var(--pc,50%),var(--c-line-strong) 100%)}
+  .pr input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--c-bg-card);box-shadow:0 2px 8px rgba(0,0,0,.32)}
+  .pr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--c-bg-card);margin-top:-6px;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .seg3{display:flex;gap:6px;padding:10px 14px 4px}
+  .seg3 button{flex:1;height:34px;border-radius:9px;border:.5px solid var(--line);background:var(--card2);color:var(--fg2);font-size:12px}
+  .seg3 button.on{border-color:var(--c-brand);background:var(--c-brand-weak);color:var(--c-acc-1)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;padding:6px 14px 12px}
+  .chips button{padding:6px 11px;border-radius:8px;border:.5px solid var(--line);background:var(--card2);font-size:11.5px;color:var(--fg2)}
+  .chips button.on{border-color:var(--c-brand);background:var(--c-brand-weak);color:var(--c-acc-1)}
+  .dots{display:flex;gap:8px;padding:6px 14px 14px}
+  .dots i{width:26px;height:26px;border-radius:50%;display:block;border:2px solid transparent}
+  .dots i.on{border-color:var(--c-line-strong)}
+  .pv{margin:4px 14px 14px;padding:12px;border-radius:14px;background:var(--card);border:.5px solid var(--line)}
+  .pv .line{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+  .pv .line.out{flex-direction:row-reverse}
+  .pv .av{width:28px;height:28px;border-radius:6px;background:var(--c-bg-bubble-in);flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--c-text);overflow:hidden}
+  .pv .bubble{padding:7px 10px;font-size:13px;border-radius:8px;background:var(--c-bg-bubble-in);color:var(--c-text);max-width:74%}
+  .pv .out .bubble{background:var(--c-bubble-out,#9fd6a8);color:var(--c-bubble-out-t,#191919)}
+  .pv .tip{font-size:10.5px;color:var(--fg3);text-align:center;margin-top:2px}
+  .hintbar{padding:2px 14px 10px;font-size:10.5px;color:var(--fg3);line-height:1.7}
+  .btnrow{padding:10px 14px 20px;display:flex;gap:8px}
+  .btnrow .btn{flex:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">设置</div>
+  </header>
+  <div class="view" id="view">
+
+    <!-- 第十八轮：概率与美化收成两个入口，不再一条条铺在设置主页 -->
+    <div class="sec" style="margin-top:10px">
+      <button class="row" id="goProb"><span class="rm"><span class="rt">概率调节</span><span class="rd">TA 有多主动、多爱发消息、多久发一次朋友圈，都在这里</span></span><span class="rv" id="probSum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goBeauty"><span class="rm"><span class="rt">美化中心</span><span class="rd">气泡、头像、顶部底边栏、弹窗、CSS 样式库</span></span><span class="rv" id="beautySum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goFeat"><span class="rm"><span class="rt">功能开关</span><span class="rd">商城、外卖、礼物、朋友圈、通话等 9 项的开关</span></span><span class="rv" id="featSum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goNotify"><span class="rm"><span class="rt">新消息通知</span><span class="rd">横幅、提示音、悬浮层、没回就查岗</span></span><span class="rv" id="notifySum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goSense"><span class="rm"><span class="rt">方位感应</span><span class="rd">走近时的距离与触感字卡，频次和样式都能调</span></span><span class="rv" id="senseSum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goRecords"><span class="rm"><span class="rt">聊天记录管理</span><span class="rd">消息与存储占用、导出导入备份、按会话清理</span></span><span class="rv" id="recordsSum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goTrans"><span class="rm"><span class="rt">翻译</span><span class="rd">收到的外文字卡自动翻成中文，译文可以说人话、带方言味</span></span><span class="rv" id="transSum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="goRegion"><span class="rm"><span class="rt">地区与时区</span><span class="rd">梦角所在国家 / 城市，决定「他那边几点」与时间差的算法</span></span><span class="rv" id="regionSum">—</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <!-- 1.5 互动频率（已并入 settings-prob.html 的「节奏」组，这里隐藏只留控件给旧脚本） -->
+    <div class="sec" id="paceSec" style="display:none">
+      <div class="row" style="align-items:flex-start;padding:14px">
+        <span class="rm"><span class="rt">互动频率</span><span class="rd">查岗和提醒喝水的节奏，拉到你舒服的位置。改完立刻生效。</span></span>
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">多久没回就查岗</span><span class="vl" id="checkVal">25 分钟</span></div>
+        <input type="range" min="0" max="120" step="5" value="25" id="checkRange">
+        <div style="font-size:10.5px;color:var(--c-text-2);margin-top:2px">0 = 不主动查岗</div>
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">提醒喝水间隔</span><span class="vl" id="waterVal">2 小时</span></div>
+        <input type="range" min="0" max="300" step="15" value="120" id="waterRange">
+        <div style="font-size:10.5px;color:var(--c-text-2);margin-top:2px">0 = 不提醒喝水</div>
+      </div>
+    </div>
+
+        <!-- 1. 概率调节（已收进独立页 settings-prob.html，这里只保留隐藏容器兼容旧脚本） -->
+    <div class="sec" id="probSec" style="display:none">
+      <div class="row" style="align-items:flex-start;padding:14px">
+        <span class="rm"><span class="rt">概率调节</span><span class="rd">决定这个站点的「活性」：他多主动，全看这里。拖动即时生效，松手存盘。</span></span>
+      </div>
+      <div id="probBox"></div>
+      <div class="btnrow">
+        <button class="btn ghost" id="resetProb">恢复默认概率</button>
+      </div>
+    </div>
+<!-- 2. 功能开关 / 铃声 / 自检（已收进 settings-features.html，这里隐藏只留容器兼容旧脚本） -->
+    <div class="sec" id="featSec" style="display:none">
+      <div class="row" style="align-items:flex-start;padding:14px">
+        <span class="rm"><span class="rt">功能开关</span><span class="rd">关掉后对应入口会被拦住，页面也会显示关闭提示。改完立刻生效。</span></span>
+      </div>
+      <div id="featBox"></div>
+      <button class="row" id="ringRow"><span class="rm"><span class="rt">来电铃声</span><span class="rd">5 种预设（含静音），也可以上传自己的音频</span></span><span class="rv" id="ringVal">清铃</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" id="selfCheckRow"><span class="rm"><span class="rt">一键自检</span><span class="rd">跑一遍主要功能：数据、商城、券、字卡、通话页、铃声</span></span><span class="rv">开始 →</span></button>
+    </div>
+
+    <!-- 3. 通知（已收进 settings-notify.html，这里隐藏只留容器兼容旧脚本） -->
+    <div class="sec" id="notifySec" style="display:none">
+      <div class="row"><span class="rm"><span class="rt">新消息通知</span><span class="rd">他发消息时在页面顶部弹横幅</span></span><button class="sw on" data-sw="notify"></button></div>
+      <div class="row"><span class="rm"><span class="rt">允许显示在其他应用上层</span><span class="rd">开启后走系统通知（需授权），并允许查岗弹窗盖在最上层</span></span><button class="sw" data-sw="overlay"></button></div>
+      <div class="row"><span class="rm"><span class="rt">消息提示音</span></span><button class="sw on" data-sw="sound"></button></div>
+      <div class="row"><span class="rm"><span class="rt">长时间没回就查岗</span><span class="rd">超过 25 分钟没动静，按上面的「查岗」概率弹报备窗</span></span><button class="sw on" data-sw="keepalive"></button></div>
+      <div class="btnrow">
+        <button class="btn ghost" id="tryBanner">试一条横幅</button>
+        <button class="btn ghost" id="tryCheck">试查岗弹窗</button>
+      </div>
+      <div class="hintbar" id="permHint"></div>
+    </div>
+
+        <!-- 3. 美化中心（已整体搬到 settings-beauty.html，这里隐藏只留容器兼容旧脚本） -->
+    <div class="sec" id="beautySec" style="display:none">
+      <div class="row" style="align-items:flex-start;padding:14px">
+        <span class="rm"><span class="rt">美化中心</span><span class="rd">十组都能调，改一下上面预览就变，松手全站同步。</span></span>
+      </div>
+
+      <div class="grp">① 全局：日夜模式</div>
+      <div class="seg3" id="modeSeg">
+        <button data-mode="auto">跟随系统</button>
+        <button data-mode="dark">夜间</button>
+        <button data-mode="light">日间</button>
+      </div>
+
+      <div class="grp">① 全局：整套预设（七套，每套自带日夜两版）</div>
+      <div class="chips" id="prsSeg"></div>
+
+      <div class="grp">① 全局：页面背景（四个栏整块换底）</div>
+      <div class="chips" id="bgSeg"></div>
+
+      <div class="grp">② 气泡形态</div>
+      <div class="chips" id="bubSeg">
+        <button data-bub="round">圆角</button>
+        <button data-bub="pill">胶囊</button>
+        <button data-bub="sharp">直角</button>
+        <button data-bub="glass">毛玻璃</button>
+        <button data-bub="outline">描边</button>
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">气泡圆角</span><span class="vl" id="radVal">5px</span></div>
+        <input type="range" min="0" max="18" value="5" id="radRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">正文字号</span><span class="vl" id="fsVal">15px</span></div>
+        <input type="range" min="13" max="19" value="15" id="fsRange">
+      </div>
+
+      <div class="grp">③ 布局：上下宽度</div>
+      <div class="pr">
+        <div class="hd"><span class="nm">顶栏高度</span><span class="vl" id="navHVal">52px</span></div>
+        <input type="range" min="40" max="76" value="52" id="navHRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">底部栏高度</span><span class="vl" id="tabHVal">56px</span></div>
+        <input type="range" min="44" max="84" value="56" id="tabHRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">列表行高</span><span class="vl" id="rowHVal">52px</span></div>
+        <input type="range" min="44" max="80" value="52" id="rowHRange">
+      </div>
+
+      <div class="grp">④ 头像</div>
+      <div class="pr">
+        <div class="hd"><span class="nm">头像圆角</span><span class="vl" id="avVal">6px</span></div>
+        <input type="range" min="0" max="50" value="6" id="avRange">
+      </div>
+      <div class="chips" id="frmSeg">
+        <button data-frm="none">无</button>
+        <button data-frm="ring">细环</button>
+        <button data-frm="glow">光晕</button>
+        <button data-frm="gold">金边</button>
+      </div>
+
+      <div class="grp">⑤ 毛玻璃：顶栏 / 底栏 / 对话框</div>
+      <div class="chips" id="glassSeg">
+        <button data-glass="on">开启</button>
+        <button data-glass="tint">绿色半透明</button>
+        <button data-glass="off">关闭</button>
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">模糊强度</span><span class="vl" id="blurVal">22px</span></div>
+        <input type="range" min="0" max="48" value="22" id="blurRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">不透明度</span><span class="vl" id="opaVal">62%</span></div>
+        <input type="range" min="30" max="96" value="62" id="opaRange">
+      </div>
+
+      <div class="grp">⑥ 列表间距</div>
+      <div class="pr">
+        <div class="hd"><span class="nm">条目间距</span><span class="vl" id="gapVal">0px</span></div>
+        <input type="range" min="0" max="16" value="0" id="gapRange">
+      </div>
+
+      <div class="grp">⑦ 输入区</div>
+      <div class="pr">
+        <div class="hd"><span class="nm">输入框圆角</span><span class="vl" id="inRVal">8px</span></div>
+        <input type="range" min="0" max="24" value="8" id="inRRange">
+      </div>
+
+      <div class="grp">⑧ 悬浮窗（一起听那条）</div>
+      <div class="chips" id="fltSeg">
+        <button data-flt="glass">毛玻璃</button>
+        <button data-flt="pill">胶囊</button>
+        <button data-flt="card">卡片</button>
+      </div>
+
+      <div class="grp">⑨ 动效</div>
+      <div class="chips" id="animSeg">
+        <button data-anim="slide">滑入</button>
+        <button data-anim="fade">淡入</button>
+        <button data-anim="none">不动</button>
+      </div>
+      <div class="row"><span class="rm"><span class="rt">按压反馈</span><span class="rd">点按时轻微缩放</span></span><button class="sw on" id="swPress"></button></div>
+      <div class="row"><span class="rm"><span class="rt">卡片描边阴影</span><span class="rd">关掉后更扁平</span></span><button class="sw on" id="swShadow"></button></div>
+
+      <div class="grp">⑩ 感应弹窗</div>
+      <div class="chips" id="senseStyleSeg">
+        <button data-sst="glass">毛玻璃</button>
+        <button data-sst="solid">实底</button>
+        <button data-sst="tint">绿色半透明</button>
+      </div>
+
+      <div class="grp">主色（与预设二选一，选了主色回到微信风）</div>
+      <div class="dots" id="accSeg">
+        <i data-acc="mint" style="background:#9fd6a8"></i>
+        <i data-acc="blue" style="background:#7fb2f0"></i>
+        <i data-acc="rose" style="background:#efa3b6"></i>
+        <i data-acc="gold" style="background:#e2c07a"></i>
+        <i data-acc="green" style="background:#5fd39a"></i>
+      </div>
+
+      <div class="pv" id="preview">
+        <div class="line"><div class="av">梦</div><div class="bubble">在干嘛呢。突然有点想你。</div></div>
+        <div class="line out"><div class="av">我</div><div class="bubble">在改东西，等下回你。</div></div>
+        <div class="line"><div class="av">梦</div><div class="bubble">好，我不催你。</div></div>
+        <div class="tip">这是实时预览，真页面同步生效</div>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" id="resetBeauty">恢复默认</button>
+        <button class="btn" id="dropBeauty">就这样</button>
+      </div>
+    </div>
+<!-- 4. 方位感应（已收进 settings-sense.html，这里隐藏只留容器兼容旧脚本） -->
+    <div class="sec" id="senseSec" style="display:none">
+      <div class="row" style="align-items:flex-start;padding:14px">
+        <span class="rm"><span class="rt">方位感应</span><span class="rd">不可主动触发。走近型会报距离，触感型是一句体感字卡。</span></span>
+      </div>
+      <div class="row" style="padding:12px 14px">
+        <span class="rm"><span class="rt">总开关</span><span class="rd" id="sensState">已开启</span></span>
+        <button class="btn ghost" id="sensToggle" style="height:30px;padding:0 14px;font-size:12px">关闭</button>
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">两次之间最少间隔</span><span class="vl" id="sgVal">2 小时</span></div>
+        <input type="range" min="1" max="8" step="1" value="2" id="sgRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">每天最多</span><span class="vl" id="dmVal">3 次</span></div>
+        <input type="range" min="0" max="6" step="1" value="3" id="dmRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">起始距离</span><span class="vl" id="smVal">5 米</span></div>
+        <input type="range" min="3" max="10" step="1" value="5" id="smRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">每格递减</span><span class="vl" id="stVal">1 米</span></div>
+        <input type="range" min="0.5" max="2" step="0.5" value="1" id="stRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">刷新间隔</span><span class="vl" id="tkVal">1.4 秒</span></div>
+        <input type="range" min="800" max="2500" step="100" value="1400" id="tkRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">走近占比</span><span class="vl" id="waVal">40%</span></div>
+        <input type="range" min="0" max="100" step="5" value="40" id="waRange">
+      </div>
+      <div class="grp">弹窗位置</div>
+      <div class="seg3" id="posSeg">
+        <button data-pos="top">上</button>
+        <button data-pos="mid">中</button>
+        <button data-pos="bottom">下</button>
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">浮层透明度</span><span class="vl" id="vlVal">35%</span></div>
+        <input type="range" min="0" max="80" step="5" value="35" id="vlRange">
+      </div>
+      <div class="pr">
+        <div class="hd"><span class="nm">字号</span><span class="vl" id="sfVal">15px</span></div>
+        <input type="range" min="13" max="20" step="1" value="15" id="sfRange">
+      </div>
+      <div class="grp">动效</div>
+      <div class="chips" id="moSeg">
+        <button data-mo="fade">淡入</button>
+        <button data-mo="breathe">呼吸</button>
+        <button data-mo="blur">模糊聚焦</button>
+        <button data-mo="none">无动效</button>
+      </div>
+      <div class="chips" id="swSeg">
+        <button data-sw="foot">脚步声</button>
+        <button data-sw="vib">震动</button>
+        <button data-sw="night">深夜模式</button>
+        <button data-sw="step">用「步」代「米」</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" id="sensTryApproach">预览走近</button>
+        <button class="btn" id="sensTryTouch">预览触感</button>
+      </div>
+      <div class="hintbar">这一层是氛围，不能删改文案；不想看就关掉总开关。</div>
+    </div>
+
+    <div class="sec">
+      <button class="row" data-act="account"><span class="rm"><span class="rt">账号与安全</span><span class="rd">本机资料与登录状态</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" data-act="privacy"><span class="rm"><span class="rt">隐私</span></span><span class="rv">本机存储</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" data-go="services.html"><span class="rm"><span class="rt">服务管理</span><span class="rd">控制「服务」页显示哪些入口</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="row" data-act="about"><span class="rm"><span class="rt">关于本站</span></span><span class="rv">梦境字卡</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="ver">梦境字卡 · 本地静态版 · 第十五轮</div>
+    <div style="padding:8px 12px 26px"><button class="btn danger" id="btnClear">清理本机缓存</button></div>
+  </div>
+</div>
+<div class="mask" id="infoMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="infoTitle">账号与安全</h3>
+    <p id="infoSub"></p>
+    <div id="infoBody" style="padding:2px 16px 8px"></div>
+    <div class="acts"><button class="btn ghost" data-close>关闭</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="me-store.js"></script>
+<script src="wallet.js"></script>
+<script src="mall-store.js?v=14"></script>
+<script src="react-core.js?v=1"></script>
+<script src="mall-ui.js?v=14"></script>
+<script src="features.js?v=13"></script>
+<script src="update-check.js?v=1"></script>
+<script src="ringtone.js?v=20"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(s){return document.querySelector(s);};
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+  var SK='wcc_settings_v1', PK='wcc_prob_v1', BK='wcc_beauty_v1';
+  var toastTimer=null;
+  function toast(t){var el=$('.toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1700);}
+  function rd(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');if(v&&typeof v==='object')return v;}catch(e){}return d;}
+  function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+    /* ---------- 概率（单一默认值源：prob-defaults.js / WCCProb） ----------
+     BUG-13 根因：prob-defaults.js 在本页 <script> 列表的末尾才加载，
+     首次 paintProbs() 时 WCCProb 还不存在 → ROWS 为空 → 直接写死
+     「概率模块未加载」且没有任何重试，于是这一栏永远空白。
+     现在：未就绪先显示加载提示，并轮询等待模块，就绪后自动重绘。
+     另：moment_n 是「条数」不是百分比，单独给 0–5 与「条」单位。 */
+  function probRows(){ return (window.WCCProb ? WCCProb.ROWS : []); }
+  function probs(){ return (window.WCCProb ? WCCProb.all() : {}); }
+  function paintProbs(){
+    var box=$('#probBox'); if(!box) return false;
+    var rows=probRows();
+    if(!rows.length){
+      if(box.getAttribute('data-wait')!=='1'){
+        box.setAttribute('data-wait','1');
+        box.innerHTML='<div class="ph">概率模块加载中…</div>';
+      }
+      return false;
+    }
+    box.removeAttribute('data-wait');
+    var p=probs(), html='';
+    rows.forEach(function(r){
+      if(r[0]==='grp'){ html+='<div class="grp">'+r[1]+'</div>'; return; }
+      var isCnt=(r[0]==='moment_n');
+      var max=isCnt?5:100;
+      var unit=isCnt?' 条':'%';
+      var v=(p[r[0]]===undefined?r[3]:Number(p[r[0]]));
+      html+='<div class="pr"><div class="hd"><div class="mt"><div class="nm">'+r[1]+'</div>'
+        +'<div class="ds">'+r[2]+'</div></div>'
+        +'<span class="vl" data-v="'+r[0]+'">'+v+unit+'</span></div>'
+        +'<input type="range" min="0" max="'+max+'" step="1" value="'+v+'" data-p="'+r[0]+'"'
+        +' data-unit="'+unit+'" data-max="'+max+'" style="--pc:'+Math.round(v/max*100)+'%"></div>';
+    });
+    box.innerHTML=html;
+    return true;
+  }
+  /* input 期间只更新显示，change（松手）才落库：避免拖动产生上百次写入 */
+  $('#probBox').addEventListener('input', function(e){
+    var s=e.target.closest('[data-p]'); if(!s) return;
+    var v=Number(s.value);
+    var max=Number(s.getAttribute('data-max'))||100;
+    var unit=s.getAttribute('data-unit')||'%';
+    var lab=$('#probBox [data-v="'+s.getAttribute('data-p')+'"]');
+    if(lab) lab.textContent=v+unit;
+    s.style.setProperty('--pc', Math.round(v/max*100)+'%');
+  });
+  $('#probBox').addEventListener('change', function(e){
+    var s=e.target.closest('[data-p]'); if(!s) return;
+    if(window.WCCProb) WCCProb.set(s.getAttribute('data-p'), Number(s.value));
+  });
+  if($('#resetProb')) $('#resetProb').addEventListener('click', function(){
+    if(window.WCCProb) WCCProb.reset();
+    paintProbs();
+    toast('已恢复默认概率');
+  });
+/* ---------- 互动频率 ---------- */
+  var IK='wcc_interact_v1';
+  function interactCfg(){
+    var c=rd(IK,{});
+    return {
+      checkEvery: (c.checkEvery===undefined?25:Number(c.checkEvery)),
+      waterEvery: (c.waterEvery===undefined?120:Number(c.waterEvery))
+    };
+  }
+  function waterLabel(m){
+    if(!m) return '关闭';
+    if(m<60) return m+' 分钟';
+    var h=Math.floor(m/60), r=m%60;
+    return h+' 小时'+(r?(' '+r+' 分'):'');
+  }
+  function paintInteract(){
+    var c=interactCfg();
+    $('#checkRange').value=c.checkEvery;
+    $('#checkRange').style.setProperty('--pc', Math.round(c.checkEvery/120*100)+'%');
+    $('#checkVal').textContent=c.checkEvery?('超过 '+c.checkEvery+' 分钟没回'):'不主动查岗';
+    $('#waterRange').value=c.waterEvery;
+    $('#waterRange').style.setProperty('--pc', Math.round(c.waterEvery/300*100)+'%');
+    $('#waterVal').textContent=c.waterEvery?('每 '+waterLabel(c.waterEvery)):'不提醒';
+  }
+  $('#checkRange').addEventListener('input',function(){
+    var v=Number(this.value); var c=interactCfg(); c.checkEvery=v; wr(IK,c);
+    this.style.setProperty('--pc', Math.round(v/120*100)+'%');
+    $('#checkVal').textContent=v?('超过 '+v+' 分钟没回'):'不主动查岗';
+  });
+  $('#waterRange').addEventListener('input',function(){
+    var v=Number(this.value); var c=interactCfg(); c.waterEvery=v; wr(IK,c);
+    this.style.setProperty('--pc', Math.round(v/300*100)+'%');
+    $('#waterVal').textContent=v?('每 '+waterLabel(v)):'不提醒';
+  });
+
+  /* ---------- 开关 ---------- */
+  var SW={notify:'新消息通知',overlay:'允许显示在其他应用上层',sound:'消息提示音',keepalive:'长时间没回就查岗'};
+  function isOn(k){ var s=rd(SK,{}); return s[k]===undefined ? true : s[k]!==false; }
+  function setSw(k,v){ var s=rd(SK,{}); s[k]=!!v; wr(SK,s); paintSw(); }
+  function paintSw(){ $$('[data-sw]').forEach(function(b){ b.classList.toggle('on', isOn(b.getAttribute('data-sw'))); }); }
+  $$('[data-sw]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k=b.getAttribute('data-sw'); var v=!isOn(k);
+      if(k==='overlay' && v){
+        try{
+          if('Notification' in window && Notification.permission!=='granted'){
+            Notification.requestPermission().then(function(p){
+              if(p!=='granted'){ toast('系统没给通知权限，横幅仍然照常工作'); }
+              setSw(k,true); paintPerm();
+            });
+            paintPerm();
+            return;
+          }
+        }catch(e){}
+      }
+      setSw(k,v); toast((v?'已开启：':'已关闭：')+(SW[k]||k));
+    });
+  });
+  function paintPerm(){
+    var t='';
+    try{
+      if(!('Notification' in window)) t='当前浏览器不支持系统通知，只走页面内横幅。';
+      else t='系统通知权限：'+(Notification.permission==='granted'?'已允许':(Notification.permission==='denied'?'已拒绝（可在浏览器设置里打开）':'未授权'));
+    }catch(e){ t=''; }
+    $('#permHint').textContent=t;
+  }
+
+  /* ---------- 功能开关 ---------- */
+  var FEAT=[
+    ['mall','商城','商品、购物车、结算、订单'],
+    ['takeout','外卖','商家、菜单、点给 TA'],
+    ['gift','梦境礼物','礼物、祝福、送礼'],
+    ['call','语音 / 视频通话','来电页面、接听、通话记录'],
+    ['check','查岗','报备弹窗与长时间未回查岗'],
+    ['pat','拍一拍','双击头像与互动字卡'],
+    ['ringtone','来电铃声','来电时播放预设或自定义铃声'],
+    ['moments','朋友圈','动态、点赞与评论']
+  ];
+  function paintFeat(){
+    if(!window.WCCFeatures) return;
+    var a=WCCFeatures.all();
+    $('#featBox').innerHTML=FEAT.map(function(f){
+      return '<div class="row"><span class="rm"><span class="rt">'+f[1]+'</span><span class="rd">'+f[2]+'</span></span><button class="sw'+(a[f[0]]?' on':'')+'" data-fw="'+f[0]+'"></button></div>';
+    }).join('');
+    $$('#featBox [data-fw]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var k=b.getAttribute('data-fw'); var v=!WCCFeatures.on(k);
+        WCCFeatures.set(k,v);
+        b.classList.toggle('on',v);
+        toast((v?'已开启：':'已关闭：')+(WCCFeatures.labels[k]||k));
+      });
+    });
+  }
+  $('#ringRow').addEventListener('click',function(){
+    if(window.WCCFeatures && !WCCFeatures.on('ringtone')){ toast('先在上面的功能开关里打开「来电铃声」'); return; }
+    if(!window.WCCRingtone){ toast('铃声模块还没加载'); return; }
+    WCCRingtone.openPicker(function(){
+      $('#ringVal').textContent=WCCRingtone.label();
+      toast('来电铃声已设为：'+WCCRingtone.label());
+    });
+  });
+  $('#selfCheckRow').addEventListener('click',function(){
+    if(window.WCCSelfCheck) WCCSelfCheck.open();
+    else toast('自检模块还没加载');
+  });
+
+    /* ---------- 美化中心（十组全部给真实控件） ----------
+     上一版只有第 1/2/4/7 组有滑块，其余三组（布局/毛玻璃/列表…）
+     根本没有入口，所以用户会感觉「细节调解还是不可用」。
+     这一版十组一一对应 beautify.js 的 DEF 键，并且都能即时预览 + 落库。 */
+  var BFB={mode:'auto',preset:'wechat',bg:'none',bubble:'round',radius:5,fs:15,
+    navH:52,tabH:56,rowH:52,avatarR:6,frame:'ring',glass:'on',glassBlur:22,glassOpa:62,
+    rowGap:0,inputR:8,float:'glass',msgAnim:'slide',pressFx:true,shadowOn:true,
+    senseStyle:'glass',accent:'mint'};
+  function bdef(){ return (window.WCCBeauty&&WCCBeauty.DEF)||BFB; }
+  function beauty(){
+    var D=bdef(), o={}, k;
+    for(k in D) o[k]=D[k];
+    var u=rd(BK,{});
+    for(k in u) if(u[k]!==undefined) o[k]=u[k];
+    return o;
+  }
+  function saveBeauty(patch){
+    var b=beauty(), k;
+    if(patch) for(k in patch) b[k]=patch[k];
+    wr(BK,b);
+    if(patch&&patch.mode&&window.WCCTheme) WCCTheme.setMode(patch.mode);
+    if(window.WCCBeauty) WCCBeauty.save(b);
+    else document.dispatchEvent(new Event('wcc-beauty'));
+    paintBeauty();
+  }
+  /* 滑块拖动：只预览不落库，松手才保存 —— 避免拖动时写几百次 localStorage */
+  function previewBeauty(patch){
+    var b=beauty(), k;
+    for(k in patch) b[k]=patch[k];
+    if(window.WCCBeauty) WCCBeauty.preview(b);
+    paintBeautyValues(b);
+  }
+  function setRange(id,vid,v,suf,max,min){
+    var r=$('#'+id);
+    if(r){
+      r.value=v;
+      var lo=(min===undefined?0:min), hi=(max===undefined?100:max);
+      r.style.setProperty('--pc', Math.round((Number(v)-lo)/(hi-lo)*100)+'%');
+    }
+    var t=$('#'+vid); if(t) t.textContent=v+(suf||'');
+  }
+  function markOn(sel,attr,val){
+    $$(sel).forEach(function(x){ x.classList.toggle('on', x.getAttribute(attr)===val); });
+  }
+  function paintBeautyValues(b){
+    b=b||beauty();
+    setRange('radRange','radVal',b.radius,'px',18,0);
+    setRange('fsRange','fsVal',b.fs,'px',19,13);
+    setRange('navHRange','navHVal',b.navH,'px',76,40);
+    setRange('tabHRange','tabHVal',b.tabH,'px',84,44);
+    setRange('rowHRange','rowHVal',b.rowH,'px',80,44);
+    setRange('avRange','avVal',b.avatarR,'px',50,0);
+    setRange('blurRange','blurVal',b.glassBlur,'px',48,0);
+    setRange('opaRange','opaVal',b.glassOpa,'%',96,30);
+    setRange('gapRange','gapVal',b.rowGap,'px',16,0);
+    setRange('inRRange','inRVal',b.inputR,'px',24,0);
+    markOn('#bubSeg button','data-bub',b.bubble);
+    markOn('#prsSeg button','data-prs',b.preset||'wechat');
+    markOn('#bgSeg button','data-bg',b.bg||'none');
+    markOn('#frmSeg button','data-frm',b.frame);
+    markOn('#fltSeg button','data-flt',b.float);
+    markOn('#glassSeg button','data-glass',b.glass||'on');
+    markOn('#animSeg button','data-anim',b.msgAnim||'slide');
+    markOn('#senseStyleSeg button','data-sst',b.senseStyle||'glass');
+    markOn('#accSeg i','data-acc',b.accent);
+    var sp=$('#swPress'); if(sp) sp.classList.toggle('on', b.pressFx!==false);
+    var ss=$('#swShadow'); if(ss) ss.classList.toggle('on', b.shadowOn!==false);
+  }
+  function paintBeauty(){
+    var b=beauty();
+    var mode=(window.WCCTheme && WCCTheme.mode) || b.mode || 'auto';
+    markOn('#modeSeg button','data-mode',mode);
+    paintBeautyValues(b);
+  }
+  /* 主题被别处改动时同步高亮 */
+  document.addEventListener('wcc-theme',function(){ paintBeauty(); });
+
+  /* 预设 / 背景列表：从 WCCBeauty 渲染，避免文案两处维护。
+     beautify.js 在本页排在后面，所以等它就绪再渲染，最多重试 60×100ms。 */
+  function renderPresets(){
+    var box=$('#prsSeg'); if(!box) return false;
+    var P=(window.WCCBeauty&&WCCBeauty.PRESETS)||null;
+    if(!P) return false;
+    if(box.getAttribute('data-done')!=='1'){
+      var order=['wechat','eyecare','mist','inknight','sakura','study','wire'];
+      box.innerHTML=order.filter(function(k){return P[k]}).map(function(k){
+        var p=P[k], tag=(p.mode==='dark')?'·仅深色':'';
+        return '<button data-prs="'+k+'" title="'+String(p.desc||'').replace(/"/g,'')+'">'+p.name+tag+'</button>';
+      }).join('');
+      box.setAttribute('data-done','1');
+      box.addEventListener('click',function(e){
+        var b=e.target.closest('[data-prs]'); if(!b) return;
+        var id=b.getAttribute('data-prs');
+        if(window.WCCBeauty&&WCCBeauty.setPreset) WCCBeauty.setPreset(id);
+        paintBeauty();
+        toast('已切换预设：'+((P[id]||{}).name||id));
+      });
+    }
+    paintBeauty();
+    return true;
+  }
+  function renderBg(){
+    var box=$('#bgSeg'); if(!box) return false;
+    var G=(window.WCCBeauty&&WCCBeauty.BG)||null;
+    if(!G) return false;
+    if(box.getAttribute('data-done')!=='1'){
+      var order=['none','rose','apricot','mist','mint','paper'];
+      box.innerHTML=order.filter(function(k){return G[k]}).map(function(k){
+        return '<button data-bg="'+k+'" title="'+String(G[k].desc||'')+'">'+G[k].name+'</button>';
+      }).join('');
+      box.setAttribute('data-done','1');
+      box.addEventListener('click',function(e){
+        var b=e.target.closest('[data-bg]'); if(!b) return;
+        var id=b.getAttribute('data-bg');
+        if(window.WCCBeauty&&WCCBeauty.setBg) WCCBeauty.setBg(id);
+        else saveBeauty({bg:id});
+        paintBeauty();
+        toast('页面背景：'+((G[id]||{}).name||id));
+      });
+    }
+    paintBeauty();
+    return true;
+  }
+  (function waitBeauty(){
+    if(renderPresets()&&renderBg()) return;
+    var n=0, iv=setInterval(function(){
+      if((renderPresets()&&renderBg())||++n>60) clearInterval(iv);
+    },100);
+  })();
+
+  $('#modeSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-mode]'); if(!b)return; saveBeauty({mode:b.getAttribute('data-mode')}); toast('已切换：'+b.textContent); });
+  $('#bubSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-bub]'); if(!b)return; saveBeauty({bubble:b.getAttribute('data-bub')}); });
+  $('#frmSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-frm]'); if(!b)return; saveBeauty({frame:b.getAttribute('data-frm')}); });
+  $('#fltSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-flt]'); if(!b)return; saveBeauty({float:b.getAttribute('data-flt')}); });
+  $('#glassSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-glass]'); if(!b)return; saveBeauty({glass:b.getAttribute('data-glass')}); });
+  $('#animSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-anim]'); if(!b)return; saveBeauty({msgAnim:b.getAttribute('data-anim')}); });
+  $('#senseStyleSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-sst]'); if(!b)return; saveBeauty({senseStyle:b.getAttribute('data-sst')}); });
+  $('#accSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-acc]'); if(!b)return; saveBeauty({accent:b.getAttribute('data-acc')}); });
+  if($('#swPress')) $('#swPress').addEventListener('click',function(){ saveBeauty({pressFx:!beauty().pressFx}); });
+  if($('#swShadow')) $('#swShadow').addEventListener('click',function(){ saveBeauty({shadowOn:!beauty().shadowOn}); });
+
+  /* 十个滑块：拖动预览，松手落库 */
+  [['radRange','radius',18,0],['fsRange','fs',19,13],
+   ['navHRange','navH',76,40],['tabHRange','tabH',84,44],['rowHRange','rowH',80,44],
+   ['avRange','avatarR',50,0],['blurRange','glassBlur',48,0],['opaRange','glassOpa',96,30],
+   ['gapRange','rowGap',16,0],['inRRange','inputR',24,0]].forEach(function(t){
+    var el=$('#'+t[0]); if(!el) return;
+    el.addEventListener('input',function(){
+      var v=Number(this.value), p={};
+      p[t[1]]=v;
+      this.style.setProperty('--pc', Math.round((v-t[3])/(t[2]-t[3])*100)+'%');
+      previewBeauty(p);
+    });
+    el.addEventListener('change',function(){
+      var p={}; p[t[1]]=Number(this.value);
+      saveBeauty(p);
+    });
+  });
+
+  $('#resetBeauty').addEventListener('click',function(){
+    if(window.WCCBeauty&&WCCBeauty.reset) WCCBeauty.reset();
+    else wr(BK,{});
+    if(window.WCCTheme) WCCTheme.setMode('auto');
+    paintBeauty(); toast('已恢复默认美化');
+  });
+/* ---------- 方位感应（第七章） ---------- */
+  function sens(){ return window.WCCSense; }
+  function bindSens(){
+    var S = sens();
+    if(!S){ return; }
+    var c = S.cfg();
+    var $t = $('#sensToggle');
+    function paint(){
+      var cc = S.cfg();
+      $('#sensState').textContent = cc.enabled ? '已开启' : '已关闭';
+      $t.textContent = cc.enabled ? '关闭' : '开启';
+      $('#sgVal').textContent = cc.minGapH + ' 小时';
+      $('#dmVal').textContent = (cc.dailyMax|0)===0 ? '不限（已关闭）' : cc.dailyMax + ' 次';
+      $('#smVal').textContent = cc.startM + ' 米';
+      $('#stVal').textContent = cc.stepM + ' 米';
+      $('#tkVal').textContent = (cc.tickMs/1000).toFixed(1) + ' 秒';
+      $('#waVal').textContent = cc.wApproach + '%';
+      $('#vlVal').textContent = cc.veil + '%';
+      $('#sfVal').textContent = cc.fontSize + 'px';
+      $('#sgRange').value = cc.minGapH; $('#dmRange').value = cc.dailyMax;
+      $('#smRange').value = cc.startM;  $('#stRange').value = cc.stepM;
+      $('#tkRange').value = cc.tickMs;  $('#waRange').value = cc.wApproach;
+      $('#vlRange').value = cc.veil;    $('#sfRange').value = cc.fontSize;
+      $$('#posSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-pos')===cc.pos); });
+      $$('#moSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mo')===cc.motion); });
+      $$('#swSeg button').forEach(function(b){
+        var k=b.getAttribute('data-sw');
+        var on = k==='foot'?cc.footsteps : k==='vib'?cc.vibrate : k==='night'?cc.nightOn : cc.useStepUnit;
+        b.classList.toggle('on', !!on);
+      });
+    }
+    function set(patch){ S.setCfg(patch); paint(); }
+
+    $t.addEventListener('click', function(){ set({enabled: !S.cfg().enabled}); });
+    $('#sgRange').addEventListener('change', function(){ set({minGapH: +this.value}); });
+    $('#dmRange').addEventListener('change', function(){ set({dailyMax: +this.value}); });
+    $('#smRange').addEventListener('change', function(){ set({startM: +this.value}); });
+    $('#stRange').addEventListener('change', function(){ set({stepM: +this.value}); });
+    $('#tkRange').addEventListener('change', function(){ set({tickMs: +this.value}); });
+    $('#waRange').addEventListener('change', function(){ set({wApproach: +this.value}); });
+    $('#vlRange').addEventListener('change', function(){ set({veil: +this.value}); });
+    $('#sfRange').addEventListener('change', function(){ set({fontSize: +this.value}); });
+    /* 拖动只更新显示 */
+    [['sgRange','sgVal',' 小时'],['dmRange','dmVal',' 次'],['smRange','smVal',' 米'],
+     ['stRange','stVal',' 米'],['tkRange','tkVal',' 秒'],['waRange','waVal','%'],
+     ['vlRange','vlVal','%'],['sfRange','sfVal','px']].forEach(function(t){
+      $('#'+t[0]).addEventListener('input', function(){
+        var v = t[0]==='tkRange' ? (this.value/1000).toFixed(1) : this.value;
+        $('#'+t[1]).textContent = v + t[2];
+      });
+    });
+    $('#posSeg').addEventListener('click', function(e){ var b=e.target.closest('[data-pos]'); if(b) set({pos:b.getAttribute('data-pos')}); });
+    $('#moSeg').addEventListener('click', function(e){ var b=e.target.closest('[data-mo]'); if(b) set({motion:b.getAttribute('data-mo')}); });
+    $('#swSeg').addEventListener('click', function(e){
+      var b=e.target.closest('[data-sw]'); if(!b) return; var k=b.getAttribute('data-sw');
+      if(k==='foot') set({footsteps: !S.cfg().footsteps});
+      else if(k==='vib') set({vibrate: !S.cfg().vibrate});
+      else if(k==='night') set({nightOn: !S.cfg().nightOn});
+      else set({useStepUnit: !S.cfg().useStepUnit});
+    });
+    $('#sensTryApproach').addEventListener('click', function(){ S.preview('approach'); });
+    $('#sensTryTouch').addEventListener('click', function(){ S.preview('touch'); });
+    paint();
+  }
+  // sense.js 由 chrome.js 异步注入，等它就绪
+  if(window.WCCSense) bindSens();
+  else { var _t=0; var _iv=setInterval(function(){ if(window.WCCSense){ clearInterval(_iv); bindSens(); } if(++_t>60) clearInterval(_iv); },200); }
+
+  $('#dropBeauty').addEventListener('click',function(){ saveBeauty({}); toast('已应用，全站页面都会是这个样子'); });
+
+  /* ---------- 试一下 ---------- */
+  $('#tryBanner').addEventListener('click',function(){
+    if(window.WCCInteract) WCCInteract.banner('在干嘛呢。突然有点想你。');
+    else toast('引擎还没加载');
+  });
+  $('#tryCheck').addEventListener('click',function(){
+    if(window.WCCInteract) WCCInteract.check();
+    else toast('引擎还没加载');
+  });
+
+  /* ---------- 旧条目 ---------- */
+  function info(title,sub,html){ $('#infoTitle').textContent=title; $('#infoSub').textContent=sub; $('#infoBody').innerHTML=html; $('#infoMask').classList.add('on'); }
+  $$('[data-act]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var a=b.getAttribute('data-act');
+      if(a==='account'){
+        var me=WCCMe.get();
+        info('账号与安全','所有资料只保存在这台设备的浏览器里。','<div class="sec" style="margin:0"><div class="row"><span class="rm"><span class="rt">当前昵称</span></span><span class="rv">'+String(me.name).replace(/[<>&]/g,'')+'</span></div><div class="row"><span class="rm"><span class="rt">微信号</span></span><span class="rv">'+String(me.wxid).replace(/[<>&]/g,'')+'</span></div><div class="row"><span class="rm"><span class="rt">登录状态</span></span><span class="rv">本机免登录</span></div></div>');
+      } else if(a==='privacy'){
+        info('隐私','这些开关只影响本机展示与记录。','<div class="sec" style="margin:0"><div class="row"><span class="rm"><span class="rt">隐藏手机号</span><span class="rd">在个人资料里只显示掩码</span></span><button class="sw mini on"></button></div><div class="row"><span class="rm"><span class="rt">不在本机保存头像原图</span><span class="rd">只保存压缩后的展示图</span></span><button class="sw mini on"></button></div><div class="row"><span class="rm"><span class="rt">允许梦角读取我的状态</span></span><button class="sw mini on"></button></div></div>');
+      } else if(a==='about'){
+        openAbout();
+      }
+    });
+  });
+  $$('.mask').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on');});});
+  $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('.mask').classList.remove('on');});});
+  $$('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ WCCGo(b.getAttribute('data-go')); }); });
+  $('#btnClear').addEventListener('click',function(){
+    if(!confirm('只会清理本站的临时播放状态与缓存，不会删除字卡、梦角、余额和资料。继续？')) return;
+    ['wcc_player_state_v1','wcc_music_lyrics_v3'].forEach(function(k){ localStorage.removeItem(k); });
+    toast('已清理播放缓存');
+  });
+  $('#back').addEventListener('click',function(){ if(history.length>1)history.back(); else location.href='me.html'; });
+
+  /* ============ 关于本站：检查更新 / 下载安装包（docx 第21条） ============ */
+  function openAbout(){
+    var U = window.WCCUpdate;
+    var cur = U ? U.current() : '—';
+    var app = (U && U.APP) || { name: '梦境字卡', pkg: 'com.dream.cards', apkZip: 'download/mengjing-apk.zip', apkRaw: 'download/mengjing-apk.zip' };
+    var html = ''
+      + '<div class="sec" style="margin:0">'
+      +   '<div class="row"><span class="rm"><span class="rt">当前版本</span><span class="rd">' + esc2(app.pkg) + '</span></span><span class="rv" id="upCur">' + esc2(cur) + '</span></div>'
+      +   '<div class="row"><span class="rm"><span class="rt">最新版本</span><span class="rd" id="upState">点下面按钮检查</span></span><span class="rv" id="upLatest">—</span></div>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;padding:10px 16px 0">'
+      +   '<button class="btn" id="upCheck" style="flex:1">检查更新</button>'
+      +   '<button class="btn ghost" id="upDl" style="flex:1">下载安装包</button>'
+      + '</div>'
+      + '<div id="upBox" style="padding:10px 16px 0;font-size:12px;color:var(--c-text-2);line-height:1.75"></div>'
+      + '<div style="padding:12px 16px 0;font-size:11.5px;color:var(--c-text-2);line-height:1.8">'
+      +   (U && U.isNative && U.isNative() ? '你正在用 App 打开这一页，站点资源已随安装包发布，离线也能用。' : '安装包是一个 zip，里面放着 apk。把它存到手机后，用「文件管理 / 下载」打开 zip，点里面的 apk 就能装。')
+      +   '<br>不连接真实账号、支付或票务系统；所有资料、余额和订单都保存在当前浏览器。'
+      + '</div>';
+    info('关于本站', '梦境字卡 · 本地静态版', html);
+
+    var box = document.getElementById('upBox');
+    var st = document.getElementById('upState');
+    var ol = document.getElementById('upLatest');
+    var cb = document.getElementById('upCheck');
+    var db = document.getElementById('upDl');
+
+    function paint(r){
+      if (!box) return;
+      var lines = [];
+      if (r.offline) {
+        st.textContent = '离线 · 无法连网检查';
+        ol.textContent = '—';
+        lines.push('没连上更新服务器（离线也能正常用）。当前版本 <b>' + esc2(r.cur) + '</b>。');
+      } else if (r.hasUpdate) {
+        st.textContent = '发现新版本';
+        ol.textContent = r.latest;
+        lines.push('有新版本 <b>' + esc2(r.latest) + '</b>' + (r.date ? '（' + esc2(r.date) + '）' : '') + '，当前是 ' + esc2(r.cur) + '。');
+        if (r.size) lines.push('包大小：' + esc2(r.size) + '；最低安卓 ' + esc2(r.minAndroid) + '。');
+        lines.push('点「下载安装包」保存 zip，打开 zip 点里面的 apk 安装。覆盖安装前如果签名不同，需要先卸载旧版。');
+      } else {
+        st.textContent = '已是最新';
+        ol.textContent = r.latest;
+        lines.push('已经是最新版本 <b>' + esc2(r.latest) + '</b>。');
+      }
+      if (r.notes) lines.push('<span style="opacity:.85">更新内容：' + esc2(r.notes) + '</span>');
+      box.innerHTML = lines.map(function(x){ return '<div style="margin-bottom:6px">' + x + '</div>'; }).join('');
+    }
+
+    if (cb) cb.addEventListener('click', function(){
+      cb.disabled = true; cb.textContent = '检查中…';
+      if (!window.WCCUpdate) { if (box) box.textContent = '更新模块没加载成功，刷新这一页试试。'; cb.disabled = false; cb.textContent = '检查更新'; return; }
+      WCCUpdate.check().then(function(r){ paint(r); cb.disabled = false; cb.textContent = '检查更新'; })
+        .catch(function(){ if (box) box.textContent = '检查失败，稍后再试。'; cb.disabled = false; cb.textContent = '检查更新'; });
+    });
+    if (db) db.addEventListener('click', function(){
+      var how = window.WCCUpdate ? WCCUpdate.download() : 'fail';
+      if (how === 'fail') { toast('下载失败，请手动到 download 文件夹取安装包'); return; }
+      if (how === 'native-latest') { toast('当前已是最新安装包，无需重复下载'); return; }
+      toast(how === 'native' ? '正在下载安装包…' : '已开始下载 zip，打开后点里面的 apk 安装');
+    });
+  }
+  function esc2(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+  /* BUG-13：prob-defaults.js 在本页最后才加载，这里必须带重试，
+     否则概率栏会永久停在「模块未加载」空白态。 */
+  paintSw(); paintFeat(); paintBeauty(); paintPerm(); paintInteract();
+  (function bootProb(){
+    if(paintProbs()) return;
+    var n=0, iv=setInterval(function(){
+      if(paintProbs()||++n>80) clearInterval(iv);
+    },100);
+  })();
+  if(window.WCCRingtone) $('#ringVal').textContent = WCCRingtone.label();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="mood-store.js?v=15"></script>
+<script src="chat-prefs.js?v=15"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="trans-store.js?v=1"></script>
+<script src="receipt.js?v=14"></script>
+<script src="selfcheck.js?v=15"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+<script>
+/* 第十八轮：设置主页两个收纳入口 */
+(function(){
+  var gp = document.getElementById('goProb');
+  var gb = document.getElementById('goBeauty');
+  if(gp) gp.addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.go('settings-prob.html'); else location.href = 'settings-prob.html';
+  });
+  if(gb) gb.addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.go('settings-beauty.html'); else location.href = 'settings-beauty.html';
+  });
+  try{
+    if(window.WCCProb && document.getElementById('probSum')){
+      var a = WCCProb.all(), k = (WCCProb.ROWS.filter(function(r){ return r[0] === 'proactive'; })[0] || [])[0];
+      var v = k ? a[k] : null;
+      document.getElementById('probSum').textContent = (v == null ? '32 项可调' : ('主动 ' + v + '%'));
+    }
+  }catch(e){}
+  try{
+    if(window.WCCBeauty && document.getElementById('beautySum')){
+      var c = WCCBeauty.cfg(), nm = (WCCBeauty.PRESETS[c.preset] || {}).name || '自定义';
+      document.getElementById('beautySum').textContent = nm;
+    }
+  }catch(e){}
+
+  /* 第十八轮第三批：功能开关 / 新消息通知 / 方位感应 三个收纳入口 */
+  var gf = document.getElementById('goFeat');
+  var gn = document.getElementById('goNotify');
+  var gs = document.getElementById('goSense');
+  function goTo(f){ if(window.WCCNav) WCCNav.go(f); else location.href = f; }
+  if(gf) gf.addEventListener('click', function(){ goTo('settings-features.html'); });
+  if(gn) gn.addEventListener('click', function(){ goTo('settings-notify.html'); });
+  if(gs) gs.addEventListener('click', function(){ goTo('settings-sense.html'); });
+  /* 第十九轮：梦角地区与时区 */
+  var gr = document.getElementById('goRegion');
+  if(gr) gr.addEventListener('click', function(){ goTo('settings-region.html'); });
+  /* 第二十轮：聊天记录管理（数据总览 / 导出导入 / 会话清理） */
+  var grec = document.getElementById('goRecords');
+  if(grec) grec.addEventListener('click', function(){ goTo('settings-records.html'); });
+  /* 第二十二轮：翻译（自动翻译开关 / 译文语言 / 译文口吻） */
+  var gtr = document.getElementById('goTrans');
+  if(gtr) gtr.addEventListener('click', function(){ goTo('translate-settings.html'); });
+  try{
+    var trEl = document.getElementById('transSum');
+    if(trEl && window.WCCTrans){
+      var tc = WCCTrans.cfg();
+      trEl.textContent = (tc.auto ? '' : '已关闭 · ') + WCCTrans.styleName(tc.style);
+    }
+  }catch(e){}
+  try{
+    var recEl = document.getElementById('recordsSum');
+    if(recEl){
+      var rcN = 0, rcBytes = 0;
+      for(var ri = 0; ri < localStorage.length; ri++){
+        var rk = localStorage.key(ri);
+        if(rk && rk.indexOf('wechat_msgs_') === 0){
+          try{ var ra = JSON.parse(localStorage.getItem(rk) || '[]'); rcN += (ra && ra.length) || 0; }catch(e5){}
+        }
+        if(rk) rcBytes += (rk.length + String(localStorage.getItem(rk) || '').length) * 2;
+      }
+      recEl.textContent = rcN ? (rcN + ' 条 · ' + (rcBytes < 1048576 ? Math.round(rcBytes / 1024) + 'KB' : (rcBytes / 1048576).toFixed(1) + 'MB')) : '暂无记录';
+    }
+  }catch(e6){}
+  try{
+    var rgEl = document.getElementById('regionSum');
+    function paintRegionSum(){
+      if(!rgEl || !window.WCCRegion) return;
+      var dl = []; try{ dl = JSON.parse(localStorage.getItem('wechat_dreams') || '[]') || []; }catch(e4){ dl = []; }
+      var one = dl[0] || {};
+      var rr = WCCRegion.regionOfDream(one.key || one.name || '');
+      rgEl.textContent = (rr.label || '未设置');
+    }
+    paintRegionSum();
+    /* region-data.js 在页面底部加载，加载完再补一次 */
+    window.addEventListener('load', function(){ setTimeout(paintRegionSum, 50); });
+  }catch(e){}
+  try{
+    if(window.WCCFeatures && document.getElementById('featSum')){
+      var all = WCCFeatures.all() || {}, on = 0, tot = 0;
+      for(var k in all){ tot++; if(all[k]) on++; }
+      document.getElementById('featSum').textContent = (tot ? (on + '/' + tot + ' 已开') : '—');
+    }
+  }catch(e){}
+  try{
+    var nEl = document.getElementById('notifySum');
+    if(nEl){
+      var st = {};
+      try{ st = JSON.parse(localStorage.getItem('wcc_settings_v1') || '{}') || {}; }catch(e2){}
+      var nOn = 0, nKeys = ['notify','sound','overlay','keepalive'];
+      nKeys.forEach(function(k){ if(st[k]) nOn++; });
+      nEl.textContent = (nOn ? (nOn + '/4 已开') : '全关');
+    }
+  }catch(e){}
+  try{
+    var sEl = document.getElementById('senseSum');
+    if(sEl){
+      var sc = {};
+      try{ sc = (JSON.parse(localStorage.getItem('wcc_sense_v1') || '{}') || {}).cfg || {}; }catch(e3){}
+      sEl.textContent = (sc.enabled === false ? '已关闭' : '已开启');
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
+
+

@@ -1,0 +1,3456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>微信</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+    /* ============ 主题变量：预留给「美化」面板统一调节 ============ */
+    :root{
+        --bg-color:var(--c-bg-page);
+        --header-bg:var(--c-bg-card);
+        --border-color:var(--c-line);
+        --text-main:var(--c-text);
+        --text-sub:var(--c-text-2);
+        --red-dot:var(--c-unread);
+        --menu-bg:var(--c-bg-elev);
+        --menu-hover:var(--c-bg-panel);
+        --search-bg:var(--c-bg-input);
+        /* ↓ 置顶会话专属底色（与未置顶区分） */
+        --pinned-bg:#242b26;
+        --pinned-border:var(--c-line);
+        --press-bg:var(--c-bg-press);
+        --wechat-green:var(--c-brand);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+    html,body{height:100%;}
+
+    body{
+        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+        background:var(--c-bg-page);
+        color:var(--text-main);
+        display:flex;
+        justify-content:center;
+        /* 防止整页滚动，滚动只发生在列表内部 */
+        overflow:hidden;
+        overscroll-behavior:none;
+    }
+
+    .app-container{
+        width:100%;
+        max-width:450px;
+        /* 移动端用 dvh 避免地址栏导致的底部被裁 */
+        height:100vh;
+        height:100dvh;
+        display:flex;
+        flex-direction:column;
+        position:relative;
+        background-color:var(--bg-color);
+        overflow:hidden;
+    }
+
+    /* ============ 顶部导航 ============ */
+    .header{
+        height:calc(50px + env(safe-area-inset-top,0px));
+        flex:0 0 auto;
+        background-color:var(--header-bg);
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        padding:env(safe-area-inset-top,0px) 16px 0;
+        border-bottom:.5px solid var(--border-color);
+        z-index:10;
+        position:relative;
+    }
+
+    .header .title{
+        font-size:17px;
+        font-weight:500;
+        position:absolute;
+        left:50%;
+        transform:translateX(-50%);
+        white-space:nowrap;
+        letter-spacing:.2px;
+    }
+
+    .header-icons{
+        display:flex;
+        gap:20px;
+        align-items:center;
+        margin-left:auto;
+        z-index:2;
+    }
+
+    .svg-icon{
+        width:22px;height:22px;
+        fill:var(--text-main);
+        cursor:pointer;
+        user-select:none;
+        flex-shrink:0;
+    }
+
+    /* ============ 会话列表（可上下滑动） ============ */
+    .chat-list{
+        flex:1 1 auto;
+        min-height:0;                /* ← 关键：否则 flex 子项不收缩，列表无法内部滚动 */
+        overflow-y:auto;
+        overflow-x:hidden;
+        -webkit-overflow-scrolling:touch;   /* iOS 惯性滚动 */
+        overscroll-behavior-y:contain;      /* 滚到底不带着整页弹动 */
+        touch-action:pan-y;
+    }
+    .chat-list::-webkit-scrollbar{width:0;height:0;}
+
+    .chat-item{
+        position:relative;
+        display:block;
+        overflow:hidden;
+        border-bottom:.5px solid var(--border-color);
+        background-color:var(--bg-color);
+        touch-action:pan-y;               /* 纵向滚动交给浏览器，横向留给手势 */
+        user-select:none;
+        -webkit-user-select:none;
+    }
+    .chat-row{
+        display:flex;
+        padding:10px 14px;
+        position:relative;
+        z-index:2;
+        background-color:var(--bg-color);
+        cursor:pointer;
+        transition:background-color .12s ease, transform .18s ease;
+        will-change:transform;
+    }
+    .chat-row:active{background-color:var(--press-bg);}
+
+    /* 左右滑时露出的操作底：右滑=置顶，左滑=取消置顶 */
+    .swipe-act{
+        position:absolute; inset:0;
+        display:flex; align-items:center;
+        font-size:13px; font-weight:500; color:#fff;
+        z-index:1; opacity:0; pointer-events:none;
+    }
+    .swipe-act.left{background:var(--wechat-green); justify-content:flex-start; padding-left:22px;}
+    .swipe-act.right{background:var(--c-bg-card); justify-content:flex-end; padding-right:22px;}
+    .swipe-act svg{width:15px;height:15px;fill:#fff;margin-right:6px;}
+    .swipe-act.right svg{margin-right:0;margin-left:6px;order:2;}
+
+    /* ↓ 置顶会话：独立底色 + 左侧强调条，一眼可辨 */
+    .chat-item.pinned{
+        border-bottom:.5px solid var(--pinned-border);
+    }
+    .chat-item.pinned .chat-row{
+        background-color:var(--pinned-bg);
+    }
+    .chat-item.pinned::after{
+        content:"";
+        position:absolute;
+        left:0;top:0;bottom:0;
+        width:3px;
+        background-color:var(--wechat-green);
+        opacity:.9;
+        z-index:3;
+        pointer-events:none;
+    }
+    .chat-item.pinned .chat-row:active{background-color:var(--c-bg-elev);}
+
+
+    /* 头像 */
+    .avatar{
+        width:42px;height:42px;
+        border-radius:6px;
+        background-color:var(--c-bg-bubble-in);
+        position:relative;
+        margin-right:12px;
+        flex-shrink:0;
+        overflow:hidden;
+        display:flex;justify-content:center;align-items:center;
+    }
+    .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;}
+
+    .avatar.default-single::before{
+        content:"";position:absolute;width:16px;height:16px;border-radius:50%;
+        background-color:var(--c-bg-card);top:10px;
+    }
+    .avatar.default-single::after{
+        content:"";position:absolute;width:30px;height:20px;
+        border-radius:15px 15px 0 0;background-color:var(--c-bg-card);bottom:0;
+    }
+    .avatar.default-group{
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        grid-template-rows:repeat(3,1fr);
+        gap:1px;padding:2px;background-color:var(--c-bg-elev);
+    }
+    .avatar.default-group .grid-item{background-color:var(--c-bg-card);border-radius:1px;}
+
+    /* 头像右上角角标 */
+    .badge{
+        position:absolute;top:-4px;right:-4px;
+        background-color:var(--red-dot);color:#fff;
+        font-size:10px;line-height:1;
+        min-width:18px;height:18px;border-radius:9px;
+        display:flex;align-items:center;justify-content:center;
+        padding:0 4px;border:1px solid var(--bg-color);
+        z-index:2;font-weight:500;
+        font-variant-numeric:tabular-nums;
+    }
+    .badge.hidden{display:none;}
+    /* 免打扰会话只显示小红点，不显示数字（与微信一致） */
+    .badge.dot{
+        min-width:10px;width:10px;height:10px;padding:0;
+        right:-3px;top:-3px;
+    }
+
+    .chat-content{
+        flex:1;min-width:0;
+        display:flex;flex-direction:column;justify-content:center;
+    }
+    .chat-top{
+        display:flex;justify-content:space-between;align-items:center;
+        margin-bottom:4px;gap:8px;
+    }
+    .chat-name{
+        font-size:15px;color:var(--text-main);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .chat-time{
+        font-size:12px;color:var(--text-sub);
+        flex-shrink:0;margin-left:8px;
+    }
+
+    .chat-bottom{
+        display:flex;align-items:center;justify-content:space-between;gap:8px;
+    }
+    .chat-msg{
+        font-size:12.5px;color:var(--text-sub);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        flex:1;min-width:0;
+    }
+    /* ↓ 喇叭（消息免打扰）图标：仅在 muted 时渲染，且固定在行尾 */
+    .mute-icon{
+        width:14px;height:14px;
+        fill:var(--text-sub);
+        flex-shrink:0;
+        margin-left:auto;
+    }
+
+    /* 系统消息 / 示例梦角 的方形头像 */
+    .avatar.letter{
+        color:#fff;font-size:20px;font-weight:600;
+        background:linear-gradient(135deg,#4b6cb7,#182848);
+    }
+    .avatar.sys-avatar{border-radius:8px;}
+    .avatar.sys-avatar svg{width:24px;height:24px;fill:#fff;}
+
+    /* ============ 底部导航 ============ */
+    .tab-bar{
+        height:56px;
+        flex:0 0 auto;
+        background-color:var(--header-bg);
+        border-top:.5px solid var(--border-color);
+        display:flex;justify-content:space-around;align-items:center;
+        padding-bottom:env(safe-area-inset-bottom);
+        z-index:10;
+    }
+    .tab-item{
+        display:flex;flex-direction:column;align-items:center;
+        color:var(--text-sub);font-size:10px;
+        cursor:pointer;position:relative;width:25%;
+    }
+    .tab-item.active{color:var(--wechat-green);}
+    .tab-item .svg-icon{width:26px;height:26px;margin-bottom:2px;fill:currentColor;}
+    .tab-badge{
+        position:absolute;top:-2px;right:22%;
+        background-color:var(--red-dot);color:#fff;
+        font-size:10px;min-width:16px;height:16px;line-height:16px;
+        border-radius:8px;text-align:center;padding:0 4px;
+        font-variant-numeric:tabular-nums;
+    }
+    .tab-badge.hidden{display:none;}
+
+    /* ============ 弹出菜单 ============ */
+    .dropdown-menu,.context-menu{
+        position:absolute;
+        background-color:var(--menu-bg);
+        border-radius:8px;
+        box-shadow:0 4px 20px rgba(0,0,0,.6);
+        z-index:1000;
+        display:none;
+        flex-direction:column;
+        overflow:hidden;
+    }
+    .dropdown-menu{top:50px;right:16px;width:150px;}
+    .dropdown-menu.show,.context-menu.show{display:flex;}
+    .menu-item{
+        padding:14px 16px;font-size:15px;color:var(--text-main);
+        display:flex;align-items:center;gap:12px;cursor:pointer;
+        border-bottom:.5px solid var(--border-color);
+        user-select:none;
+    }
+    .menu-item:last-child{border-bottom:none;}
+    .menu-item:active,.menu-item:hover{background-color:var(--menu-hover);}
+    .context-menu{width:140px;padding:4px 0;}
+
+    .overlay{
+        position:fixed;inset:0;
+        background:rgba(0,0,0,.4);z-index:999;display:none;
+        backdrop-filter:blur(2px);
+    }
+    .overlay.show{display:block;}
+
+    /* ============ 搜索页 ============ */
+    .search-page{
+        position:absolute;inset:0;
+        background-color:var(--bg-color);
+        z-index:200;
+        display:flex;flex-direction:column;
+        transform:translateY(100%);
+        transition:transform .3s ease;
+    }
+    .search-page.show{transform:translateY(0);}
+
+    .search-header{
+        height:50px;flex:0 0 50px;
+        background-color:var(--header-bg);
+        display:flex;align-items:center;padding:0 12px;gap:12px;
+        border-bottom:.5px solid var(--border-color);
+    }
+    .search-input-wrapper{
+        flex:1;height:32px;background-color:var(--search-bg);
+        border-radius:6px;display:flex;align-items:center;padding:0 10px;
+    }
+    .search-input-wrapper svg{width:16px;height:16px;fill:var(--text-sub);margin-right:8px;flex-shrink:0;}
+    .search-input{
+        flex:1;min-width:0;background:transparent;border:none;outline:none;
+        color:var(--text-main);font-size:14px;
+    }
+    .search-input::placeholder{color:var(--c-text-3);}
+    .search-cancel{color:var(--wechat-green);font-size:15px;cursor:pointer;white-space:nowrap;}
+    .search-results{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:10px;}
+    .search-empty{text-align:center;color:var(--text-sub);font-size:14px;margin-top:40px;}
+    .highlight{color:var(--wechat-green);font-weight:bold;}
+
+    .toast{
+        position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+        background:rgba(0,0,0,.8);color:#fff;padding:10px 24px;
+        border-radius:8px;font-size:14px;z-index:2000;
+        opacity:0;transition:opacity .2s;pointer-events:none;
+        max-width:70vw;text-align:center;
+    }
+    .toast.show{opacity:1;}
+
+    /* ================= 二级页面通用（发起群聊 / 添加朋友 / 已删除） ================= */
+    .page{
+        position:absolute;inset:0;
+        background-color:var(--bg-color);
+        z-index:300;
+        display:flex;flex-direction:column;
+        transform:translateX(100%);
+        transition:transform .28s cubic-bezier(.32,.72,0,1);
+        visibility:hidden;
+    }
+    .page.show{transform:translateX(0);visibility:visible;}
+
+    .page-header{
+        height:50px;flex:0 0 50px;
+        display:flex;align-items:center;
+        padding:0 12px;
+        background-color:var(--header-bg);
+        border-bottom:.5px solid var(--border-color);
+        position:relative;
+        z-index:2;
+    }
+    .page-title{
+        position:absolute;left:50%;top:50%;
+        transform:translate(-50%,-50%);
+        font-size:17px;font-weight:500;
+        white-space:nowrap;
+    }
+    .back-btn{
+        width:28px;height:28px;
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;border-radius:50%;
+        z-index:3;
+    }
+    .back-btn:active{background:rgba(255,255,255,.08);}
+    .back-btn svg{width:20px;height:20px;fill:var(--text-main);}
+
+    .page-done{
+        margin-left:auto;
+        border:0;border-radius:5px;
+        background-color:var(--wechat-green);
+        color:#fff;font-size:15px;
+        padding:6px 12px;
+        font-family:inherit;
+        opacity:.35;
+        transition:opacity .18s;
+        cursor:default;
+        z-index:3;
+    }
+    .page-done.active{opacity:1;cursor:pointer;}
+
+    .header-more{
+        margin-left:auto;
+        width:32px;height:32px;
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;border-radius:50%;
+        z-index:3;
+    }
+    .header-more:active{background:rgba(255,255,255,.08);}
+    .header-more svg{width:22px;height:22px;fill:var(--text-main);}
+
+    .page-search{
+        flex:0 0 auto;
+        margin:10px 12px 6px;
+        height:34px;
+        background-color:var(--search-bg);
+        border-radius:6px;
+        display:flex;align-items:center;
+        padding:0 10px;
+    }
+    .page-search svg{width:16px;height:16px;fill:var(--text-sub);margin-right:8px;flex-shrink:0;}
+    .page-search input{
+        flex:1;min-width:0;background:transparent;border:none;outline:none;
+        color:var(--text-main);font-size:14px;font-family:inherit;
+    }
+    .page-search input::placeholder{color:var(--c-text-3);}
+
+    .page-scroll{
+        flex:1;min-height:0;
+        overflow-y:auto;overflow-x:hidden;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-y:contain;
+        position:relative;
+    }
+    .page-scroll::-webkit-scrollbar{width:0;height:0;}
+
+    /* ---- 功能入口行（扫一扫 / 创建新群聊 等） ---- */
+    .entry-row{
+        display:flex;align-items:center;gap:12px;
+        padding:16px;font-size:15px;color:var(--text-main);
+        border-bottom:.5px solid var(--border-color);
+        cursor:pointer;user-select:none;
+    }
+    .entry-row:active{background-color:var(--press-bg);}
+    .entry-ico{
+        width:30px;height:30px;border-radius:8px;
+        display:flex;align-items:center;justify-content:center;
+        flex-shrink:0;
+    }
+    .entry-ico svg{width:19px;height:19px;}
+    .entry-sub{font-size:12px;color:var(--text-sub);margin-top:2px;}
+    .entry-main{flex:1;min-width:0;}
+    .entry-arrow{width:16px;height:16px;fill:#5a5a5a;flex-shrink:0;}
+
+    .sec-label{
+        padding:10px 16px 6px;
+        font-size:12px;color:var(--text-sub);
+        background-color:var(--bg-color);
+    }
+
+    /* ---- 勾选列表 ---- */
+    .pick-row{
+        display:flex;align-items:center;gap:12px;
+        padding:9px 46px 9px 16px;
+        cursor:pointer;user-select:none;
+        border-bottom:.5px solid var(--border-color);
+    }
+    .pick-row:active{background-color:var(--press-bg);}
+    .pick-row.on{background-color:rgba(7,193,96,.06);}
+
+    .pick-circle{
+        width:22px;height:22px;border-radius:50%;
+        border:1.5px solid #5a5a5a;
+        flex-shrink:0;position:relative;
+        display:flex;align-items:center;justify-content:center;
+        transition:background-color .15s,border-color .15s;
+    }
+    .pick-row.on .pick-circle{
+        background-color:var(--wechat-green);
+        border-color:var(--wechat-green);
+    }
+    .pick-row.on .pick-circle::after{
+        content:"";
+        position:absolute;left:7px;top:3px;
+        width:5px;height:10px;
+        border:solid #fff;border-width:0 2px 2px 0;
+        transform:rotate(45deg);
+    }
+    .pick-name{
+        font-size:15px;color:var(--text-main);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .pick-sub{font-size:12px;color:var(--text-sub);margin-top:3px;}
+    .pick-info{flex:1;min-width:0;}
+
+    .list-letter{
+        padding:6px 16px;
+        font-size:12px;color:var(--text-sub);
+        background-color:var(--c-bg-seam);
+        position:sticky;top:0;z-index:1;
+    }
+
+    /* ---- A-Z 索引 ---- */
+    .alpha-index{
+        position:absolute;
+        right:1px;top:50%;
+        transform:translateY(-50%);
+        display:flex;flex-direction:column;
+        align-items:center;
+        gap:1px;
+        padding:4px 3px;
+        font-size:10px;
+        color:var(--text-sub);
+        z-index:5;
+        user-select:none;
+    }
+    .alpha-index span{
+        width:14px;text-align:center;line-height:1.05;
+        cursor:pointer;border-radius:3px;
+    }
+    .alpha-index span.dim{opacity:.32;}
+    .alpha-index span:active{background:rgba(7,193,96,.25);color:var(--wechat-green);}
+
+    /* ---- 梦角头像 ---- */
+    .dream-av{
+        display:flex;align-items:center;justify-content:center;
+        font-weight:600;color:#fff;
+        flex-shrink:0;
+        letter-spacing:0;
+    }
+
+    /* ---- 底部说明 ---- */
+    .foot-hint{
+        padding:12px 16px 24px;
+        font-size:12px;color:var(--text-sub);
+        line-height:1.6;text-align:center;
+    }
+
+    .empty-tip{
+        text-align:center;color:var(--text-sub);
+        font-size:14px;padding:50px 20px;
+        line-height:1.7;
+    }
+
+    /* ================= 创建群聊弹层（参考图二风格） ================= */
+    .sheet-mask{
+        position:absolute;inset:0;
+        background:rgba(0,0,0,.55);
+        backdrop-filter:blur(3px);
+        z-index:500;
+        display:none;
+    }
+    .sheet-mask.show{display:block;}
+
+    .create-sheet{
+        position:absolute;
+        left:12px;right:12px;top:50%;
+        transform:translateY(-50%) scale(.96);
+        max-height:86%;
+        background:var(--c-bg-card);
+        border-radius:18px;
+        padding:18px 16px 16px;
+        z-index:510;
+        display:none;
+        flex-direction:column;
+        box-shadow:0 12px 40px rgba(0,0,0,.65);
+        /* 图二那种细点星空背景 */
+        background-image:
+            radial-gradient(circle at 12% 18%, rgba(255,255,255,.10) 0 1.5px, transparent 1.6px),
+            radial-gradient(circle at 78% 12%, rgba(255,255,255,.08) 0 1.2px, transparent 1.3px),
+            radial-gradient(circle at 88% 62%, rgba(255,255,255,.07) 0 1.4px, transparent 1.5px),
+            radial-gradient(circle at 22% 74%, rgba(255,255,255,.07) 0 1.2px, transparent 1.3px),
+            radial-gradient(circle at 48% 40%, rgba(255,255,255,.05) 0 1px, transparent 1.1px);
+        background-repeat:no-repeat;
+    }
+    .create-sheet.show{display:flex;animation:sheetIn .22s ease forwards;}
+    @keyframes sheetIn{
+        from{opacity:0;transform:translateY(-50%) scale(.94);}
+        to{opacity:1;transform:translateY(-50%) scale(1);}
+    }
+
+    .sheet-head{
+        display:flex;align-items:center;justify-content:space-between;
+        margin-bottom:14px;
+    }
+    .sheet-head .t{font-size:18px;font-weight:600;}
+    .sheet-close{
+        width:28px;height:28px;
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;border-radius:50%;color:var(--c-text-2);font-size:18px;line-height:1;
+    }
+    .sheet-close:active{background:rgba(255,255,255,.1);}
+
+    .field-label{
+        font-size:13px;color:var(--c-text-2);
+        margin:10px 0 6px;
+        display:block;
+    }
+    .field-input{
+        width:100%;height:46px;
+        background:var(--c-bg-seam);
+        border:1px solid #2c2c2e;
+        border-radius:12px;
+        padding:0 14px;
+        color:var(--text-main);
+        font-size:16px;font-family:inherit;
+        outline:none;
+    }
+    .field-input:focus{border-color:rgba(7,193,96,.5);}
+    .field-input::placeholder{color:var(--c-text-3);font-size:15px;}
+
+    .sheet-hint{
+        font-size:12px;color:var(--c-text-2);
+        line-height:1.65;
+        margin:8px 2px 4px;
+    }
+
+    .member-box{
+        background:var(--c-bg-seam);
+        border:1px solid #2c2c2e;
+        border-radius:14px;
+        min-height:60px;
+        max-height:180px;
+        overflow-y:auto;
+        -webkit-overflow-scrolling:touch;
+    }
+    .member-box::-webkit-scrollbar{width:0;}
+    .member-row{
+        display:flex;align-items:center;gap:12px;
+        padding:10px 14px;
+        cursor:pointer;
+    }
+    .member-row:active{background:var(--c-bg-page);}
+    .member-row .pick-name{font-size:15px;}
+
+    .sheet-actions{
+        display:flex;gap:12px;
+        margin-top:16px;
+    }
+    .sheet-actions button{
+        flex:1;height:46px;
+        border-radius:12px;
+        font-size:15px;font-family:inherit;font-weight:600;
+        cursor:pointer;
+        border:1px solid rgba(34,180,90,.38);
+        background:rgba(34,180,90,.10);
+        color:#4cd07d;
+    }
+    .sheet-actions .btn-ok{
+        background:#e5484d;
+        border-color:#e5484d;
+        color:#fff;
+        font-weight:600;
+    }
+    .sheet-actions button:active{filter:brightness(1.3);}
+
+    /* ================= 添加朋友：档案表单 ================= */
+    .form-card{
+        margin:12px;
+        background:var(--c-bg-page);
+        border-radius:12px;
+        overflow:hidden;
+        border:.5px solid var(--border-color);
+    }
+    .form-row{
+        display:flex;align-items:center;gap:10px;
+        padding:13px 14px;
+        border-bottom:.5px solid var(--border-color);
+        font-size:15px;
+    }
+    .form-row:last-child{border-bottom:none;}
+    .form-row .lbl{
+        width:70px;flex-shrink:0;
+        color:var(--text-main);
+    }
+    .form-row input{
+        flex:1;min-width:0;
+        background:transparent;border:none;outline:none;
+        color:var(--text-main);font-size:15px;
+        text-align:right;font-family:inherit;
+    }
+    .form-row input::placeholder{color:var(--c-text-3);font-size:14px;}
+
+    .form-block{
+        padding:12px 14px;
+        border-bottom:.5px solid var(--border-color);
+    }
+    .form-block:last-child{border-bottom:none;}
+    .form-block .lbl{font-size:15px;margin-bottom:8px;display:block;}
+    .form-block .lbl .opt{font-size:12px;color:var(--text-sub);margin-left:6px;}
+    .form-block textarea{
+        width:100%;min-height:78px;
+        background:var(--search-bg);
+        border:none;border-radius:8px;
+        padding:10px;
+        color:var(--text-main);font-size:14px;
+        line-height:1.6;
+        resize:none;outline:none;
+        font-family:inherit;
+    }
+    .form-block textarea::placeholder{color:var(--c-text-3);}
+
+    .avatar-pick{
+        display:flex;align-items:center;gap:14px;
+        padding:14px;
+        border-bottom:.5px solid var(--border-color);
+        cursor:pointer;
+    }
+    .avatar-pick:active{background:rgba(255,255,255,.03);}
+    .avatar-pick .txt{flex:1;font-size:15px;}
+    .avatar-pick .sub{font-size:12px;color:var(--text-sub);margin-top:3px;}
+    .avatar-pick .chev{width:16px;height:16px;fill:#5a5a5a;}
+
+    .avatar-btns{
+        display:flex;gap:8px;
+        padding:0 14px 14px;
+    }
+    .avatar-btns .mini-btn{
+        flex:1;text-align:center;
+        padding:8px 6px;font-size:12.5px;
+        display:inline-flex;align-items:center;justify-content:center;
+        white-space:nowrap;
+    }
+    .mini-btn.solid{
+        background:var(--wechat-green);
+        border-color:var(--wechat-green);
+        color:#fff;font-weight:500;
+    }
+    .mini-btn.solid:active{filter:brightness(.92);}
+
+    .seg{display:flex;gap:8px;margin-left:auto;}
+    .seg span{
+        padding:5px 13px;border-radius:6px;
+        background-color:var(--search-bg);
+        color:var(--text-sub);font-size:13px;
+        cursor:pointer;user-select:none;
+        transition:all .15s;
+    }
+    .seg span.on{
+        background-color:rgba(7,193,96,.16);
+        color:var(--wechat-green);
+        font-weight:500;
+    }
+
+    .chip-wrap{display:flex;flex-wrap:wrap;gap:8px;}
+    .chip{
+        padding:6px 12px;border-radius:14px;
+        background-color:var(--search-bg);
+        color:var(--text-sub);font-size:13px;
+        cursor:pointer;user-select:none;
+        border:.5px solid transparent;
+    }
+    .chip.on{
+        background-color:rgba(7,193,96,.16);
+        color:var(--wechat-green);
+        border-color:rgba(7,193,96,.45);
+    }
+
+    .primary-btn{
+        margin:18px 12px 0;
+        display:block;
+        width:calc(100% - 24px);
+        height:46px;
+        border:none;border-radius:10px;
+        background-color:var(--wechat-green);
+        color:#fff;font-size:16px;font-weight:500;
+        font-family:inherit;cursor:pointer;
+    }
+    .primary-btn:active{filter:brightness(.92);}
+
+    .ghost-btn{
+        margin:10px 12px 0;
+        display:block;
+        width:calc(100% - 24px);
+        height:44px;
+        border:.5px solid var(--border-color);
+        border-radius:10px;
+        background:var(--c-bg-page);
+        color:var(--text-main);font-size:15px;
+        font-family:inherit;cursor:pointer;
+    }
+
+    /* 我的名片（底部二维码） */
+    .my-card{
+        margin:24px 12px 28px;
+        display:flex;flex-direction:column;align-items:center;
+        gap:12px;
+    }
+    .qr-box{
+        width:150px;height:150px;
+        background:#fff;
+        border-radius:10px;
+        display:flex;align-items:center;justify-content:center;
+        position:relative;
+    }
+    .qr-grid{
+        width:118px;height:118px;
+        background-image:
+            linear-gradient(90deg,#0d0d0d 50%,transparent 50%),
+            linear-gradient(#0d0d0d 50%,transparent 50%);
+        background-size:8px 8px;
+        border-radius:2px;
+        opacity:.92;
+    }
+    .qr-box::after{
+        content:"";
+        position:absolute;
+        width:34px;height:34px;
+        border-radius:8px;
+        background:var(--wechat-green) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'><path d='M9 3C5.13 3 2 5.58 2 8.76c0 1.8 1 3.4 2.56 4.5l-.64 2.05 2.34-1.16c.83.23 1.7.36 2.6.36h.4a5.2 5.2 0 0 1-.2-1.4c0-3.05 2.98-5.5 6.66-5.5.24 0 .48 0 .71.03C15.7 5.02 12.62 3 9 3zm-2.3 3.1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zm4.6 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zM16 8.7c-3.31 0-6 2.24-6 5s2.69 5 6 5c.72 0 1.41-.1 2.05-.29l2.05 1.02-.56-1.8c1.4-.95 2.3-2.4 2.3-4.03 0-2.76-2.69-5-5.84-5zm-2 2.4a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zm4 0a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z'/></svg>") center/20px 20px no-repeat;
+    }
+    .my-wxid{font-size:14px;color:var(--text-main);}
+    .my-wxid b{font-weight:500;}
+
+    /* ================= 已删除梦角 ================= */
+    .del-row{
+        display:flex;align-items:center;gap:12px;
+        padding:12px 14px;
+        border-bottom:.5px solid var(--border-color);
+    }
+    .del-info{flex:1;min-width:0;}
+    .del-name{font-size:15px;color:var(--text-main);}
+    .del-meta{font-size:12px;color:var(--text-sub);margin-top:4px;}
+    .del-acts{display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
+    .mini-btn{
+        border:.5px solid rgba(7,193,96,.5);
+        background:rgba(7,193,96,.12);
+        color:var(--wechat-green);
+        font-size:12px;padding:5px 10px;
+        border-radius:6px;font-family:inherit;cursor:pointer;
+        white-space:nowrap;
+    }
+    .mini-btn.red{
+        border-color:rgba(255,59,48,.45);
+        background:rgba(255,59,48,.12);
+        color:#ff5b52;
+    }
+    .mini-btn:active{filter:brightness(1.25);}
+    .mini-btn:disabled{opacity:.45;cursor:default;}
+
+
+    /* ================= 通用确认弹窗（微信风格） ================= */
+    .ui-mask{
+        position:absolute;inset:0;
+        background:rgba(0,0,0,.6);
+        z-index:900;
+        display:none;
+        align-items:center;justify-content:center;
+        padding:0 34px;
+    }
+    .ui-mask.show{display:flex;}
+    .ui-dialog{
+        width:100%;max-width:300px;
+        background:var(--c-bg-panel);
+        border-radius:12px;
+        overflow:hidden;
+        animation:dlgIn .18s ease;
+    }
+    @keyframes dlgIn{from{opacity:0;transform:scale(.94);}to{opacity:1;transform:scale(1);}}
+    .ui-dialog .dlg-body{
+        padding:22px 20px 18px;
+        text-align:center;
+    }
+    .ui-dialog .dlg-title{
+        font-size:16px;font-weight:500;color:#fff;
+        margin-bottom:8px;
+    }
+    .ui-dialog .dlg-text{
+        font-size:14px;color:var(--c-text-2);
+        line-height:1.55;
+    }
+    .ui-dialog .dlg-btns{
+        display:flex;gap:10px;padding:12px;
+        border-top:.5px solid #3a3a3c;
+    }
+    .ui-dialog .dlg-btns button{
+        flex:1;height:46px;
+        background:var(--c-bg-elev);border:1px solid #3a3a3c;
+        border-radius:10px;
+        font-size:15px;font-family:inherit;font-weight:600;
+        color:var(--wechat-green);
+        cursor:pointer;
+    }
+    .ui-dialog .dlg-btns button:first-child{
+        color:#4cd07d;
+        background:rgba(34,180,90,.10);
+        border-color:rgba(34,180,90,.38);
+    }
+    .ui-dialog .dlg-btns button:active{filter:brightness(1.2);}
+    .ui-dialog .dlg-btns .danger{color:#fff;background:#e5484d;border-color:#e5484d;}
+
+    /* ============ 群聊头像拼图（按人数自适应） ============ */
+    .g-av{
+        width:42px;height:42px;
+        border-radius:6px;
+        margin-right:12px;
+        flex-shrink:0;
+        overflow:hidden;
+        display:grid;
+        gap:1px;
+        background-color:var(--c-bg-elev);
+        position:relative;
+    }
+    .g-av .cell{
+        width:100%;height:100%;
+        overflow:hidden;
+        display:flex;align-items:center;justify-content:center;
+        background:var(--c-bg-bubble-in);
+        font-weight:600;color:#fff;
+        line-height:1;
+    }
+    .g-av .cell img{width:100%;height:100%;object-fit:cover;display:block;}
+
+    /* ============ 梦角头像「换图」角标 ============ */
+    .av-slot{position:relative;flex-shrink:0;display:flex;}
+    .av-edit{
+        position:absolute;
+        right:-4px;bottom:-4px;
+        width:18px;height:18px;
+        border-radius:50%;
+        background:rgba(0,0,0,.78);
+        border:1px solid rgba(255,255,255,.22);
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;
+        z-index:3;
+    }
+    .av-edit svg{width:10px;height:10px;fill:#fff;}
+    .av-edit:active{background:var(--wechat-green);}
+</style>
+</head>
+<body>
+<script src="migrate-old.js?v=7"></script>
+
+<div class="app-container" id="app">
+
+    <!-- 顶部导航 -->
+    <header class="header">
+        <!-- 未读数由脚本动态写入；无未读时为「微信」 -->
+        <div class="title" id="headerTitle">微信</div>
+        <div class="header-icons">
+            <svg class="svg-icon" id="searchBtn" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg class="svg-icon" id="addBtn" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        </div>
+    </header>
+
+    <!-- 右上角加号下拉菜单 -->
+    <div class="dropdown-menu" id="dropdownMenu">
+        <div class="menu-item" data-action="group">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1-2.73 2.71-2.73 7.08 0 9.79s7.15 2.71 9.88 0C18.32 15.65 19 14.08 19 12.1h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.5-9.11 0-12.58s9.21-3.48 12.72 0L21 3.1v7.02z"/></svg>
+            发起群聊
+        </div>
+        <div class="menu-item" data-action="friend">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            添加朋友
+        </div>
+        <div class="menu-item" data-action="scan">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm1.5 1.5H19V16h-1.5v-1.5zm0 0h1.5v1.5H19v-1.5zm-3 1.5h1.5v1.5H16V16zm0 1.5h1.5v1.5H16v-1.5zm1.5 0h1.5v1.5H19v-1.5zm0 1.5h1.5v1.5H19v-1.5z"/></svg>
+            扫一扫
+        </div>
+        <div class="menu-item" data-action="pay">
+            <svg class="svg-icon" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+            收付款
+        </div>
+    </div>
+
+    <!-- 会话列表（内容超出可上下滑动） -->
+    <main class="chat-list" id="chatList"></main>
+
+    <!-- 底部导航 -->
+    <nav class="tab-bar">
+        <div class="tab-item active">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+            <div>微信</div>
+            <div class="tab-badge hidden" id="tabBadge">0</div>
+        </div>
+        <div class="tab-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <div>通讯录</div>
+        </div>
+        <div class="tab-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            <div>发现</div>
+        </div>
+        <div class="tab-item">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+            <div>我</div>
+        </div>
+    </nav>
+
+    <!-- 长按操作菜单 -->
+    <div class="context-menu" id="contextMenu">
+        <div class="menu-item" data-ctx="markUnread">标为未读</div>
+        <div class="menu-item" id="pinMenuItem" data-ctx="pin">置顶该聊天</div>
+        <div class="menu-item" id="muteMenuItem" data-ctx="mute">消息免打扰</div>
+        <div class="menu-item" data-ctx="unfollow">不再关注</div>
+        <div class="menu-item" data-ctx="hide">不显示该聊天</div>
+        <div class="menu-item" data-ctx="delete">删除该聊天</div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- 通用确认弹窗 -->
+    <div class="ui-mask" id="uiMask">
+        <div class="ui-dialog">
+            <div class="dlg-body">
+                <div class="dlg-title" id="uiTitle">提示</div>
+                <div class="dlg-text" id="uiText"></div>
+            </div>
+            <div class="dlg-btns">
+                <button id="uiCancel">取消</button>
+                <button id="uiOk" class="danger">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 搜索全屏页 -->
+    <div class="search-page" id="searchPage">
+        <div class="search-header">
+            <div class="search-input-wrapper">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索聊天记录">
+            </div>
+            <div class="search-cancel" id="searchCancelBtn">取消</div>
+        </div>
+        <div class="search-results" id="searchResults">
+            <div class="search-empty">输入关键字开始搜索</div>
+        </div>
+    </div>
+
+    <!-- ================= 页面：发起群聊 ================= -->
+    <div class="page" id="pageGroup">
+        <div class="page-header">
+            <div class="back-btn" data-close="pageGroup">
+                <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+            </div>
+            <div class="page-title">发起群聊</div>
+            <button class="page-done" id="groupDone">完成</button>
+        </div>
+
+        <div class="page-search">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input type="text" id="groupSearch" placeholder="搜索">
+        </div>
+
+        <div class="page-scroll" id="groupScroll">
+            <!-- 唯一保留的功能入口 -->
+            <div class="entry-row" id="entryNewGroup">
+                <div class="entry-ico" style="background:rgba(7,193,96,.14);">
+                    <svg viewBox="0 0 24 24" fill="#07c160"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm9-9h-2v2h-2v2h2v2h2v-2h2V7h-2z"/></svg>
+                </div>
+                <div class="entry-main">
+                    <div>创建新群聊</div>
+                    <div class="entry-sub">填写群名并勾选梦角</div>
+                </div>
+                <svg class="entry-arrow" viewBox="0 0 24 24"><path d="M8.6 7.4L10 6l6 6-6 6-1.4-1.4L13.2 12z"/></svg>
+            </div>
+
+            <div class="sec-label">我的梦角（勾选要拉入群聊的角色）</div>
+            <div id="groupMemberList"></div>
+            <div class="foot-hint" id="groupFoot">仅可勾选你已创建的梦角，他们会在群里随机发言</div>
+        </div>
+
+        <div class="alpha-index" id="groupAlpha"></div>
+    </div>
+
+    <!-- ================= 页面：添加朋友（梦角名片编辑） ================= -->
+    <div class="page" id="pageAddFriend">
+        <div class="page-header">
+            <div class="back-btn" data-close="pageAddFriend">
+                <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+            </div>
+            <div class="page-title">添加朋友</div>
+            <div class="header-more" id="openDeleted">
+                <svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+            </div>
+        </div>
+
+        <div class="page-search">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input type="text" id="friendSearch" placeholder="搜索 昵称/微信号">
+        </div>
+
+        <div class="page-scroll" id="friendScroll">
+            <!-- 搜索结果（有输入时显示） -->
+            <div id="friendResult" style="display:none;"></div>
+
+            <div id="friendForm">
+                <div class="form-card">
+                    <div class="avatar-pick" id="avatarPick">
+                        <div class="av-slot" style="width:56px;height:56px;">
+                            <div class="dream-av" id="newAvatar" style="width:56px;height:56px;border-radius:10px;font-size:22px;background:linear-gradient(135deg,#4b6cb7,#182848);">梦</div>
+                            <label class="av-edit" for="avaFile" title="上传头像" id="avatarPickBadge">
+                                <svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+                            </label>
+                        </div>
+                        <div style="flex:1;min-width:0;">
+                            <div class="txt">头像</div>
+                            <div class="sub" id="avHint">可从相册选一张图片，或直接生成渐变头像</div>
+                        </div>
+                    </div>
+
+                    <div class="avatar-btns">
+                        <label class="mini-btn solid" for="avaFile" id="avatarPickBtn">上传图片</label>
+                        <button class="mini-btn" id="randGrad" type="button">换配色</button>
+                        <button class="mini-btn" id="clearAvatar" type="button">清除</button>
+                    </div>
+                    <input type="file" id="avaFile" accept="image/*" style="display:none;">
+
+                    <div class="form-row">
+                        <div class="lbl">昵称</div>
+                        <input type="text" id="newName" placeholder="梦角的昵称" maxlength="16">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="lbl">性别</div>
+                        <div class="seg" id="newGender">
+                            <span data-v="男">男</span>
+                            <span data-v="女">女</span>
+                            <span data-v="未知" class="on">未知</span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="lbl">微信号</div>
+                        <input type="text" id="newWxid" placeholder="选填，留空自动生成" maxlength="20">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="lbl">地区</div>
+                        <input type="text" id="newArea" placeholder="选填，如 上海" maxlength="12">
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <div class="form-block">
+                        <span class="lbl">世界观 / 设定<span class="opt">梦角所处的世界与身份</span></span>
+                        <textarea id="newWorld" placeholder="例如：架空都市，他是你的邻居，职业是古籍修复师，性格克制寡言……"></textarea>
+                    </div>
+                    <div class="form-block">
+                        <span class="lbl">语言习惯<span class="opt">影响翻译与造句风格</span></span>
+                        <div class="chip-wrap" id="newLang">
+                            <div class="chip on" data-v="中文">中文</div>
+                            <div class="chip" data-v="英文">英文</div>
+                            <div class="chip" data-v="日文">日文</div>
+                            <div class="chip" data-v="中英夹杂">中英夹杂</div>
+                        </div>
+                    </div>
+                    <div class="form-block">
+                        <span class="lbl">称呼你的方式<span class="opt">选填</span></span>
+                        <textarea id="newCall" style="min-height:46px;" placeholder="例如：叫我阿跃"></textarea>
+                    </div>
+                </div>
+
+                <button class="primary-btn" id="saveFriend">保存并添加为好友</button>
+
+                <div class="my-card">
+                    <div class="qr-box"><div class="qr-grid"></div></div>
+                    <div class="my-wxid">我的微信号：<b>未设置</b></div>
+                </div>
+                <div class="foot-hint">对方通过后，会出现在主页会话列表；被删除的梦角可在右上角「⋯」中找回</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 页面：已删除的梦角 ================= -->
+    <div class="page" id="pageDeleted">
+        <div class="page-header">
+            <div class="back-btn" data-close="pageDeleted">
+                <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+            </div>
+            <div class="page-title">已删除的梦角</div>
+        </div>
+
+        <div class="page-scroll" id="deletedScroll">
+            <div id="deletedList"></div>
+        </div>
+    </div>
+
+    <!-- ================= 创建群聊弹层 ================= -->
+    <div class="sheet-mask" id="sheetMask"></div>
+    <div class="create-sheet" id="createSheet">
+        <div class="sheet-head">
+            <div class="t">创建群聊</div>
+            <div class="sheet-close" id="sheetClose">✕</div>
+        </div>
+
+        <div style="overflow-y:auto;min-height:0;flex:1 1 auto;">
+            <label class="field-label">名字</label>
+            <input class="field-input" id="sheetName" placeholder="群名称" maxlength="20">
+
+            <label class="field-label">固定昵称</label>
+            <input class="field-input" id="sheetFixed" placeholder="群名称（其他功能用）· 留空 = 同上">
+
+            <div class="sheet-hint">
+                上面这个名字用在聊天里，之后在「头像昵称」里还能换（可能换得勤）；这一格给字卡库、信箱等其他功能用——填了就一直用它、不跟着聊天里的名字翻；留空的话，其他功能就跟着上面的名字走。
+            </div>
+
+            <label class="field-label">群成员（勾选要拉入的梦角，他们会在群里随机发言）</label>
+            <div class="member-box" id="sheetMembers"></div>
+        </div>
+
+        <div class="sheet-actions">
+            <button id="sheetCancel">取消</button>
+            <button class="btn-ok" id="sheetOk">完成</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* =========================================================
+   数据层：后续接字卡时，把 chatData 换成字卡解析结果即可
+   pinned  : 置顶
+   muted   : 消息免打扰（决定喇叭图标 + 角标小红点）
+   unread  : 未读数（>0 才显示角标；总和决定标题括号）
+   ========================================================= */
+/* =========================================================
+   数据层（首页会话列表）
+   保留：1 个示例梦角 / 1 个群聊示例 / 3 个系统消息会话
+   玩家后续添加的梦角会各自生成独立会话，永久保存在 wechat_chatlist_v2
+   每个会话的聊天记录由 chat.html 用 wechat_msgs_<key> 独立保存
+   ========================================================= */
+const CHATLIST_KEY = 'wechat_chatlist_v2';
+const UNREAD_KEY   = 'wechat_unread';
+const SEEN_SYS_KEY = 'wechat_seen_sys';   /* 第29轮：每类系统会话「已看过的最新消息时间」 */
+const SUMMARY_KEY  = 'wechat_home_summary';
+const MUTE_KEY     = 'wechat_mutes';
+const PIN_KEY      = 'wechat_pins';
+const LETTER_KEY   = 'wechat_letters';
+const MOMENT_KEY   = 'wechat_moments';
+const STAR_KEY     = 'wechat_star';
+const HIDDEN_KEY   = 'wechat_hidden_chats';
+
+const BOOT_TS = Date.now();
+
+let chatData = [];
+
+function jread(key, dflt){
+    try{
+        const v = JSON.parse(localStorage.getItem(key) || 'null');
+        return (v && typeof v === 'object') ? v : dflt;
+    }catch(e){ return dflt; }
+}
+function jwrite(key, obj){
+    try{ localStorage.setItem(key, JSON.stringify(obj)); }catch(e){}
+}
+
+let unreadMap  = jread(UNREAD_KEY, {});
+let summaryMap = jread(SUMMARY_KEY, {});
+
+/* ---------- 时间显示（微信首页那种） ---------- */
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+function fmtChatTime(ts){
+    if(!ts) return '';
+    const d = new Date(ts), now = new Date();
+    if(d.toDateString() === now.toDateString()){
+        return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+    const y = new Date(now.getTime());
+    y.setDate(y.getDate() - 1);
+    if(d.toDateString() === y.toDateString()) return '昨天';
+    const days = Math.floor((now - d) / 86400000);
+    if(days >= 0 && days < 7) return '星期' + '日一二三四五六'.charAt(d.getDay());
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+
+/* =========================================================
+   系统消息示例数据（与 system.html 使用同一套生成规则）
+   ========================================================= */
+function readDreams(){
+    try{
+        var raw = localStorage.getItem('wechat_dreams');
+        if(raw !== null){
+            var v = JSON.parse(raw);
+            if(Array.isArray(v)) return v;
+        }
+    }catch(e){}
+    /* 第24轮：没有梦角就是没有，不再兜底生成示例梦角 */
+    return [];
+}
+
+function hashStr(str){
+    let h = 2166136261;
+    const s = String(str || '');
+    for(let i = 0; i < s.length; i++){
+        h ^= s.charCodeAt(i);
+        h = (h * 16777619) >>> 0;
+    }
+    return h >>> 0;
+}
+
+const MOMENT_TEXTS = [
+    '今天修好了一本同治年间的县志，纸的味道很像旧雨天。',
+    '路过花市，看到一束开得有点歪的白桔梗，想起你说的那句「不完美才像真的」。',
+    '夜里改完最后一页稿子，窗外刚好下雨。',
+    '试了新茶，第一泡苦，第二泡就甜了。',
+    '今天有人问我最近好吗，我想了想，说挺好的。',
+    '把旧唱片翻出来听了一遍，唱针划过的时候有点沙沙的响。',
+    '早上出门忘带伞，回来的时候雨却停了。',
+    '在便利店看到你爱喝的那款牛奶，买了两盒，又放回去一盒。',
+    '楼下的桂花开了，风一吹，整条路都是甜的。',
+    '今天把房间重新整理了一遍，翻出很多旧东西。',
+    '傍晚散步，天边那点橘色很像你上次拍给我的照片。',
+    '也没什么，就是忽然想告诉你，今天过得还不错。'
+];
+
+function ensureMoments(){
+    const saved = jread(MOMENT_KEY, null);
+    if(Array.isArray(saved) && saved.length) return saved;
+
+    const ds = readDreams();
+    const now = Date.now();
+    const out = ds.slice(0, 6).map(function(d, i){
+        const h = hashStr(d.name);
+        return {
+            id: 'M' + (i + 1),
+            key: d.key || d.name,
+            name: d.name,
+            avatar: d.avatar || '',
+            grad: d.grad || '',
+            text: MOMENT_TEXTS[i * 2 + (h % 2)],
+            ts: now - (i * 7 + 2) * 3600 * 1000,
+            likes: 3 + (h % 9),
+            comments: h % 4
+        };
+    });
+    jwrite(MOMENT_KEY, out);
+    return out;
+}
+
+function starKeys(){
+    let stars = jread(STAR_KEY, null);
+    if(Array.isArray(stars) && stars.length) return stars;
+    const ds = readDreams();
+    return ds.length ? [ds[0].key || ds[0].name] : [];
+}
+
+function latestStarMoment(){
+    const all = ensureMoments();
+    const stars = starKeys();
+    const hit = all.filter(function(m){ return stars.indexOf(m.key) >= 0; });
+    if(hit.length){
+        hit.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+        return hit[0];
+    }
+    const sorted = all.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    return sorted[0];
+}
+
+const LETTER_TPL = [
+    { t:'见字如面', b:'今天风很大，我把窗关了一半。\n写到这儿的时候忽然想起你上次说，喜欢听纸被翻动的声音。\n所以这封信我没有打字，是一笔一笔写的。\n\n——{name}' },
+    { t:'给你的第二封信', b:'路过旧书店，看见一本封面磨旧的诗集。\n翻开第一页就是你会喜欢的那句。\n我把它买下来了，等你来拿。\n\n——{name}' },
+    { t:'昨夜梦见你', b:'昨夜梦见你站在门口，没有进来。\n醒来以后我在窗边坐了很久。\n如果你也刚好想起我，就把这封信当作我在敲门。\n\n——{name}' },
+    { t:'一些没什么用的近况', b:'今天洗了两次杯子，煮了一次面，忘了放盐。\n天气转凉，我把厚被子找出来了。\n你看，我把自己照顾得还行。\n\n——{name}' },
+    { t:'雨天记事', b:'今天下了很久的雨。\n我把窗开着，听雨落在铁皮上的声音。\n想起你以前说，这样的天气最适合什么都不做。\n\n——{name}' },
+    { t:'路过你的城市', b:'今天路过你住的那座城市，只在站台停了七分钟。\n我没有下车，也没有告诉你。\n只是看着站牌上那个名字，站了一会儿。\n\n——{name}' },
+    { t:'关于一只猫', b:'楼下那只总在晒太阳的猫，今天蹲在了我门口。\n我给它倒了点水，它喝完就走了，没有回头。\n不知道为什么，我想起了你。\n\n——{name}' },
+    { t:'冬天来了', b:'冬天真的来了。\n我把厚围巾找出来，才发现去年那条还在你那里。\n不着急还，等你想起来的时候再说。\n\n——{name}' },
+    { t:'写在你睡着以后', b:'你大概已经睡了。\n我这边灯还亮着，桌上摊着没写完的东西。\n想跟你说的话写了又删，最后只剩下这一句：今天也很好。\n\n——{name}' },
+    { t:'旧物', b:'整理抽屉的时候翻到一张旧车票。\n日期已经模糊了，但我还记得那天你在站台上朝我挥手。\n原来有些东西，不说也会一直在。\n\n——{name}' },
+    { t:'今天想说的一句话', b:'今天想说的其实只有一句。\n谢谢你还在。\n剩下的等我见面再慢慢讲。\n\n——{name}' },
+    { t:'下次见面', b:'下次见面，想带你去吃街角那家面馆。\n老板脾气不好，但汤很好喝。\n如果你愿意，我们可以走远一点再回来。\n\n——{name}' }
+];
+
+function ensureLetters(){
+    const saved = jread(LETTER_KEY, null);
+    if(Array.isArray(saved) && saved.length) return saved;
+
+    const ds = readDreams();
+    const now = Date.now();
+    const out = [];
+    ds.slice(0, 6).forEach(function(d, di){
+        for(let i = 0; i < 2; i++){
+            const tpl = LETTER_TPL[(di * 2 + i) % LETTER_TPL.length];
+            out.push({
+                id: 'L' + (di + 1) + '_' + i,
+                key: d.key || d.name,
+                fromName: d.name,
+                avatar: d.avatar || '',
+                grad: d.grad || '',
+                title: tpl.t,
+                body: tpl.b.replace(/\{name\}/g, d.name),
+                ts: now - (((di * 2 + i) + 1) * 20) * 3600 * 1000
+            });
+        }
+    });
+    out.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    jwrite(LETTER_KEY, out);
+    return out;
+}
+
+function latestLetter(){
+    const list = ensureLetters().filter(function(l){ return l.direction !== 'out' && l.fromName !== '我'; });
+    const pool = list.length ? list : ensureLetters();
+    return pool.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); })[0];
+}
+
+function mallState(){
+    try{ return JSON.parse(localStorage.getItem('wcc_mall_v12') || '{}') || {}; }catch(e){ return {}; }
+}
+function mallOrders(mode){
+    const s = mallState();
+    let list = Array.isArray(s.orders) ? s.orders.slice() : [];
+    if(mode) list = list.filter(function(o){ return o && o.mode === mode; });
+    return list.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+}
+function fmtTime(ts){
+    const d = new Date(ts || Date.now());
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function sysMeta(type){
+    if(type === 'mall'){
+        const list = mallOrders('mall');
+        const o = list.filter(function(x){ return (x.to || 'me') === 'me'; })[0];
+        if(o){
+            const nm = (o.items && o.items[0] && o.items[0].name) || '商品';
+            const signed = /签收|完成|送达/.test(o.status || '') || (o.etaAt && Date.now() >= o.etaAt);
+            return {
+                ts: signed ? (o.receivedAt || o.etaAt || o.ts + 30 * 60000) : (o.ts || BOOT_TS),
+                text: signed ? '你购买的「' + nm + '」已签收，感谢支持。' : '订单已发出：' + nm + '，正在配送中。'
+            };
+        }
+        const s = mallState();
+        const fresh = (Array.isArray(s.online) && s.online[0]) || (Array.isArray(s.products) && s.products[0]);
+        if(fresh && fresh.name){
+            return { ts: fresh.ts || (BOOT_TS - 40 * 60000), text: '上新 · 「' + fresh.name + '」已到货，点开看看。' };
+        }
+        return { ts: BOOT_TS - 5 * 3600 * 1000, text: '本周上新已更新，进商城看看。' };
+    }
+    if(type === 'takeout'){
+        const list = mallOrders('takeout');
+        const o = list[0];
+        if(!o){
+            return { ts: BOOT_TS - 26 * 60000, text: '外卖通知已开启：下单、配送、送达都会在这里更新。' };
+        }
+        const nm = (o.items && o.items[0] && o.items[0].name) || '外卖';
+        const who = (o.to === 'dream') ? ('送给「' + (o.dreamName || 'TA') + '」的') : '';
+        const arrived = /送达|完成|签收/.test(o.status || '') || (o.etaAt && Date.now() >= o.etaAt);
+        if(arrived){
+            return { ts: (o.etaAt || o.ts + 30 * 60000), text: who + '「' + nm + '」已送达，记得趁热吃。' };
+        }
+        return { ts: o.ts || BOOT_TS, text: who + '「' + nm + '」已下单，预计 ' + (o.eta || '30 分钟') + ' 送达。' };
+    }
+    if(type === 'moments'){
+        const m = latestStarMoment();
+        /* 第24轮：没有梦角时 ensureMoments() 返回空数组，
+           latestStarMoment() 会是 undefined，这里必须兜底，
+           否则 buildDefaultChats() 读 m.ts 直接抛 TypeError。 */
+        if(!m) return { empty:true, ts: BOOT_TS - 2 * 3600 * 1000, text: '还没有特别关心的动态。添加梦角后，TA 的朋友圈会出现在这里。' };
+        return { ts: m.ts, text: '特别关心「' + m.name + '」发布了新朋友圈：' + m.text };
+    }
+    const l = latestLetter();
+    /* 第24轮：同上，信箱也可能一封信都没有 */
+    if(!l) return { empty:true, ts: BOOT_TS - 4 * 3600 * 1000, text: '信箱还是空的。添加梦角后，TA 写的信会落在这里。' };
+    return { ts: l.ts, text: '「' + l.fromName + '」给你写了一封信：《' + l.title + '》' };
+}
+
+/* ---------- 默认会话 ---------- */
+function buildDefaultChats(){
+    const now = BOOT_TS;
+    const mm = sysMeta('moments');
+    const ma = sysMeta('mall');
+    const ml = sysMeta('mail');
+    const mt = sysMeta('takeout');
+
+    /* 第24轮：空态（还没有梦角）不算未读，否则首次打开就凭空冒出红点 */
+    return [
+        { id:2, key:'sys_moments', name:'朋友圈通知', kind:'system', sys:'moments',
+          avatar:null, message:mm.text, ts:mm.ts, unread: mm.empty ? 0 : 1, muted:false, pinned:false },
+
+        { id:4, key:'sys_mall', name:'商城通知', kind:'system', sys:'mall',
+          avatar:null, message:ma.text, ts:ma.ts, unread:0, muted:false, pinned:false },
+
+        { id:5, key:'sys_mail', name:'信箱', kind:'system', sys:'mail',
+          avatar:null, message:ml.text, ts:ml.ts, unread: ml.empty ? 0 : 1, muted:false, pinned:false },
+
+        { id:6, key:'sys_takeout', name:'外卖通知', kind:'system', sys:'takeout',
+          avatar:null, message:mt.text, ts:mt.ts, unread:0, muted:false, pinned:false }
+    ];
+}
+
+function normalizeChat(c){
+    const kind = c.kind || (c.sys ? 'system' : (c.isGroup ? 'group' : 'dream'));
+    return {
+        id: c.id || (BOOT_TS + Math.floor(Math.random() * 100000)),
+        key: c.key || c.name,
+        name: c.name || c.key,
+        kind: kind,
+        sys: c.sys || '',
+        sample: !!c.sample,
+        isGroup: kind === 'group',
+        members: c.members || null,
+        avatar: c.avatar || null,
+        grad: c.grad || '',
+        message: c.message || '',
+        ts: c.ts || 0,
+        unread: c.unread | 0,
+        muted: !!c.muted,
+        pinned: !!c.pinned
+    };
+}
+
+function persistChatList(){
+    const clean = chatData.map(function(c){
+        return {
+            id: c.id, key: c.key, name: c.name, kind: c.kind, sys: c.sys || '',
+            sample: !!c.sample, isGroup: !!c.isGroup, members: c.members || null,
+            avatar: c.avatar || null, grad: c.grad || '', message: c.message || '',
+            ts: c.ts || 0, unread: c.unread | 0, muted: !!c.muted, pinned: !!c.pinned
+        };
+    });
+    jwrite(CHATLIST_KEY, clean);
+}
+
+/* 把聊天页 / 系统页写回的摘要、未读并进首页 */
+function mergeStoreIntoChats(){
+    let changed = false;
+    chatData.forEach(function(c){
+        const k = c.key;
+        if(unreadMap[k] != null && (c.unread | 0) !== (unreadMap[k] | 0)){
+            c.unread = unreadMap[k] | 0;
+            changed = true;
+        }
+        const sm = summaryMap[k];
+        if(sm && sm.message && sm.ts){
+            if(!c.ts || (sm.ts | 0) > (c.ts | 0)){
+                c.message = sm.message;
+                c.ts = sm.ts;
+                changed = true;
+            }else if((sm.ts | 0) === (c.ts | 0) && sm.message !== c.message){
+                c.message = sm.message;
+                changed = true;
+            }
+        }
+    });
+    return changed;
+}
+
+/* 聊天页里开的免打扰 / 首页置顶，也要在刷新后保留 */
+function applyToggleMaps(){
+    const mm = jread(MUTE_KEY, {});
+    const pm = jread(PIN_KEY, {});
+    let changed = false;
+    chatData.forEach(function(c){
+        if(mm[c.key] != null){
+            const v = !!mm[c.key];
+            if(c.muted !== v){ c.muted = v; changed = true; }
+        }
+        if(pm[c.key] != null){
+            const v = !!pm[c.key];
+            if(c.pinned !== v){ c.pinned = v; changed = true; }
+        }
+    });
+    return changed;
+}
+
+/* 现有梦角 = 会话列表里的真实联系人数；新增梦角自动补一条会话 */
+function syncDreamChats(removeMissing){
+    const ds = readDreams();
+    const live = {};
+    const hidden = jread(HIDDEN_KEY, {}) || {};
+    ds.forEach(function(d){ live[d.key || d.name] = true; });
+
+    if(removeMissing){
+        chatData = chatData.filter(function(c){
+            if(c.kind !== 'dream') return true;
+            if(hidden[c.key || c.name]) return false;
+            return !!live[c.key || c.name];
+        });
+    }
+
+    ds.forEach(function(d, i){
+        const key = d.key || d.name;
+        if(hidden[key]) return;
+        const exists = chatData.some(function(c){ return c.kind === 'dream' && (c.key === key || c.name === d.name); });
+        if(exists) return;
+        chatData.push({
+            id: BOOT_TS + i,
+            key: key,
+            name: d.name || key,
+            kind: 'dream',
+            sys: '',
+            sample: false,
+            isGroup: false,
+            members: null,
+            avatar: d.avatar || null,
+            grad: d.grad || GRADS[i % GRADS.length],
+            message: '我们已经是好友了，可以开始聊天了～',
+            ts: 0,
+            unread: 0,
+            muted: false,
+            pinned: false
+        });
+    });
+}
+
+/* 系统会话：补齐外卖 + 随商城/朋友圈/信箱变化同步预览 */
+function ensureSystemChats(){
+    const defs = [
+        { key:'sys_takeout', name:'外卖通知', sys:'takeout' }
+    ];
+    defs.forEach(function(def){
+        const exists = chatData.some(function(c){ return (c.key || c.name) === def.key; });
+        if(exists) return;
+        const m = sysMeta(def.sys);
+        if(!m) return;
+        chatData.push(normalizeChat({
+            key: def.key, name: def.name, kind:'system', sys: def.sys,
+            message: m.text, ts: m.ts, unread: 0, muted:false, pinned:false
+        }));
+    });
+    chatData.forEach(function(c){
+        if(c.kind !== 'system' || !c.sys) return;
+        let m;
+        try{ m = sysMeta(c.sys); }catch(e){ return; }
+        if(!m) return;
+        const prevTs = c.ts || 0;
+        c.message = m.text;
+        c.ts = Math.max(prevTs, m.ts || 0);
+        /* 第29轮修复：原来只要系统消息变新就无条件把未读重新置 1，
+           于是「点进去已读 → 返回又变未读」。现在记录用户看过的最新时间
+           （wechat_seen_sys），只有比它更新的消息才重新计未读。 */
+        if((m.ts || 0) > prevTs + 1000 && c.unread === 0 && c.sys !== 'mail'){
+            var seen = Number((jread(SEEN_SYS_KEY, {}) || {})[c.key || c.name] || 0);
+            if((m.ts || 0) > seen + 1000){
+                c.unread = 1;
+                unreadMap[c.key || c.name] = 1;
+            }
+        }
+    });
+}
+
+function loadChatList(){
+    unreadMap  = jread(UNREAD_KEY, {});
+    summaryMap = jread(SUMMARY_KEY, {});
+
+    const saved = jread(CHATLIST_KEY, null);
+    if(Array.isArray(saved) && saved.length){
+        chatData = saved.map(normalizeChat);
+    }else{
+        chatData = buildDefaultChats();
+    }
+    /* 只保留玩家自己的梦角会话：示例占位会话不再出现 */
+    chatData = chatData.filter(function(c){ return !c.sample && c.key !== '示例梦角'; });
+    syncDreamChats(true);
+    mergeStoreIntoChats();
+    applyToggleMaps();
+    ensureSystemChats();
+
+    /* 第62轮（用户：外卖/消息未读点进去已读，返回又变未读）
+       根因：聊天页读到消息后会把 wechat_unread 里这条清零，
+       但本函数从 chatlist 存档里捞回的 chat.unread 还是旧的，
+       于是「以存档为准」把它又画成未读。现在反过来：
+       wechat_unread 是唯一权威源，存档里的 unread 一律用它校正。 */
+    chatData.forEach(function(c){
+        var k = c.key || c.name;
+        if(unreadMap[k] == null) unreadMap[k] = c.unread | 0;
+        else c.unread = Math.max(0, unreadMap[k] | 0);
+    });
+    jwrite(UNREAD_KEY, unreadMap);
+    persistChatList();
+}
+
+function setUnread(chat, n){
+    chat.unread = Math.max(0, n | 0);
+    unreadMap[chat.key || chat.name] = chat.unread;
+    jwrite(UNREAD_KEY, unreadMap);
+    persistChatList();
+}
+
+function setMuted(chat, v){
+    chat.muted = !!v;
+    const mm = jread(MUTE_KEY, {});
+    mm[chat.key || chat.name] = chat.muted;
+    jwrite(MUTE_KEY, mm);
+    persistChatList();
+}
+
+function setPinned(chat, v){
+    chat.pinned = !!v;
+    const pm = jread(PIN_KEY, {});
+    pm[chat.key || chat.name] = chat.pinned;
+    jwrite(PIN_KEY, pm);
+    persistChatList();
+}
+
+function removeChat(chat){
+    if(chat && chat.kind === 'dream'){
+        const hm = jread(HIDDEN_KEY, {}) || {};
+        hm[chat.key || chat.name] = 1;
+        jwrite(HIDDEN_KEY, hm);
+    }
+    chatData = chatData.filter(function(c){ return c !== chat; });
+    persistChatList();
+    renderChats();
+}
+const chatListEl   = document.getElementById('chatList');
+const addBtn       = document.getElementById('addBtn');
+const searchBtn    = document.getElementById('searchBtn');
+const dropdownMenu = document.getElementById('dropdownMenu');
+const contextMenu  = document.getElementById('contextMenu');
+const pinMenuItem  = document.getElementById('pinMenuItem');
+const muteMenuItem = document.getElementById('muteMenuItem');
+const overlay      = document.getElementById('overlay');
+const toastEl      = document.getElementById('toast');
+const headerTitle  = document.getElementById('headerTitle');
+const tabBadge     = document.getElementById('tabBadge');
+
+const searchPage     = document.getElementById('searchPage');
+const searchInput    = document.getElementById('searchInput');
+const searchCancelBtn= document.getElementById('searchCancelBtn');
+const searchResultsEl= document.getElementById('searchResults');
+
+let longPressTimer = null;
+let activeChatId = null;
+let longPressFired = false;
+let swipeSuppressClick = false;
+
+
+/* ---------- 梦角缓存（供 chat.html 读取头像/配色） ---------- */
+/* 把梦角缓存的头像 / 昵称同步到会话列表（chat.html 与名片页改过的都会体现） */
+function applyDreamsCache(){
+    try{
+        const list = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+        if(!Array.isArray(list)) return;
+        list.forEach(d=>{
+            if(!d) return;
+            const dk = d.key || d.name;
+            if(!dk) return;
+            chatData.forEach(c=>{
+                if(c.isGroup) return;
+                if((c.key || c.name) === dk){
+                    if(d.avatar) c.avatar = d.avatar;
+                    /* 昵称可能被随机换掉：首页那行跟着变，但 key 不动 */
+                    if(d.name) c.name = d.name;
+                }
+            });
+        });
+    }catch(e){}
+}
+
+function saveDreamsCache(){
+    try{
+        /* 读出旧缓存：按 key 建索引（key 永不改变，是唯一身份） */
+        let oldList = [], oldByKey = {};
+        try{
+            oldList = JSON.parse(localStorage.getItem('wechat_dreams') || '[]') || [];
+            oldList.forEach(o=>{ if(o){ const k = o.key || o.name; if(k) oldByKey[k] = o; } });
+        }catch(e){ oldList = []; }
+
+        const out = [], seen = {};
+        let removed = [];
+        try{ removed = JSON.parse(localStorage.getItem('wcc_removed_samples') || '[]') || []; }catch(e){}
+        function isRemoved(d){ return removed.indexOf(d.name) > -1 || removed.indexOf(d.key) > -1; }
+
+        /* ① dreams 里已有的梦角：优先沿用旧缓存里的 key / 已随机换过的昵称头像 */
+        (dreams||[]).forEach(d=>{
+            if(isRemoved(d)) return;
+            const k = (oldByKey[d.name] && oldByKey[d.name].key) || d.key || d.name;
+            const old = oldByKey[k] || null;
+            out.push({
+                key: k,
+                name: (old && old.name) ? old.name : d.name,
+                avatar: (old && old.avatar) ? old.avatar : (d.avatar || ''),
+                grad: d.grad || '', wxid: (old && old.wxid) ? old.wxid : (d.wxid || ''), area: (old && old.area) ? old.area : '',
+                roleId: d.roleId || (old && old.roleId) || '', custom: !!(d.custom || (old && old.custom)),
+                /* 第二十二轮修正：这里原来只保留固定几个字段，地区/时区被整段丢掉，
+                   所以在设置里改完时区、一回到首页就变回本地时间。下面四项必须原样带过去。 */
+                country: (old && old.country) || d.country || '',
+                region: (old && old.region) || d.region || '',
+                tz: (old && old.tz) || d.tz || '',
+                regionLabel: (old && old.regionLabel) || d.regionLabel || ''
+            });
+            seen[k] = 1;
+        });
+
+        /* ② 旧缓存里有、但 dreams 数组里没有的条目（名片页改过名的会话）→ 原样保留，
+              否则首页会丢掉「随机更换后的昵称」 */
+        oldList.forEach(o=>{
+            if(!o) return;
+            const k = o.key || o.name;
+            if(!k || seen[k]) return;
+            if(isRemoved({key:k,name:o.name})) return;
+            seen[k] = 1;
+            out.push({ key: k, name: o.name || k, avatar: o.avatar || '', grad: o.grad || '', wxid: o.wxid || '', area: o.area || '', roleId: o.roleId || '', custom: !!o.custom,
+                country: o.country || '', region: o.region || '', tz: o.tz || '', regionLabel: o.regionLabel || '' });
+        });
+
+        /* ③ 微信号唯一：空号 / 重号自动补一个，避免所有梦角共用一个号 */
+        const usedWx = {};
+        function newWx(){
+            let s;
+            do{ s = 'wxid_' + Math.random().toString(36).slice(2, 10); }while(usedWx[s]);
+            return s;
+        }
+        out.forEach(o=>{
+            if(!o.wxid || usedWx[o.wxid]) o.wxid = newWx();
+            usedWx[o.wxid] = 1;
+        });
+
+        localStorage.setItem('wechat_dreams', JSON.stringify(out));
+    }catch(e){}
+}
+
+/* ---------- 跳转出口（第73轮）：有 nav.js 就压栈，没有就安全降级 ---------- */
+function WCCNavGo(url){
+    try{
+        if(window.WCCNav && typeof window.WCCNav.go === 'function'){ window.WCCNav.go(url); return; }
+    }catch(e){}
+    location.replace(url);
+}
+/* ---------- 进入聊天页（独立文件，避免单文件过大出 bug） ---------- */
+function gradIndexOf(gradStr){
+    const i = GRADS.indexOf(gradStr);
+    return i < 0 ? 0 : i;
+}
+function openChat(chat){
+    const u  = chat.unread > 0 ? chat.unread : 0;
+    const ck = chat.key || chat.name;
+
+    /* 系统消息：进入专属系统会话页（头像可跳到商城 / 朋友圈 / 信箱） */
+    if(chat.kind === 'system' || chat.sys){
+        /* 第73轮修复（用户：私聊/系统页返回乱跳、退回错误页）
+           原来这里用 location.replace() 跳转，完全绕过 nav.js 的返回栈，
+           目标页栈里没有来源记录，返回时只能靠 PARENT 表 → 一律弹回首页。
+           现在统一走 WCCGo()（= 压栈后再前进），返回即可回到对话列表。 */
+        WCCNavGo('system.html?type=' + encodeURIComponent(chat.sys || 'mall')
+                      + '&k=' + encodeURIComponent(ck)
+                      + (u > 0 ? ('&u=' + u) : ''));
+        return;
+    }
+
+    /* 群聊：进入群聊页（成员、群主、独立记录） */
+    if(chat.isGroup){
+        /* 第73轮：同上，群聊页也必须入栈，否则返回乱跳 */
+        WCCNavGo('group.html?name=' + encodeURIComponent(ck)
+                      + (u > 0 ? ('&u=' + u) : ''));
+        return;
+    }
+
+    const dm = (dreams || []).find(function(d){ return d.name === chat.name; }) || null;
+    const g  = dm ? gradIndexOf(dm.grad) : (chat.gradIdx == null ? 3 : chat.gradIdx);
+
+    saveDreamsCache();
+    /* 第73轮：私聊页入栈（原来 replace 绕过栈，返回会乱跳） */
+    WCCNavGo('chat.html?name=' + encodeURIComponent(ck)
+                  + '&g=' + g
+                  + (u > 0 ? ('&u=' + u) : ''));
+}
+/* ---------- 未读总数 → 标题括号 + 底部角标 ---------- */
+/* ---------- 底部导航串联 ---------- */
+document.querySelectorAll('.tab-bar .tab-item').forEach(function(el, i){
+    el.addEventListener('click', function(){
+        /* 第73轮：底部 Tab 也走栈，返回时能回到上一屏而不是直接退出 */
+        if(i === 3){ WCCNavGo('me.html'); return; }
+        if(i === 1){ WCCNavGo('contacts.html'); return; }
+        if(i === 2){ WCCNavGo('discover.html'); return; }
+        /* i === 0 已在微信页 */
+    });
+});
+
+/* ---------- 未读总数 → 标题括号 + 底部角标 ---------- */
+function updateUnreadCounters(){
+    const total = chatData.reduce(function(sum, c){ return sum + (c.unread > 0 ? c.unread : 0); }, 0);
+
+    /* 没有未读就不显示括号 */
+    headerTitle.textContent = total > 0
+        ? '微信(' + (total > 99 ? '99+' : total) + ')'
+        : '微信';
+
+    if(total > 0){
+        tabBadge.textContent = total > 99 ? '99+' : String(total);
+        tabBadge.classList.remove('hidden');
+    }else{
+        tabBadge.classList.add('hidden');
+    }
+}
+
+/* ---------- 系统消息头像 ---------- */
+const SYS_AVATAR = {
+    mall: {
+        bg: '#f5a623',
+        svg: '<svg viewBox="0 0 24 24"><path d="M7 7V6a5 5 0 0 1 10 0v1h2.2l1 14H3.8l1-14H7zm2 0h6V6a3 3 0 0 0-6 0v1z"/></svg>'
+    },
+    moments: {
+        bg: '#3fc45a',
+        svg: '<svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>'
+    },
+    mail: {
+        bg: '#4a9ef5',
+        svg: '<svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 5.2l-8 4.8-8-4.8V6l8 4.8 8-4.8v3.2z"/></svg>'
+    }
+};
+
+function sysAvatarHTML(sys){
+    const st = SYS_AVATAR[sys] || SYS_AVATAR.mall;
+    return '<div class="avatar sys-avatar" style="background:' + st.bg + '">' + st.svg + '</div>';
+}
+
+/* ---------- 渲染列表 ---------- */
+function renderChats(){
+    chatListEl.innerHTML = '';
+
+    /* 置顶永远在上；同组内按最后一次交互时间倒序 */
+    const sorted = chatData.slice().sort(function(a, b){
+        if(!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+        return (b.ts || 0) - (a.ts || 0);
+    });
+
+    sorted.forEach(function(chat){
+        chat.time = fmtChatTime(chat.ts);
+
+        const item = document.createElement('div');
+        item.className = 'chat-item' + (chat.pinned ? ' pinned' : '');
+        item.dataset.id = chat.id;
+
+        /* 角标：未读>0 才出现；免打扰只显示小红点 */
+        let badgeHTML = '';
+        if(chat.unread > 0){
+            badgeHTML = chat.muted
+                ? '<div class="badge dot"></div>'
+                : '<div class="badge">' + (chat.unread > 99 ? '99+' : chat.unread) + '</div>';
+        }
+
+        /* 喇叭：只有开启消息免打扰才渲染 */
+        const muteHTML = chat.muted
+            ? '<svg class="mute-icon" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+            : '';
+
+        const pinSvg = '<svg viewBox="0 0 24 24"><path d="M14 4v5l3 3v2h-4v6h-2v-6H7v-2l3-3V4h4zm-4-2h4v2h-4V2z"/></svg>';
+
+        item.innerHTML = ''
+            + '<div class="swipe-act left">' + pinSvg + '置顶</div>'
+            + '<div class="swipe-act right">取消置顶' + pinSvg + '</div>'
+            + '<div class="chat-row">'
+            +   '<div class="avatar-wrap" style="position:relative;flex-shrink:0;">'
+            +     getAvatarHTML(chat)
+            +     badgeHTML
+            +   '</div>'
+            +   '<div class="chat-content">'
+            +     '<div class="chat-top">'
+            +       '<span class="chat-name">' + escapeHTML(chat.name) + '</span>'
+            +       '<span class="chat-time">' + escapeHTML(fmtChatTime(chat.ts)) + '</span>'
+            +     '</div>'
+            +     '<div class="chat-bottom">'
+            +       '<span class="chat-msg">' + escapeHTML(chat.message) + '</span>'
+            +       muteHTML
+            +     '</div>'
+            +   '</div>'
+            + '</div>';
+
+        item.addEventListener('click', function(){
+            if(swipeSuppressClick){ swipeSuppressClick = false; return; }
+            if(longPressFired){ longPressFired = false; return; }
+            if(contextMenu.classList.contains('show')) return;
+
+            const chat0 = chatData.find(function(c){ return c.id === chat.id; }) || chat;
+
+            /* 进入会话即清未读（与微信一致） */
+            if(chat0.unread > 0){
+                setUnread(chat0, 0);
+                updateUnreadCounters();
+            }
+            /* 第29轮：记住「这一条系统消息我看过了」，避免返回后被重新标未读 */
+            if(chat0 && chat0.kind === 'system'){
+                try{
+                    var _ss = jread(SEEN_SYS_KEY, {}) || {};
+                    _ss[chat0.key || chat0.name] = Math.max(Number(chat0.ts || 0), Number(_ss[chat0.key || chat0.name] || 0));
+                    jwrite(SEEN_SYS_KEY, _ss);
+                }catch(e){}
+            }
+            openChat(chat0);
+        });
+
+        bindGestures(item);
+        chatListEl.appendChild(item);
+    });
+
+    updateUnreadCounters();
+    persistChatList();
+}
+
+function getAvatarHTML(chat){
+    if(chat.kind === 'system' || chat.sys){
+        return sysAvatarHTML(chat.sys);
+    }
+    /* 群聊：优先用成员头像拼图（微信那种按人数自适应） */
+    if(chat.isGroup){
+        if(chat.members && chat.members.length){
+            return groupAvatarHTML(chat.members);
+        }
+        return '<div class="avatar default-group">'
+            + '<div class="grid-item"></div><div class="grid-item"></div><div class="grid-item"></div>'
+            + '<div class="grid-item"></div><div class="grid-item"></div><div class="grid-item"></div>'
+            + '<div class="grid-item"></div><div class="grid-item"></div><div class="grid-item"></div>'
+            + '</div>';
+    }
+    if(chat.avatar){
+        return '<div class="avatar"><img src="' + chat.avatar + '" class="avatar-img" alt=""></div>';
+    }
+    const grad = chat.grad || (typeof GRADS !== 'undefined' ? GRADS[3] : '#304352');
+    const ch = chat.sample ? '梦' : String(chat.name || '梦').charAt(0);
+    return '<div class="avatar letter" style="background:' + grad + '">' + escapeHTML(ch) + '</div>';
+}
+
+/* 单个成员在一个小格子里怎么画 */
+function dreamCellHTML(dreamId){
+    const d = (typeof dreams !== 'undefined') ? dreams.find(function(x){ return x.id === dreamId; }) : null;
+    if(d && d.avatar){
+        return '<div class="cell"><img src="' + d.avatar + '" alt=""></div>';
+    }
+    if(d){
+        return '<div class="cell" style="background:' + (d.grad || '#3a3a3a') + ';font-size:11px;">' + escapeHTML((d.name || '梦').charAt(0)) + '</div>';
+    }
+    return '<div class="cell" style="background:#444;"></div>';
+}
+
+/* 群头像：1人单图 / 2人横排 / 3人一排 / 4人 2x2 / 5人以上 3x3 */
+function groupAvatarHTML(ids){
+    const list = ids.slice(0, 9);
+    const n = list.length;
+
+    if(n === 1){
+        const d = (typeof dreams !== 'undefined') ? dreams.find(function(x){ return x.id === list[0]; }) : null;
+        const inner = (d && d.avatar)
+            ? '<img src="' + d.avatar + '" style="width:100%;height:100%;object-fit:cover;">'
+            : '<div class="cell" style="background:' + ((d && d.grad) || '#3a3a3a') + ';font-size:18px;">' + escapeHTML((d && d.name || '梦').charAt(0)) + '</div>';
+        return '<div class="g-av" style="grid-template-columns:1fr;">' + inner + '</div>';
+    }
+
+    let cols;
+    if(n === 2) cols = 2;
+    else if(n === 3) cols = 3;
+    else if(n === 4) cols = 2;
+    else cols = 3;
+
+    const cells = list.map(function(id){ return dreamCellHTML(id); }).join('');
+    return '<div class="g-av" style="grid-template-columns:repeat(' + cols + ',1fr);grid-auto-rows:1fr;">' + cells + '</div>';
+}
+
+function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+/* ---------- 搜索 ---------- */
+searchBtn.addEventListener('click', ()=>{
+    searchPage.classList.add('show');
+    setTimeout(()=> searchInput.focus(), 300);
+});
+searchCancelBtn.addEventListener('click', ()=>{
+    searchPage.classList.remove('show');
+    searchInput.value = '';
+    searchResultsEl.innerHTML = '<div class="search-empty">输入关键字开始搜索</div>';
+});
+searchInput.addEventListener('input', e=>{
+    const kw = e.target.value.trim();
+    if(!kw){
+        searchResultsEl.innerHTML = '<div class="search-empty">输入关键字开始搜索</div>';
+        return;
+    }
+    const lower = kw.toLowerCase();
+    const results = chatData.filter(c=>
+        c.name.toLowerCase().includes(lower) || c.message.toLowerCase().includes(lower)
+    );
+    renderSearchResults(results, kw);
+});
+
+function renderSearchResults(results, keyword){
+    searchResultsEl.innerHTML = '';
+    if(results.length === 0){
+        searchResultsEl.innerHTML = '<div class="search-empty">无搜索结果</div>';
+        return;
+    }
+    const re = new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'gi');
+    results.forEach(chat=>{
+        const item = document.createElement('div');
+        item.className = 'chat-item';
+        item.innerHTML = `
+            ${getAvatarHTML(chat)}
+            <div class="chat-content">
+                <div class="chat-top"><span class="chat-name">${escapeHTML(chat.name).replace(re, m=>`<span class="highlight">${m}</span>`)}</span></div>
+                <div class="chat-bottom"><span class="chat-msg">${escapeHTML(chat.message).replace(re, m=>`<span class="highlight">${m}</span>`)}</span></div>
+            </div>`;
+        item.addEventListener('click', ()=> openChat(chat));
+        searchResultsEl.appendChild(item);
+    });
+}
+
+/* ---------- 长按 ---------- */
+/* ---------- 长按菜单 + 左右滑置顶 ---------- */
+function bindGestures(el){
+    let sx = 0, sy = 0, dx = 0;
+    let tracking = false, decided = false, swiping = false;
+
+    const row   = el.querySelector('.chat-row');
+    const actL  = el.querySelector('.swipe-act.left');
+    const actR  = el.querySelector('.swipe-act.right');
+
+    function reset(animate){
+        if(!row) return;
+        row.style.transition = animate ? 'transform .18s ease' : 'none';
+        row.style.transform = '';
+        if(actL) actL.style.opacity = 0;
+        if(actR) actR.style.opacity = 0;
+    }
+
+    function start(e){
+        if(e.pointerType === 'mouse' && e.button > 0) return;
+        tracking = true;
+        decided = false;
+        swiping = false;
+        dx = 0;
+        sx = e.clientX; sy = e.clientY;
+        activeChatId = Number(el.dataset.id);
+        longPressFired = false;
+        swipeSuppressClick = false;
+        reset(false);
+
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(function(){
+            if(decided) return;
+            longPressFired = true;
+            const chat = chatData.find(function(c){ return c.id === activeChatId; });
+            if(chat){
+                pinMenuItem.textContent = chat.pinned ? '取消置顶' : '置顶该聊天';
+                const mi = document.getElementById('muteMenuItem');
+                if(mi) mi.textContent = chat.muted ? '关闭消息免打扰' : '开启消息免打扰';
+            }
+            showContextMenu(sx, sy);
+            if(navigator.vibrate) navigator.vibrate(50);
+        }, 450);
+
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    }
+
+    function move(e){
+        if(!tracking) return;
+        const mx = e.clientX - sx;
+        const my = e.clientY - sy;
+
+        if(!decided){
+            if(Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(longPressTimer);
+            if(Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) + 6){
+                decided = true;
+                swiping = true;
+            }
+        }
+        if(!swiping) return;
+
+        if(e.cancelable) e.preventDefault();
+        dx = Math.max(-104, Math.min(104, mx));
+
+        row.style.transition = 'none';
+        row.style.transform = 'translateX(' + dx + 'px)';
+        if(actL) actL.style.opacity = Math.min(1, Math.max(0, dx / 72));
+        if(actR) actR.style.opacity = Math.min(1, Math.max(0, -dx / 72));
+    }
+
+    function end(){
+        tracking = false;
+        clearTimeout(longPressTimer);
+
+        if(longPressFired){
+            swipeSuppressClick = true;
+            reset(true);
+            return;
+        }
+        if(swiping){
+            swipeSuppressClick = true;
+            if(dx >= 64){
+                quickTogglePin(true);
+                if(navigator.vibrate) navigator.vibrate(20);
+            }else if(dx <= -64){
+                quickTogglePin(false);
+                if(navigator.vibrate) navigator.vibrate(20);
+            }else{
+                reset(true);
+            }
+            return;
+        }
+        reset(false);
+    }
+
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointermove', move, {passive:false});
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', function(){
+        tracking = false;
+        clearTimeout(longPressTimer);
+        reset(true);
+    });
+    el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+
+function quickTogglePin(want){
+    const chat = chatData.find(function(c){ return c.id === activeChatId; });
+    if(!chat){ renderChats(); return; }
+
+    if(!!chat.pinned === !!want){
+        toast(want ? '该聊天已置顶' : '该聊天未置顶');
+        renderChats();
+        return;
+    }
+    setPinned(chat, want);
+    toast(want ? '已置顶该聊天' : '已取消置顶');
+    renderChats();
+}
+
+function showContextMenu(x, y){
+    contextMenu.classList.add('show');
+    overlay.classList.add('show');
+
+    const w = 140, h = 270;
+    let left = Math.min(x, window.innerWidth - w - 10);
+    let top  = Math.min(y, window.innerHeight - h - 10);
+    left = Math.max(10, left);
+    top  = Math.max(10, top);
+
+    contextMenu.style.left = left + 'px';
+    contextMenu.style.top  = top  + 'px';
+}
+
+function hideAllMenus(){
+    dropdownMenu.classList.remove('show');
+    contextMenu.classList.remove('show');
+    overlay.classList.remove('show');
+}
+
+addBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    const willShow = !dropdownMenu.classList.contains('show');
+    hideAllMenus();
+    if(willShow){
+        dropdownMenu.classList.add('show');
+        overlay.classList.add('show');
+    }
+});
+
+overlay.addEventListener('click', hideAllMenus);
+
+document.querySelectorAll('.dropdown-menu .menu-item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+        hideAllMenus();
+        switch(el.dataset.action){
+            case 'group':  window.openGroupPage && window.openGroupPage(); break;
+            case 'friend': window.openAddFriendPage && window.openAddFriendPage(); break;
+            case 'scan':   if(window.WCCNav) WCCNav.go('scan.html'); else location.href='scan.html'; break;
+            case 'pay':    toast('收付款（待接入）'); break;
+        }
+    });
+});
+
+/* ---------- 长按菜单动作 ---------- */
+document.querySelectorAll('#contextMenu .menu-item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+        handleContextAction(el.dataset.ctx);
+    });
+});
+
+function handleContextAction(action){
+    const idx = chatData.findIndex(function(c){ return c.id === activeChatId; });
+    if(idx === -1){ hideAllMenus(); return; }
+    const chat = chatData[idx];
+
+    switch(action){
+        case 'markUnread':
+            setUnread(chat, Math.max(1, chat.unread));
+            toast('已标为未读');
+            break;
+        case 'pin':
+            setPinned(chat, !chat.pinned);
+            toast(chat.pinned ? '已置顶该聊天' : '已取消置顶');
+            break;
+        case 'mute':
+            setMuted(chat, !chat.muted);
+            toast(chat.muted ? '已开启消息免打扰' : '已关闭消息免打扰');
+            break;
+        case 'unfollow':
+            removeChat(chat);
+            toast('已不再关注');
+            break;
+        case 'hide':
+            removeChat(chat);
+            toast('已不显示该聊天');
+            break;
+        case 'delete':
+            removeChat(chat);
+            toast('已删除该聊天');
+            break;
+    }
+    renderChats();
+    hideAllMenus();
+}
+
+/* ---------- 通用确认弹窗 ---------- */
+let uiOkHandler = null;
+function uiConfirm(title, text, onOk, okLabel){
+    const mask = document.getElementById('uiMask');
+    document.getElementById('uiTitle').textContent = title || '提示';
+    document.getElementById('uiText').textContent = text || '';
+    const okBtn = document.getElementById('uiOk');
+    okBtn.textContent = okLabel || '确定';
+    uiOkHandler = onOk || null;
+    mask.classList.add('show');
+}
+(function bindUiDialog(){
+    const mask = document.getElementById('uiMask');
+    const okBtn = document.getElementById('uiOk');
+    const cancelBtn = document.getElementById('uiCancel');
+    if(!mask || !okBtn || !cancelBtn) return;
+    okBtn.addEventListener('click', ()=>{
+        const fn = uiOkHandler;
+        uiOkHandler = null;
+        mask.classList.remove('show');
+        if(typeof fn === 'function') fn();
+    });
+    cancelBtn.addEventListener('click', ()=>{
+        uiOkHandler = null;
+        mask.classList.remove('show');
+    });
+    mask.addEventListener('click', e=>{
+        if(e.target === mask){ uiOkHandler = null; mask.classList.remove('show'); }
+    });
+})();
+
+let toastTimer;
+function toast(msg){
+    if(!msg) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 1600);
+}
+
+/* 窗口尺寸变化（横竖屏切换）时重算菜单位置不需要，但列表保持可用 */
+window.addEventListener('resize', ()=> hideAllMenus());
+
+/* 首次渲染延后到数据层（GRADS / dreams）声明之后，避免 TDZ 报错 */
+
+
+/* =========================================================
+   二级页面：发起群聊 / 添加朋友 / 已删除梦角
+   ========================================================= */
+
+/* ---------- 拼音首字母（用于 A-Z 索引，未收录的归 #） ---------- */
+const PY_TABLE = {
+A:"阿啊爱安按暗昂奥澳",B:"八巴白百败班半帮包宝保北备背本比笔必边变便标表别宾冰并波伯补不步部",
+C:"才材财采彩菜参残灿苍藏操草册侧层查茶察差拆柴产长常场唱超朝潮车彻晨沉陈称城成呈承程吃迟持冲虫抽仇初出除楚处传川穿船窗床春纯词慈此刺从粗促村存寸错",
+D:"答达打大呆代带待单担但当党刀导岛到倒道德得的灯的等低敌底地弟第点电店殿调跌爹定丢东冬董动都斗豆独读杜短段断队对多朵",
+E:"俄额恶儿而耳二",F:"发法帆翻凡反返饭方房防访放飞非肥废费分纷粉份风封冯逢否夫服福府父付负妇附复副富",
+G:"该改盖干甘赶敢感刚钢高搞告哥歌格个各给根跟更工公共功攻供宫恭共狗构姑古谷骨鼓固故顾瓜挂怪关观官馆管贯光广归规贵滚国果过",
+H:"哈孩海含寒喊汉汗好号浩喝合何和河黑很红宏洪后厚候呼忽胡湖互户花华划化话怀坏欢还环换黄回会汇活火或货",
+I:"",J:"击机鸡积基几及吉级极即急集几计划记纪技济既继家夹甲价架尖坚间简见件建剑江将讲交角脚叫教接街节结解姐介借今金紧進进近京经精竟九久酒旧救就居局举句巨具剧卷决绝军",
+K:"卡开看康考科可克刻客课肯空口扣哭苦库块快宽况矿亏困",L:"拉啦来蓝朗老乐雷冷离李里理力立丽利例连联脸练凉两量亮聊了料林临另令流留六龙楼路旅绿乱论罗落",
+M:"妈麻马吗买卖满慢忙毛帽么没每美妹门们梦米密面民明名命摸模磨末莫某母目",N:"拿哪那内南难男你年念娘鸟您宁牛农弄女暖",
+O:"哦欧偶",P:"怕拍排牌派盘旁跑陪配朋批皮片票品平评瓶破普",Q:"七期其奇骑起气汽千前钱浅强抢桥巧切且亲秦轻清情请穷秋求球区取去全权却确群",
+R:"然让热人认任日容如入软",S:"撒三色森莎山善上尚少蛇社设身深什神审甚声生省剩诗十石时识实食始事市式试收手守首受书叔熟属数树刷双水睡顺说思死四送素速算虽岁孙所",
+T:"他她它台湾抬太态谈汤唐堂糖特疼提题体天田条听同统头突图土推退",U:"",V:"",W:"挖外完晚万王网往忘危威微为围伟委卫未位味温文问我握无五午武务物",
+X:"西希吸息喜洗系细下夏先现香想向像小校笑些心新星行行醒兴姓幸性兄休修需许续宣学雪寻",
+Y:"压呀鸭亚烟严言眼演样要药也页夜一衣医依已以意因音银引应英营迎影用永勇优由油有又右于愉鱼与语雨玉育遇元员原愿月越云运",
+Z:"杂再在咱赞早造责怎增扎展占站张章长找照折这着真正政知直只指纸至中忠重周州珠主住祝装状准捉字自总走足最左作坐做"
+};
+
+function pinyinInitial(name){
+    if(!name) return '#';
+    const c = name.trim().charAt(0);
+    if(/[a-zA-Z]/.test(c)) return c.toUpperCase();
+    for(const k in PY_TABLE){
+        if(PY_TABLE[k] && PY_TABLE[k].indexOf(c) > -1) return k;
+    }
+    return '#';
+}
+
+/* ---------- 梦角数据 ---------- */
+const GRADS = [
+    'linear-gradient(135deg,#4b6cb7,#182848)',
+    'linear-gradient(135deg,#eb3349,#f45c43)',
+    'linear-gradient(135deg,#11998e,#38ef7d)',
+    'linear-gradient(135deg,#8e2de2,#4a00e0)',
+    'linear-gradient(135deg,#f7971e,#ffd200)',
+    'linear-gradient(135deg,#2b5876,#4e4376)',
+    'linear-gradient(135deg,#c94b4b,#4b134f)',
+    'linear-gradient(135deg,#0f2027,#2c5364)',
+    'linear-gradient(135deg,#304352,#d5d4d0)',
+    'linear-gradient(135deg,#6a3093,#a044ff)'
+];
+
+/* 第24轮：不再内置示例梦角，全部由用户自建 */
+let dreams = [];
+
+let deletedDreams = [];
+
+/* ---------- 工具 ---------- */
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function avatarHTML(d, size, radius){
+    const s = size || 44, r = radius || 8;
+    if(d.avatar){
+        return `<img src="${d.avatar}" class="dream-av" style="width:${s}px;height:${s}px;border-radius:${r}px;object-fit:cover;">`;
+    }
+    return `<div class="dream-av" style="width:${s}px;height:${s}px;border-radius:${r}px;font-size:${Math.round(s*0.4)}px;background:${d.grad || GRADS[0]}">${esc((d.name||'梦').charAt(0))}</div>`;
+}
+
+/* ---------- 梦角头像：上传本地图片（全局通用） ---------- */
+function pickDreamAvatar(sourceEl, after){
+    const dreamId = Number(sourceEl.dataset.upload);
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', ()=>{
+        const f = inp.files && inp.files[0];
+        if(!f){ inp.remove(); return; }
+        if(f.size > 8 * 1024 * 1024){ toast('图片太大，请选择 8MB 以内的图片'); inp.remove(); return; }
+        const rd = new FileReader();
+        rd.onload = ()=>{
+            const url = rd.result;
+            const d = (dreams || []).find(x=> x.id === dreamId)
+                   || (deletedDreams || []).find(x=> x.id === dreamId);
+            if(!d){ toast('没有找到这个梦角'); inp.remove(); return; }
+            d.avatar = url;
+            // 单聊会话头像同步（群聊走成员拼图，会自动跟着变）
+            chatData.forEach(c=>{
+                if(!c.isGroup && c.name === d.name) c.avatar = url;
+            });
+            saveDreamsCache();
+            renderChats();
+            if(typeof after === 'function') after();
+            toast('头像已更新');
+            inp.remove();
+        };
+        rd.onerror = ()=>{ toast('图片读取失败，请换一张'); inp.remove(); };
+        rd.readAsDataURL(f);
+    });
+    inp.click();
+}
+
+/* ---------- 页面栈 ---------- */
+function openPage(id){
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.classList.add('show');
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('dropdownMenu').classList.remove('show');
+}
+function closePage(id){
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('show');
+}
+document.querySelectorAll('[data-close]').forEach(b=>{
+    b.addEventListener('click', ()=> closePage(b.dataset.close));
+});
+
+/* =========================================================
+   一、发起群聊
+   ========================================================= */
+let groupSelected = new Set();
+let groupKeyword = '';
+
+function renderGroupList(){
+    const wrap = document.getElementById('groupMemberList');
+    const kw = groupKeyword.trim().toLowerCase();
+    const list = dreams.filter(d=> !kw || d.name.toLowerCase().includes(kw) || (d.wxid||'').toLowerCase().includes(kw));
+
+    if(list.length === 0){
+        wrap.innerHTML = `<div class="empty-tip">${dreams.length ? '没有匹配的梦角' : '还没有创建过梦角<br>先去「添加朋友」创建一个吧'}</div>`;
+        buildAlphaIndex([]);
+        updateGroupDone();
+        return;
+    }
+
+    // 按首字母分组
+    const groups = {};
+    list.forEach(d=>{
+        const k = pinyinInitial(d.name);
+        (groups[k] = groups[k] || []).push(d);
+    });
+    const keys = Object.keys(groups).sort((a,b)=>{
+        if(a === '#') return 1;
+        if(b === '#') return -1;
+        return a.localeCompare(b);
+    });
+
+    let html = '';
+    keys.forEach(k=>{
+        html += `<div class="list-letter" data-letter="${k}">${k}</div>`;
+        groups[k].forEach(d=>{
+            const on = groupSelected.has(d.id) ? ' on' : '';
+            html += `
+            <div class="pick-row${on}" data-id="${d.id}">
+                <div class="pick-circle"></div>
+                <div class="av-slot" data-av="${d.id}">
+                    ${avatarHTML(d,40,8)}
+                    <div class="av-edit" data-upload="${d.id}" title="上传头像">
+                        <svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+                    </div>
+                </div>
+                <div class="pick-info">
+                    <div class="pick-name">${esc(d.name)}</div>
+                    <div class="pick-sub">${esc(d.area || '未设置地区')} · ${esc((d.lang||[]).join('/') || '中文')}</div>
+                </div>
+            </div>`;
+        });
+    });
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll('.pick-row').forEach(row=>{
+        row.addEventListener('click', e=>{
+            // 点头像上的小相机 = 换头像，不触发勾选
+            const up = e.target.closest('[data-upload]');
+            if(up){
+                e.stopPropagation();
+                pickDreamAvatar(up, ()=> renderGroupList());
+                return;
+            }
+            const id = Number(row.dataset.id);
+            if(groupSelected.has(id)) groupSelected.delete(id);
+            else groupSelected.add(id);
+            row.classList.toggle('on');
+            updateGroupDone();
+            if(navigator.vibrate) navigator.vibrate(8);
+        });
+    });
+
+    buildAlphaIndex(keys);
+    updateGroupDone();
+}
+
+function buildAlphaIndex(activeKeys){
+    const bar = document.getElementById('groupAlpha');
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
+    const active = new Set(activeKeys || []);
+    bar.innerHTML = letters.map(l=>
+        `<span class="${active.has(l) ? '' : 'dim'}" data-l="${l}">${l}</span>`
+    ).join('');
+    bar.querySelectorAll('span').forEach(sp=>{
+        sp.addEventListener('click', ()=>{
+            const target = document.querySelector(`#groupMemberList .list-letter[data-letter="${sp.dataset.l}"]`);
+            if(target) target.scrollIntoView({block:'start'});
+        });
+    });
+}
+
+function updateGroupDone(){
+    const btn = document.getElementById('groupDone');
+    if(groupSelected.size > 0){
+        btn.classList.add('active');
+        btn.textContent = `完成(${groupSelected.size})`;
+    }else{
+        btn.classList.remove('active');
+        btn.textContent = '完成';
+    }
+}
+
+document.getElementById('groupSearch').addEventListener('input', e=>{
+    groupKeyword = e.target.value;
+    renderGroupList();
+});
+
+/* 完成 → 建群 */
+document.getElementById('groupDone').addEventListener('click', ()=>{
+    if(groupSelected.size === 0){ toast('请先勾选梦角'); return; }
+    const picked = dreams.filter(d=> groupSelected.has(d.id));
+    const name = picked.slice(0,3).map(d=> d.name).join('、') + (picked.length > 3 ? '…' : '');
+    addChat({
+        name: name,
+        isGroup: true,
+        members: picked.map(d=> d.id),
+        message: `你邀请 ${picked.map(d=>d.name).join('、')} 加入了群聊`,
+        time: nowHM()
+    });
+    groupSelected.clear();
+    groupKeyword = '';
+    document.getElementById('groupSearch').value = '';
+    renderGroupList();
+    closePage('pageGroup');
+    toast(`已创建群聊：${name}`);
+});
+
+/* 创建新群聊弹层 */
+function openSheet(){
+    document.getElementById('sheetMask').classList.add('show');
+    document.getElementById('createSheet').classList.add('show');
+    renderSheetMembers();
+    setTimeout(()=> document.getElementById('sheetName').focus(), 200);
+}
+function closeSheet(){
+    document.getElementById('sheetMask').classList.remove('show');
+    document.getElementById('createSheet').classList.remove('show');
+}
+
+let sheetSelected = new Set();
+function renderSheetMembers(){
+    const box = document.getElementById('sheetMembers');
+    if(dreams.length === 0){
+        box.innerHTML = `<div style="padding:18px;text-align:center;color:var(--c-text-2);font-size:13px;">还没有梦角可选</div>`;
+        return;
+    }
+    box.innerHTML = dreams.map(d=>`
+        <div class="member-row" data-id="${d.id}">
+            <div class="av-slot" data-av="${d.id}">
+                ${avatarHTML(d,34,8)}
+                <div class="av-edit" data-upload="${d.id}" title="上传头像">
+                    <svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+                </div>
+            </div>
+            <div class="pick-name" style="flex:1;">${esc(d.name)}</div>
+            <div class="pick-circle ${sheetSelected.has(d.id) ? '' : ''}" style="${sheetSelected.has(d.id) ? 'background:var(--c-brand);border-color:var(--c-brand);' : ''}">
+                ${sheetSelected.has(d.id) ? '<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:#fff;margin:3px;"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>' : ''}
+            </div>
+        </div>`).join('');
+
+    box.querySelectorAll('.member-row').forEach(r=>{
+        r.addEventListener('click', e=>{
+            const up = e.target.closest('[data-upload]');
+            if(up){
+                e.stopPropagation();
+                pickDreamAvatar(up, ()=> renderSheetMembers());
+                return;
+            }
+            const id = Number(r.dataset.id);
+            if(sheetSelected.has(id)) sheetSelected.delete(id);
+            else sheetSelected.add(id);
+            renderSheetMembers();
+        });
+    });
+}
+
+document.getElementById('entryNewGroup').addEventListener('click', openSheet);
+document.getElementById('sheetClose').addEventListener('click', closeSheet);
+document.getElementById('sheetCancel').addEventListener('click', closeSheet);
+document.getElementById('sheetMask').addEventListener('click', closeSheet);
+
+document.getElementById('sheetOk').addEventListener('click', ()=>{
+    const name = document.getElementById('sheetName').value.trim();
+    const fixed = document.getElementById('sheetFixed').value.trim();
+    if(!name){ toast('请填写群名称'); return; }
+    if(sheetSelected.size === 0){ toast('请至少勾选一个梦角'); return; }
+    const picked = dreams.filter(d=> sheetSelected.has(d.id));
+    addChat({
+        name: name,
+        isGroup: true,
+        fixedName: fixed || name,
+        members: picked.map(d=> d.id),
+        message: `你邀请 ${picked.map(d=>d.name).join('、')} 加入了群聊`,
+        time: nowHM()
+    });
+    sheetSelected.clear();
+    document.getElementById('sheetName').value = '';
+    document.getElementById('sheetFixed').value = '';
+    closeSheet();
+    closePage('pageGroup');
+    toast(`已创建群聊：${name}`);
+});
+
+/* =========================================================
+   二、添加朋友（新建梦角）
+   ========================================================= */
+let newGrad = GRADS[Math.floor(Math.random()*GRADS.length)];
+let newGender = '未知';
+let newLangs = new Set(['中文']);
+
+const newAvatarEl = document.getElementById('newAvatar');
+
+function paintNewAvatar(){
+    // 已上传图片时优先保留图片，不能被渐变色覆盖
+    if(newAvatarEl.dataset.img){
+        newAvatarEl.style.background = `url(${newAvatarEl.dataset.img}) center/cover no-repeat`;
+        newAvatarEl.textContent = '';
+        return;
+    }
+    newAvatarEl.style.background = newGrad;
+    const nm = document.getElementById('newName').value.trim();
+    newAvatarEl.textContent = nm ? nm.charAt(0) : '梦';
+}
+
+/* 上传本地图片（用页面内真实 <input id="avaFile">，label[for] 直接触发） */
+const fileInput = document.getElementById('avaFile');
+fileInput.addEventListener('change', ()=>{
+    const f = fileInput.files && fileInput.files[0];
+    if(!f) return;
+    if(f.size > 8 * 1024 * 1024){ toast('图片太大，请选择 8MB 以内的图片'); fileInput.value=''; return; }
+    const rd = new FileReader();
+    rd.onload = ()=>{
+        newAvatarEl.dataset.img = rd.result;
+        paintNewAvatar();
+        const hint = document.getElementById('avHint');
+        if(hint) hint.textContent = `已选择：${f.name.length > 14 ? f.name.slice(0,14)+'…' : f.name}（点右侧可重选）`;
+        toast('头像已选择');
+    };
+    rd.onerror = ()=>{ toast('图片读取失败，请换一张'); };
+    rd.readAsDataURL(f);
+    fileInput.value = '';
+});
+
+/* 点头像本体也能打开相册（角标与按钮用 label 已覆盖，这里补头像区） */
+document.getElementById('avatarPick').addEventListener('click', e=>{
+    if(e.target.closest('label')) return;   // 交给 label，避免弹两次
+    fileInput.click();
+});
+(document.getElementById('randGrad') || {addEventListener(){}}).addEventListener('click', e=>{
+    e.stopPropagation();
+    let g;
+    do{ g = GRADS[Math.floor(Math.random()*GRADS.length)]; }while(g === newGrad && GRADS.length > 1);
+    newGrad = g;
+    if(newAvatarEl.dataset.img){
+        // 已上传图片时不清空，只换掉备用配色，避免误把手选的图弄丢
+        toast('已更换备用配色（当前优先显示你上传的图片）');
+        return;
+    }
+    paintNewAvatar();
+    toast('已更换配色');
+});
+
+/* 清除已选图片，回到渐变头像 */
+document.addEventListener('click', e=>{
+    const clr = e.target.closest('#clearAvatar');
+    if(!clr) return;
+    e.preventDefault(); e.stopPropagation();
+    delete newAvatarEl.dataset.img;
+    const f = document.getElementById('avaFile'); if(f) f.value = '';
+    paintNewAvatar();
+    const hint = document.getElementById('avHint');
+    if(hint) hint.textContent = '可从相册选一张图片，或直接生成渐变头像';
+    toast('已清除图片，改用渐变头像');
+});
+
+document.getElementById('newName').addEventListener('input', paintNewAvatar);
+
+document.querySelectorAll('#newGender span').forEach(sp=>{
+    sp.addEventListener('click', ()=>{
+        document.querySelectorAll('#newGender span').forEach(x=> x.classList.remove('on'));
+        sp.classList.add('on');
+        newGender = sp.dataset.v;
+    });
+});
+
+/* 语言习惯：中文名（中文/英文/日文/中英夹杂）→ 标准码 zh/en/ja/ko
+   第39轮新增，供「添加好友」落库与好友资料页共用同一套口径。 */
+function normLang(v){
+    if (Array.isArray(v)) {
+        for (var i = 0; i < v.length; i++) {
+            var one = normLang(v[i]);
+            if (one && one !== 'zh') return one;   /* 优先取非中文那个 */
+        }
+        return 'zh';
+    }
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return 'zh';
+    if (/^(zh|cn|中文|汉语|简体|中英夹杂|混排)$/i.test(t)) return 'zh';
+    if (/^(en|eng|english|英文|英语)$/i.test(t)) return 'en';
+    if (/^(ja|jp|jpn|japanese|日文|日语|日本語)$/i.test(t)) return 'ja';
+    if (/^(ko|kr|kor|korean|韩文|韩语|한국어)$/i.test(t)) return 'ko';
+    return 'zh';
+}
+window.__normLang = normLang;
+
+document.querySelectorAll('#newLang .chip').forEach(ch=>{
+    ch.addEventListener('click', ()=>{
+        /* 第49轮（用户诉求）：语言习惯是单选，只能选一个。
+           旧逻辑是 Set 多选，还带「size > 1 才允许取消」的保护，
+           导致点了英文、中文那个还亮着，必须再点另一个才取消得掉。
+           现在点谁就是谁，其余自动取消，单选语义。 */
+        const v = ch.dataset.v;
+        newLangs = new Set([v]);
+        document.querySelectorAll('#newLang .chip').forEach(x=> x.classList.toggle('on', x.dataset.v === v));
+    });
+});
+
+/* 保存梦角 */
+document.getElementById('saveFriend').addEventListener('click', ()=>{
+    const name = document.getElementById('newName').value.trim();
+    const wxid = document.getElementById('newWxid').value.trim();
+    const area = document.getElementById('newArea').value.trim();
+    const world = document.getElementById('newWorld').value.trim();
+    const call = document.getElementById('newCall').value.trim();
+
+    if(!name){ toast('请填写梦角昵称'); return; }
+    if(dreams.some(d=> d.name === name)){ toast('已有同名梦角'); return; }
+
+    const id = Date.now();
+    let avatar = newAvatarEl.dataset.img || null;
+    if(!avatar){
+        // 用当前配色生成一个渐变首字头像
+        const cvs = document.createElement('canvas');
+        cvs.width = cvs.height = 96;
+        const ctx = cvs.getContext('2d');
+        const grd = ctx.createLinearGradient(0,0,96,96);
+        const m = newGrad.match(/#[0-9a-f]{6}/gi) || ['#4b6cb7','#182848'];
+        grd.addColorStop(0, m[0]); grd.addColorStop(1, m[1] || m[0]);
+        ctx.fillStyle = grd; ctx.fillRect(0,0,96,96);
+        ctx.fillStyle = '#fff';
+        ctx.font = '600 44px -apple-system,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(name.charAt(0), 48, 50);
+        avatar = cvs.toDataURL('image/png');
+    }
+
+    const d = {
+        id, name, gender:newGender,
+        custom:true,
+        wxid: wxid || ('wxid_' + Math.random().toString(36).slice(2,8)),
+        area: area || '未设置地区',
+        world: world || '（未填写世界观）',
+        /* 第39轮修复（诉求27）：原来只存中文名数组 ['英文']，而好友资料页、字卡匹配
+           都按 'zh'/'en'/'ja'/'ko' 字符串读，两套格式对不上 → 选了英文也当中文。
+           现在 lang 存标准码，另存 langs 数组保留原选择（不丢信息）。 */
+        lang: normLang([...newLangs]),
+        langs: [...newLangs],
+        call: call || '',
+        avatar, grad: newGrad
+    };
+    dreams.push(d);
+    saveDreamsCache();
+
+    addChat({
+        name: d.name,
+        isGroup: false,
+        avatar: d.avatar,
+        message: '我通过了你的朋友验证请求，现在我们可以开始聊天了',
+        time: nowHM()
+    });
+
+    // 表单复位
+    document.getElementById('newName').value = '';
+    document.getElementById('newWxid').value = '';
+    document.getElementById('newArea').value = '';
+    document.getElementById('newWorld').value = '';
+    document.getElementById('newCall').value = '';
+    newGender = '未知';
+    document.querySelectorAll('#newGender span').forEach((x,i)=> x.classList.toggle('on', i === 2));
+    newLangs = new Set(['中文']);
+    document.querySelectorAll('#newLang .chip').forEach(x=> x.classList.toggle('on', x.dataset.v === '中文'));
+    delete newAvatarEl.dataset.img;
+    newGrad = GRADS[Math.floor(Math.random()*GRADS.length)];
+    paintNewAvatar();
+    const hintReset = document.getElementById('avHint');
+    if(hintReset) hintReset.textContent = '可从相册选一张图片，或直接生成渐变头像';
+
+    closePage('pageAddFriend');
+    toast(`已添加梦角：${d.name}`);
+});
+
+/* 搜索已有梦角 */
+document.getElementById('friendSearch').addEventListener('input', e=>{
+    const kw = e.target.value.trim().toLowerCase();
+    const form = document.getElementById('friendForm');
+    const res  = document.getElementById('friendResult');
+
+    if(!kw){
+        form.style.display = '';
+        res.style.display = 'none';
+        res.innerHTML = '';
+        return;
+    }
+    form.style.display = 'none';
+    res.style.display = '';
+
+    const hits = dreams.filter(d=>
+        d.name.toLowerCase().includes(kw) ||
+        (d.wxid||'').toLowerCase().includes(kw) ||
+        (d.world||'').toLowerCase().includes(kw)
+    );
+
+    let html = '';
+    if(hits.length){
+        html += `<div class="sec-label">已有梦角</div>`;
+        html += hits.map(d=>`
+            <div class="del-row" data-open="${d.id}">
+                ${avatarHTML(d,42,8)}
+                <div class="del-info">
+                    <div class="del-name">${esc(d.name)}</div>
+                    <div class="del-meta">微信号：${esc(d.wxid||'—')} · 已是好友</div>
+                </div>
+                <div class="del-acts">
+                    <button class="mini-btn" data-detail="${d.id}">查看名片</button>
+                </div>
+            </div>`).join('');
+    }else{
+        html = `<div class="empty-tip">没有找到「${esc(kw)}」<br>可以直接在下方创建这个梦角</div>`;
+    }
+
+    html += `<div class="entry-row" id="createFromSearch" style="margin-top:6px;">
+        <div class="entry-ico" style="background:rgba(7,193,96,.14);">
+            <svg viewBox="0 0 24 24" fill="#07c160"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+        </div>
+        <div class="entry-main">创建梦角「${esc(kw)}」<div class="entry-sub">填写头像、昵称、性别、世界观等</div></div>
+    </div>`;
+
+    res.innerHTML = html;
+
+    res.querySelectorAll('[data-detail]').forEach(b=>{
+        b.addEventListener('click', ev=>{
+            ev.stopPropagation();
+            const d = dreams.find(x=> x.id === Number(b.dataset.detail));
+            if(d) toast(`${d.name} · ${d.area} · ${(d.lang||[]).join('/')}`);
+        });
+    });
+    const cf = document.getElementById('createFromSearch');
+    if(cf) cf.addEventListener('click', ()=>{
+        document.getElementById('friendSearch').value = '';
+        form.style.display = '';
+        res.style.display = 'none';
+        res.innerHTML = '';
+        document.getElementById('newName').value = kw;
+        paintNewAvatar();
+    });
+});
+
+/* =========================================================
+   三、已删除的梦角
+   ========================================================= */
+function renderDeleted(){
+    const box = document.getElementById('deletedList');
+    if(deletedDreams.length === 0){
+        box.innerHTML = `<div class="empty-tip">这里还没有被删除的梦角<br>删除后的梦角会暂存在这里</div>`;
+        return;
+    }
+    box.innerHTML = `<div class="sec-label">共 ${deletedDreams.length} 位，可重新申请添加或永久删除</div>` +
+    deletedDreams.map(d=>`
+        <div class="del-row">
+            <div class="av-slot">
+                ${avatarHTML(d,44,8)}
+                <div class="av-edit" data-upload="${d.id}" title="上传头像">
+                    <svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+                </div>
+            </div>
+            <div class="del-info">
+                <div class="del-name">${esc(d.name)}</div>
+                <div class="del-meta">删除于 ${esc(d.deletedAt)}</div>
+            </div>
+            <div class="del-acts">
+                <button class="mini-btn" data-apply="${d.id}" ${d.pending ? 'disabled' : ''}>
+                    ${d.pending ? '已发送申请' : '申请添加'}
+                </button>
+                <button class="mini-btn red" data-purge="${d.id}">永久删除</button>
+            </div>
+        </div>`).join('');
+
+    box.querySelectorAll('[data-upload]').forEach(el=>{
+        el.addEventListener('click', e=>{
+            e.stopPropagation();
+            pickDreamAvatar(el, ()=> renderDeleted());
+        });
+    });
+
+    box.querySelectorAll('[data-apply]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+            const d = deletedDreams.find(x=> x.id === Number(b.dataset.apply));
+            if(!d || d.pending) return;
+            d.pending = true;
+            renderDeleted();
+            toast(`已向「${d.name}」发送添加好友申请`);
+        });
+    });
+    box.querySelectorAll('[data-purge]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+            const id = Number(b.dataset.purge);
+            const d = deletedDreams.find(x=> x.id === id);
+            if(!d) return;
+            uiConfirm('永久删除', `「${d.name}」的字卡与聊天记录将一并清除，且无法恢复。`, ()=>{
+                deletedDreams = deletedDreams.filter(x=> x.id !== id);
+                renderDeleted();
+                toast(`已永久删除「${d.name}」`);
+            });
+        });
+    });
+}
+
+document.getElementById('openDeleted').addEventListener('click', ()=>{
+    renderDeleted();
+    openPage('pageDeleted');
+});
+
+/* =========================================================
+   主页对接：新会话入列 / 时间
+   ========================================================= */
+function nowHM(){
+    const d = new Date();
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function addChat(opt){
+    const key = opt.key || opt.name;
+    try{
+        const hm = jread(HIDDEN_KEY, {}) || {};
+        if(hm[key]){ delete hm[key]; jwrite(HIDDEN_KEY, hm); }
+    }catch(e){}
+    const exist = chatData.find(function(c){ return c.key === key; });
+
+    if(exist){
+        if(opt.message){ exist.message = opt.message; }
+        exist.ts = Date.now();
+        renderChats();
+        return;
+    }
+
+    const newChat = {
+        id: BOOT_TS + Math.floor(Math.random() * 1000000),
+        key: key,
+        name: opt.name || key,
+        kind: opt.isGroup ? 'group' : 'dream',
+        isGroup: !!opt.isGroup,
+        avatar: opt.avatar || null,
+        grad: opt.grad || '',
+        members: opt.members || null,
+        message: opt.message || '',
+        ts: Date.now(),
+        unread: 0,
+        muted: false,
+        pinned: false
+    };
+
+    chatData.push(newChat);
+    persistChatList();
+    renderChats();
+
+    /* 滚动到顶部让用户看到新会话 */
+    const listEl = document.getElementById('chatList');
+    if(listEl) listEl.scrollTop = 0;
+}
+
+/* 暴露刷新，供主页加号菜单调用 */
+window.openGroupPage = function(){
+    renderGroupList();
+    openPage('pageGroup');
+};
+window.openAddFriendPage = function(){
+    openPage('pageAddFriend');
+    setTimeout(()=>{
+        const f = document.getElementById('friendScroll');
+        if(f) f.scrollTop = 0;
+    }, 50);
+};
+
+/* 初始化（此时数据层已就绪） */
+/* 初始化（此时数据层已就绪） */
+saveDreamsCache();     // 先把内置梦角写进缓存：系统消息取「特别关心」时要用
+loadChatList();        // 读回会话 / 未读 / 最后一条消息
+applyDreamsCache();
+renderChats();
+renderGroupList();
+paintNewAvatar();
+
+/* 通讯录「创建群聊」直接复用首页「发起群聊」页面：?open=group */
+try{
+    const _qp = new URLSearchParams(location.search);
+    if(_qp.get('open') === 'group'){
+        renderGroupList();
+        openPage('pageGroup');
+    }
+}catch(e){}
+
+/* 页面重新回到前台（从聊天页 / 系统页返回、App 切回）时刷新未读、预览与排序 */
+let refreshLock = false;
+function refreshFromStore(){
+    if(refreshLock) return;
+    refreshLock = true;
+    try{
+        unreadMap  = jread(UNREAD_KEY, {});
+        summaryMap = jread(SUMMARY_KEY, {});
+        /* 第25轮：从通讯录/创建页返回时，新加的梦角要立刻出现在会话列表里。
+           旧逻辑只在首次 loadChatList() 时 syncDreamChats()，
+           于是「主页显示已添加好友，主聊天列表却没有该角色」。 */
+        syncDreamChats(false);
+        mergeStoreIntoChats();
+        applyToggleMaps();
+        applyDreamsCache();
+        ensureSystemChats();
+        try{ persistChatList(); }catch(e){}
+        renderChats();
+    }catch(e){}
+    refreshLock = false;
+}
+
+document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') refreshFromStore();
+});
+window.addEventListener('pageshow', function(){
+    refreshFromStore();
+});
+/* 同时开着聊天页 / 系统页的标签时，写入即刷新 */
+window.addEventListener('storage', function(e){
+    if(!e.key) return;
+    if(e.key === SUMMARY_KEY || e.key === UNREAD_KEY || e.key === MUTE_KEY || e.key === PIN_KEY
+       || e.key === 'wechat_moments' || e.key === 'wechat_letters' || e.key === 'wechat_letter_read'
+       || e.key === 'wcc_mall_v12' || e.key === CHATLIST_KEY){
+        refreshFromStore();
+    }
+});
+
+/* =========================================================
+   通讯录数据桥（唯一增量：把通讯录那边的改动并回首页）
+   不触碰本文件任何既有渲染 / 已读 / 名片逻辑
+   ========================================================= */
+/* ============================================================
+ * wx-bridge.js — 通讯录页 ↔ 原工程 的唯一数据桥
+ * 只读写 localStorage，不改任何 DOM、不改任何既有样式。
+ * 复用的既有键：wechat_dreams / wechat_unread / wechat_home_summary
+ * 新增的键（前缀 wcc_，与字卡引擎 wcc_cards_v2 同族）：
+ *   wcc_deleted   被删梦角（供「新的朋友」随机发起申请）
+ *   wcc_reqs      好友申请记录
+ *   wcc_added     已同意的申请 → 待并入会话列表
+ *   wcc_groups    群聊存档（供通讯录「群聊」展示）
+ *   wcc_gops      群操作队列（解散/退出），由首页消费后清空
+ * ============================================================ */
+(function (global) {
+  var K = {
+    REQ: 'wcc_reqs',
+    DELETED: 'wcc_deleted',
+    ADDED: 'wcc_added',
+    GROUPS: 'wcc_groups',
+    GOPS: 'wcc_gops',
+    DREAMS: 'wechat_dreams'
+  };
+
+  var GRADS = [
+    'linear-gradient(135deg,#4b6cb7,#182848)',
+    'linear-gradient(135deg,#eb3349,#f45c43)',
+    'linear-gradient(135deg,#11998e,#38ef7d)',
+    'linear-gradient(135deg,#8e2de2,#4a00e0)',
+    'linear-gradient(135deg,#f7971e,#ffd200)',
+    'linear-gradient(135deg,#2b5876,#4e4376)',
+    'linear-gradient(135deg,#c94b4b,#4b134f)',
+    'linear-gradient(135deg,#0f2027,#2c5364)',
+    'linear-gradient(135deg,#304352,#d5d4d0)',
+    'linear-gradient(135deg,#6a3093,#a044ff)'
+  ];
+
+  /* 与原工程 wechat-page1-v7.html 内 dreams / deletedDreams 完全一致，
+     仅在 localStorage 还没有缓存时兜底（正常不会用到） */
+  var DEFAULT_DREAMS = [];  /* 第24轮：不再有默认示例梦角 */
+
+  var DEFAULT_DELETED = [];
+
+  function jread(k, dflt) {
+    try {
+      var v = JSON.parse(localStorage.getItem(k) || 'null');
+      return (v === null || v === undefined) ? dflt : v;
+    } catch (e) { return dflt; }
+  }
+  function jwrite(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length) % arr.length]; }
+
+  /* 被删好友申请时的附言（风格对齐参考图：「我是…」） */
+  var APPLY_LINES = ['我是{name}', '我是{name}，加一下', '我是{name}，还留着我的位置吗', '是我，{name}'];
+
+  /* ---- 申请记录 ---- */
+  function getReqs() {
+    var list = jread(K.REQ, null);
+    return Array.isArray(list) ? list : [];
+  }
+  function saveReqs(list) { jwrite(K.REQ, list); }
+
+  /* 已被接受/拒绝过的梦角，冷却到时后再次申请 */
+  function getDeleted() {
+    var list = jread(K.DELETED, null);
+    return Array.isArray(list) ? list : [];
+  }
+
+  /* 每条申请：
+     { id, key(梦角身份), name, grad, avatar, msg, ts, status, reapplies }
+     status: pending | accepted | rejected | expired
+     过期规则：pending 超过 72 小时未处理 → expired（对齐参考图「已过期」） */
+  var EXPIRE_MS = 72 * 3600 * 1000;
+
+  /* 首次申请延迟 / 被拒后再次申请的延迟（秒）。随机区间 → 满足「触发时间长短随机」 */
+  var FIRST_DELAY = [25, 150];      // 秒
+  var REAPPLY_DELAY = [40, 240];    // 秒
+  var MAX_REAPPLY = 4;              // 同一角色最多回头申请次数
+
+  function makeReq(d, opt) {
+    opt = opt || {};
+    var tpl = pick(APPLY_LINES);
+    return {
+      id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100),
+      key: d.key || d.name,
+      name: d.name,
+      grad: d.grad || GRADS[0],
+      avatar: d.avatar || '',
+      msg: (opt.msg || tpl).replace(/\{name\}/g, d.name),
+      ts: opt.ts || Date.now(),
+      status: opt.status || 'pending',
+      reapplies: opt.reapplies || 0,
+      nextAt: opt.nextAt || 0
+    };
+  }
+
+  /* 首次进入：把被删梦角铺成「有历史感」的申请列表（对齐参考图：近三天 / 三天前 / 已过期 / 已添加） */
+  function seedReqs() {
+    var reqs = getReqs();
+    if (reqs.length) return reqs;
+    var del = getDeleted().length ? getDeleted() : DEFAULT_DELETED;
+    var now = Date.now();
+    var out = [];
+    del.forEach(function (d, i) {
+      /* 一条留成待处理（近三天），其余铺成历史 */
+      if (i === 0) {
+        out.push(makeReq(d, { ts: now - 2 * 3600 * 1000, status: 'pending' }));
+      } else {
+        out.push(makeReq(d, { ts: now - (4 + i) * 86400 * 1000, status: i % 2 ? 'expired' : 'accepted' }));
+      }
+    });
+    saveReqs(out);
+    return out;
+  }
+
+  /* 到点后自动过期未处理的申请 */
+  function sweepExpired() {
+    var reqs = getReqs(), dirty = false, now = Date.now();
+    reqs.forEach(function (r) {
+      if (r.status === 'pending' && now - r.ts > EXPIRE_MS) { r.status = 'expired'; dirty = true; }
+    });
+    if (dirty) saveReqs(reqs);
+    return reqs;
+  }
+
+  /* 心跳：被拒/过期的好友按随机间隔再次主动申请 */
+  function tick() {
+    var reqs = getReqs();
+    if (!reqs.length) return reqs;
+    var now = Date.now(), dirty = false;
+    var del = getDeleted().length ? getDeleted() : DEFAULT_DELETED;
+
+    reqs.forEach(function (r) {
+      if (r.status !== 'rejected' && r.status !== 'expired') return;
+      if (r.reapplies >= MAX_REAPPLY) return;
+      if (!r.nextAt) {
+        /* 第一次被拒/过期 → 排下一次随机时间 */
+        r.nextAt = now + rnd(REAPPLY_DELAY[0], REAPPLY_DELAY[1]) * 1000;
+        dirty = true;
+        return;
+      }
+      if (now < r.nextAt) return;
+      /* 已经有同一个人待处理的申请，就不重复堆 */
+      var dup = reqs.some(function (x) { return x.key === r.key && x.status === 'pending'; });
+      if (dup) { r.nextAt = now + rnd(REAPPLY_DELAY[0], REAPPLY_DELAY[1]) * 1000; dirty = true; return; }
+      var d = del.filter(function (x) { return (x.key || x.name) === r.key; })[0] || { name: r.name, grad: r.grad, avatar: r.avatar };
+      r.status = 'pending';
+      r.ts = now;
+      r.reapplies = (r.reapplies || 0) + 1;
+      r.msg = pick(APPLY_LINES).replace(/\{name\}/g, r.name);
+      r.nextAt = 0;
+      dirty = true;
+    });
+    if (dirty) saveReqs(reqs);
+    return reqs;
+  }
+
+  /* 同意：移出被删池，写回 wechat_dreams，并登记到 wcc_added 等首页并入会话 */
+  function accept(key) {
+    var reqs = getReqs();
+    var r = reqs.filter(function (x) { return x.key === key && x.status === 'pending'; })[0];
+    if (!r) return false;
+    r.status = 'accepted';
+    r.nextAt = 0;
+    saveReqs(reqs);
+
+    var del = getDeleted();
+    var d = del.filter(function (x) { return (x.key || x.name) === key; })[0] || null;
+    jwrite(K.DELETED, del.filter(function (x) { return (x.key || x.name) !== key; }));
+
+    var dreams = jread(K.DREAMS, null);
+    if (!Array.isArray(dreams) || !dreams.length) dreams = DEFAULT_DREAMS.slice();
+    var exist = dreams.filter(function (x) { return (x.key || x.name) === key; })[0];
+    if (!exist) {
+      dreams.push({
+        key: key,
+        name: r.name,
+        avatar: r.avatar || (d && d.avatar) || '',
+        grad: (d && d.grad) || r.grad || GRADS[0],
+        wxid: (d && d.wxid) || ''
+      });
+      jwrite(K.DREAMS, dreams);
+    }
+    var added = jread(K.ADDED, []);
+    if (!Array.isArray(added)) added = [];
+    if (!added.some(function (x) { return x.key === key; })) {
+      added.push({ key: key, name: r.name, grad: (d && d.grad) || r.grad || GRADS[0], avatar: r.avatar || '' });
+      jwrite(K.ADDED, added);
+    }
+    /* 第62轮：加回来了就要把「删除时打的隐藏标记」清掉，否则会话列表还是看不见（见 contacts.html 同处注释） */
+    try {
+      var hm2 = jread(HIDDEN_KEY, {});
+      if (hm2 && typeof hm2 === 'object' && hm2[key]) {
+        delete hm2[key];
+        jwrite(HIDDEN_KEY, hm2);
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  /* 拒绝：留在被删池，等随机时间再来 */
+  function reject(key) {
+    var reqs = getReqs();
+    var r = reqs.filter(function (x) { return x.key === key && x.status === 'pending'; })[0];
+    if (!r) return false;
+    r.status = 'rejected';
+    r.nextAt = Date.now() + rnd(REAPPLY_DELAY[0], REAPPLY_DELAY[1]) * 1000;
+    saveReqs(reqs);
+    return true;
+  }
+
+  /* ---- 群聊存档 ---- */
+  /* 原工程首页自带的两个群，首次进入时兜底展示（与 wechat-page1-v7.html chatData 一致） */
+  /* 第24轮：不再兜底示例群，群聊全部由用户自建 */
+  var DEFAULT_GROUPS = [];
+
+  function getGroups() {
+    var g = jread(K.GROUPS, null);
+    if (!Array.isArray(g)) return DEFAULT_GROUPS.slice();
+    if (!g.length) return DEFAULT_GROUPS.slice();
+    return g;
+  }
+  function putGroup(g) {
+    var list = getGroups();
+    if (!list.some(function (x) { return x.key === g.key; })) { list.push(g); jwrite(K.GROUPS, list); }
+  }
+  function dropGroup(key, mode) {
+    var list = getGroups().filter(function (x) { return x.key !== key; });
+    jwrite(K.GROUPS, list);
+    var ops = jread(K.GOPS, []);
+    if (!Array.isArray(ops)) ops = [];
+    ops.push({ key: key, mode: mode || 'dissolve', ts: Date.now() });
+    jwrite(K.GOPS, ops);
+  }
+
+  /* ---- 由首页调用：把通讯录这边的改动并回运行时 ---- */
+  function init(ctx) {
+    if (!ctx) return;
+    try {
+      /* ① 保存被删池，供通讯录使用 */
+      if (Array.isArray(ctx.deletedDreams) && ctx.deletedDreams.length) {
+        jwrite(K.DELETED, ctx.deletedDreams.map(function (d) {
+          return { id: d.id, key: d.key || d.name, name: d.name, grad: d.grad, avatar: d.avatar || '',
+                   wxid: d.wxid || '', area: d.area || '', deletedAt: d.deletedAt || '' };
+        }));
+      }
+
+      /* ② 同步群聊存档（把已存在的群写进去，不重复） */
+      (ctx.chatData || []).forEach(function (c) {
+        if (c.isGroup) putGroup({ key: c.key || c.name, name: c.name, members: c.members || [], fixedName: c.fixedName || c.name });
+      });
+
+      /* ③ 合并「已同意」的好友 → 会话列表 */
+      var added = jread(K.ADDED, []);
+      if (Array.isArray(added) && added.length && typeof ctx.addChat === 'function') {
+        added.forEach(function (a) {
+          var has = (ctx.chatData || []).some(function (c) { return (c.key || c.name) === a.key; });
+          if (has) return;
+          ctx.addChat({ name: a.name, message: '我们已经是好友了，可以开始聊天了～', time: nowHM(), avatar: a.avatar || null });
+        });
+      }
+
+      /* ④ 消费群操作队列：解散 / 退出 */
+      var ops = jread(K.GOPS, []);
+      if (Array.isArray(ops) && ops.length) {
+        ops.forEach(function (op) {
+          for (var i = ctx.chatData.length - 1; i >= 0; i--) {
+            var c = ctx.chatData[i];
+            if ((c.key || c.name) === op.key && c.isGroup) ctx.chatData.splice(i, 1);
+          }
+        });
+        jwrite(K.GOPS, []);
+      }
+      if (typeof ctx.renderChats === 'function') ctx.renderChats();
+    } catch (e) {}
+  }
+
+  function nowHM() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  global.WXBridge = {
+    K: K, GRADS: GRADS, DEFAULT_GROUPS: DEFAULT_GROUPS, DEFAULT_DREAMS: DEFAULT_DREAMS, DEFAULT_DELETED: DEFAULT_DELETED,
+    jread: jread, jwrite: jwrite,
+    getReqs: getReqs, saveReqs: saveReqs, seedReqs: seedReqs, sweepExpired: sweepExpired,
+    tick: tick, accept: accept, reject: reject, getDeleted: getDeleted,
+    getGroups: getGroups, putGroup: putGroup, dropGroup: dropGroup,
+    init: init, nowHM: nowHM
+  };
+})(window);
+
+try{
+    if(window.WXBridge && typeof window.WXBridge.init === 'function'){
+        window.WXBridge.init({
+            deletedDreams: (typeof deletedDreams !== 'undefined') ? deletedDreams : [],
+            chatData: (typeof chatData !== 'undefined') ? chatData : [],
+            addChat: (typeof addChat === 'function') ? addChat : null,
+            renderChats: (typeof renderChats === 'function') ? renderChats : null
+        });
+    }
+}catch(e){}
+</script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<style id="lightfix">
+/* 首页底色/顶栏/底栏一律走语义令牌，不再硬编码 #fff。
+   原来这里写死 #fff，导致：① 深色模式首页永远白得刺眼（日夜交叉）；
+   ② 美化面板换了页面背景也透不上来（四个栏背景被这层白盖住）。 */
+:root{
+  --bg-color:var(--c-bg-page);
+  --header-bg:var(--c-bg-card);
+  --border-color:var(--c-line);
+  --text-main:var(--c-text);
+  --text-sub:var(--c-text-2);
+  --menu-bg:var(--c-bg-elev);
+  --menu-hover:var(--c-bg-panel);
+  --search-bg:var(--c-bg-input);
+  --pinned-bg:var(--c-bg-seam);
+  --pinned-border:var(--c-line);
+  --press-bg:var(--c-bg-press);
+}
+body{background-color:var(--c-bg-page);background-image:var(--bg-page-grad,none);background-attachment:fixed;background-size:cover}
+.app-container{background:transparent}
+/* 有自定义页面背景时，外壳与列表行变透明，让渐变整块透上来
+   注意：body 不在此列——body 承载 --bg-page-grad 渐变本体，置空会把整块背景抹掉 */
+html[data-bg] .app-container,
+html[data-bg] .chat-list,
+html[data-bg] .chat-item,
+html[data-bg] .chat-row,
+html[data-bg] .search-page{background-color:transparent!important;background-image:none!important}
+.header{border-bottom-color:var(--c-line-strong)}
+.chat-item,.chat-row{background-color:var(--c-bg-card)}
+.chat-item.pinned{border-bottom-color:var(--c-line-strong)}
+.chat-item.pinned .chat-row{background-color:var(--c-bg-seam)}
+.chat-item.pinned .chat-row:active{background-color:var(--c-bg-press)}
+.tab-bar{background-color:var(--c-bg-card);border-top:.5px solid var(--c-line)}
+.tab-item{color:var(--c-text-2)}
+.tab-item.active{color:var(--c-brand)}
+.tab-item .svg-icon{fill:currentColor}
+.search-page{background:var(--c-bg-card)}
+.search-header{background:var(--c-bg-card);border-bottom-color:var(--c-line-strong)}
+.search-input{background:var(--c-bg-input);color:var(--c-text-3)}
+.search-input::placeholder{color:var(--c-text-2)}
+.header-more:active{background:var(--c-bg-panel)}
+</style>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+
+
+

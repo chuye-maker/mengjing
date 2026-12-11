@@ -1,0 +1,1 @@
+{"name":"梦境字卡","package":"com.dream.cards","version":"51.0","build":51,"date":"2026-12-11","minAndroid":"8.0","size":"约 36 MB（apk）","apk":"download/mengjing.apk","apkZip":"download/mengjing-apk.zip","notes":"第51版：翻译整体重做（多引擎、质量闸门、缓存），不再往字卡库里写看不懂的烂译文；双语模式落地——翻译后字卡正文是该语言，中文译文留在编辑页和翻译库里可以改，还原时用你改过的中文；相册可以直接发视频；批量导入不再假死；角色语言口径统一，选了英文不会又被拉回中文。同签名可覆盖安装。"}

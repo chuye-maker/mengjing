@@ -1,0 +1,9 @@
+{
+  "version": "51.0",
+  "build": 51,
+  "size": "37.1MB",
+  "date": "2026-12-12",
+  "minAndroid": "8.0",
+  "download": "https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk",
+  "notes": "翻译整体重做，双语模式落地；相册可发视频；批量导入不再假死；角色语言口径统一。"
+}

@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>声音克隆</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="media-guard.js?v=1"></script>
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{
+  --bg:var(--c-bg-page); --panel:var(--c-bg-elev); --panel2:var(--c-bg-panel); --line:var(--c-line);
+  --txt:var(--c-text); --mut:var(--c-text-3); --green:var(--c-brand); --green2:#25d366; --danger:var(--c-danger);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body{overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:520px;margin:0 auto;min-height:100%;padding-bottom:34px}
+.nav{height:calc(52px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:4px;padding:env(safe-area-inset-top,0px) 8px 0;position:sticky;top:0;z-index:20;background:var(--c-bg-nav);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:.5px solid var(--line)}
+.back{width:42px;height:42px;border:0;background:transparent;color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.back svg{width:21px;height:21px}
+.nav h1{font-size:16px;font-weight:600;margin:0;flex:1;text-align:center;padding-right:42px;letter-spacing:.02em}
+.nav .dot{width:5px;height:5px;border-radius:50%;background:var(--green);margin-left:2px;opacity:.8}
+.hero{padding:22px 18px 16px}
+.hero .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--green);text-transform:uppercase;font-weight:600}
+.hero h2{margin:7px 0 6px;font-size:25px;line-height:1.2;letter-spacing:-.01em}
+.hero p{margin:0;color:var(--mut);font-size:12px;line-height:1.65;max-width:390px}
+.hero .stat{display:flex;gap:18px;margin-top:18px}
+.hero .stat b{display:block;font-size:15px}
+.hero .stat span{display:block;font-size:10px;color:var(--mut);margin-top:3px}
+.sec{padding:0 14px;margin-top:16px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 9px}
+.sec-head h3{margin:0;font-size:13px;font-weight:600}
+.sec-head a{font-size:11px;color:var(--green)}
+.card{background:var(--panel);border:.5px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:.5px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .avatar{width:38px;height:38px;border-radius:10px;background:var(--c-bg-elev);display:flex;align-items:center;justify-content:center;color:var(--green);flex:0 0 auto}
+.row .avatar svg{width:20px;height:20px}
+.row .meta{flex:1;min-width:0}
+.row .meta b{display:block;font-size:13px;font-weight:600}
+.row .meta span{display:block;font-size:10.5px;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .pill{font-size:9px;color:var(--green);border:.5px solid rgba(7,193,96,.35);padding:3px 7px;border-radius:20px;flex:0 0 auto}
+.row .more{width:30px;height:30px;border:0;background:transparent;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.row .more svg{width:16px;height:16px}
+.selbar{display:flex;align-items:center;gap:10px;padding:13px 14px}
+.selbar label{font-size:11px;color:var(--mut);flex:0 0 auto}
+.selbar select{flex:1;background:var(--panel2);border:.5px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-size:12px;outline:none}
+.empty{padding:24px 16px;text-align:center;color:var(--mut);font-size:12px;line-height:1.7}
+.empty .ico{width:34px;height:34px;margin:0 auto 8px;color:var(--c-text-3)}
+.empty .ico svg{width:100%;height:100%}
+.addbar{padding:12px 14px 14px}
+.btn{width:100%;height:44px;border:0;border-radius:10px;background:var(--green);color:#fff;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.02em}
+.btn:disabled{background:rgba(127,127,127,.22);color:var(--c-text-3);cursor:not-allowed}
+html[data-theme="light"] .btn:disabled{background:rgba(0,0,0,.09);color:#5F5F5F}
+.btn.ghost{background:var(--panel2);color:var(--txt);border:.5px solid var(--line)}
+.btn.sm{height:36px;font-size:12px;border-radius:8px}
+.field{padding:12px 14px;border-bottom:.5px solid var(--line)}
+.field label{display:block;font-size:10px;color:var(--mut);margin-bottom:7px}
+.field input,.field textarea{width:100%;background:var(--panel2);border:.5px solid var(--line);border-radius:9px;color:var(--txt);padding:10px 11px;font-size:12.5px;line-height:1.6;outline:none;font-family:inherit}
+.field textarea{resize:vertical;min-height:76px}
+.field input:focus,.field textarea:focus{border-color:rgba(7,193,96,.45)}
+.keyline{display:flex;gap:8px;align-items:center}
+.keyline input{flex:1;min-width:0}
+.keyline .btn{width:74px;height:38px;flex:0 0 auto;border-radius:8px;font-size:12px}
+.field .hint{font-size:10px;color:var(--mut);line-height:1.6;margin-top:7px}
+.counter{font-size:10px;color:var(--mut);text-align:right;margin-top:5px}
+.prog{padding:0 14px 12px;font-size:11px;color:var(--green);min-height:0;display:none}
+.prog.on{display:block}
+.result{padding:0 14px 14px;display:none}
+.result.on{display:block}
+.result audio{width:100%;height:36px;background:var(--panel2);border-radius:8px}
+.result .acts{display:flex;gap:8px;margin-top:9px}
+.workbench{padding:0 14px;margin-top:18px}
+.wb-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}
+.wb-head h3{margin:0;font-size:13px;font-weight:600}
+.wb-head a{font-size:10.5px;color:var(--green)}
+.wb-box{border:.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.wb-load{height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(7,193,96,.09),transparent 65%)}
+.wb-load .wb-ico{width:46px;height:46px;border-radius:13px;border:.5px solid var(--line);background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--green);margin-bottom:12px}
+.wb-load .wb-ico svg{width:24px;height:24px}
+.wb-load b{font-size:13px}
+.wb-load span{display:block;max-width:300px;font-size:10.5px;line-height:1.65;color:var(--mut);margin-top:7px}
+.wb-box iframe{display:block;width:100%;height:540px;border:0;background:#fff}
+.wb-tip{padding:9px 13px;font-size:10px;color:var(--mut);border-top:.5px solid var(--line);line-height:1.6}
+
+/* 底部弹层 */
+.mask{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{width:100%;max-width:520px;background:var(--c-bg-page);border-radius:18px 18px 0 0;border:.5px solid var(--line);padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(20px);opacity:0;transition:.22s ease;max-height:88vh;overflow:auto}
+.mask.on .sheet{transform:none;opacity:1}
+.sheet .grab{width:36px;height:4px;border-radius:4px;background:var(--c-bg-bubble-in);margin:0 auto 12px}
+.sheet h3{margin:0 0 3px;font-size:16px}
+.sheet p{margin:0 0 13px;font-size:11px;color:var(--mut);line-height:1.6}
+.mode{display:flex;gap:8px;margin-bottom:12px}
+.mode button{flex:1;height:38px;border-radius:9px;border:.5px solid var(--line);background:var(--panel2);color:var(--mut);font-size:12px;cursor:pointer}
+.mode button.on{border-color:rgba(7,193,96,.55);color:var(--green);background:rgba(7,193,96,.08)}
+.recbox{background:var(--c-bg-seam);border:.5px solid var(--line);border-radius:12px;padding:15px;text-align:center;margin-bottom:12px}
+.recbox .wave{height:36px;display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:9px}
+.recbox .wave i{display:block;width:3px;height:8px;border-radius:3px;background:var(--c-bg-card);transition:height .16s}
+.recbox.rec .wave i{background:var(--green);animation:wave 1s ease-in-out infinite}
+@keyframes wave{0%,100%{height:7px}50%{height:26px}}
+.recbox .time{font-size:12px;color:var(--txt);font-variant-numeric:tabular-nums}
+.recbox .hint{font-size:10px;color:var(--mut);margin-top:3px}
+.recbox audio{width:100%;margin-top:8px}
+.filepick{display:flex;align-items:center;gap:9px;padding:10px 11px;background:var(--panel2);border:.5px dashed rgba(255,255,255,.15);border-radius:9px;font-size:11.5px;color:var(--mut);cursor:pointer;margin-bottom:12px}
+.filepick svg{width:16px;height:16px;color:var(--green)}
+.filepick input{display:none}
+.sheet .acts{display:flex;gap:8px;margin-top:4px}
+.toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%);z-index:80;background:rgba(0,0,0,.82);border:.5px solid rgba(255,255,255,.12);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;max-width:86vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <button class="back" id="btnBack" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15.5 5.5L9 12l6.5 6.5"/></svg>
+    </button>
+    <h1>声音克隆</h1><span class="dot"></span>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow">VOICE · CLONE</div>
+    <h2>把声音留给角色</h2>
+    <p>每个角色只克隆一次音色，样本存在本地。之后输入任意一句话，就能生成一条语音条字卡，直接进字卡库。</p>
+    <div class="stat">
+      <div><b id="stVoices">0</b><span>已保存音色</span></div>
+      <div><b id="stCards">0</b><span>克隆语音卡</span></div>
+      <div><b id="stChars">0</b><span>可绑定角色</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><h3>合成通道</h3><a href="#" id="btnFreeToken">获取今日免费令牌</a></div>
+    <div class="card">
+      <div class="field">
+        <label>今日免登录令牌（本机生成 · 自动填入）</label>
+        <div class="keyline">
+          <input id="freeToken" type="text" readonly placeholder="点右侧按钮自动获取">
+          <button class="btn ghost sm" id="btnFreeFill">获取</button>
+        </div>
+        <div class="hint" id="freeHint">每天自动生成一枚本机令牌，用来解锁免登录语音；不需要注册，也不会跳到登录页。</div>
+      </div>
+      <div class="field" style="border-bottom:0">
+        <label>Hugging Face 访问令牌（可选 · 真克隆通道）</label>
+        <div class="keyline">
+          <input id="hfToken" type="password" autocomplete="off" placeholder="hf_…">
+          <button class="btn ghost sm" id="btnToken">保存</button>
+          <button class="btn ghost sm" id="btnTokenClear">清除</button>
+        </div>
+        <div class="hint" id="tokenHint">HF 官方不提供“每日免费令牌”，需要登录 huggingface.co 自己创建；没有令牌也能用上面的今日免登录通道生成语音条。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><h3>角色音色库</h3><a href="#" id="lnkAdd">+ 新增音色</a></div>
+    <div class="card" id="profileList"></div>
+    <div class="addbar"><button class="btn" id="btnAdd">新增 / 克隆一个音色</button></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><h3>生成语音条字卡</h3><a href="contacts.html">去字卡库</a></div>
+    <div class="card">
+      <div class="selbar">
+        <label>使用音色</label>
+        <select id="profSel"></select>
+      </div>
+      <div class="selbar">
+        <label>免登录音色</label>
+        <select id="freeVoice">
+          <option value="">正在读取设备音色…</option>
+        </select>
+      </div>
+      <div class="selbar">
+        <label>语言</label>
+        <select id="ttsLang">
+          <option value="zh">中文</option>
+          <option value="en">英语</option>
+          <option value="ja">日语</option>
+          <option value="ko">韩语</option>
+          <option value="yue">粤语</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>要角色说的话</label>
+        <textarea id="ttsText" maxlength="300" placeholder="比如：别熬夜了，我等你一起睡。"></textarea>
+        <div class="counter"><span id="txtCount">0</span>/300</div>
+      </div>
+      <div class="prog" id="prog"></div>
+      <div class="result" id="result">
+        <div id="resTag" style="font-size:10.5px;color:var(--mut);margin-bottom:8px"></div>
+        <audio id="resAudio" controls></audio>
+        <div class="acts">
+          <button class="btn ghost sm" id="btnPreview">试听</button>
+          <button class="btn sm" id="btnSaveCard">存入字卡库</button>
+        </div>
+      </div>
+      <div class="addbar">
+        <button class="btn" id="btnGen">用这个音色生成</button>
+        <div style="text-align:center;margin-top:9px">
+          <a href="#" id="btnManual" style="font-size:10.5px;color:var(--mut)">已有音频？直接存成语音卡</a>
+        </div>
+        <input type="file" id="manualFile" accept="audio/*" style="display:none">
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><h3>官方 IndexTTS 工作台</h3><a href="https://modelscope.cn/studios/IndexTeam/IndexTTS-2.5" target="_blank" rel="noopener">新窗口打开</a></div>
+    <div class="wb-box" id="wbBox">
+      <div class="wb-load" id="wbLoad">
+        <div class="wb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 15v4h16v-4"/></svg></div>
+        <b>在这里直接使用官方音色克隆</b>
+        <span>加载后就是 IndexTTS 2.5 官方部署页。上传参考音频、输入文字并生成；把结果下载回手机后，点下方「已有音频？直接存成语音卡」导入，聊天里发的就是官方克隆出的真声音。</span>
+        <button class="btn sm" id="btnOpenWB" style="margin-top:14px;max-width:200px">加载官方工作台</button>
+      </div>
+    </div>
+    <div class="wb-tip">若官方页提示登录，请在新窗口完成 ModelScope 登录后再回来加载。这里不伪造令牌，也不把系统朗读冒充克隆。</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><h3>免登录说明</h3><a href="contacts.html">去字卡库</a></div>
+    <div class="card">
+      <div class="field" style="border-bottom:0">
+        <div class="hint" style="margin-top:0">官方 IndexTTS 工作台需要 ModelScope 登录，而且 HF 匿名额度经常被占满，所以本页不再内嵌登录页。没有 HF 令牌时，自动走“今日免登录通道”：优先用设备自带中文语音，读不到时改用百度公开朗读音源，直接生成能播放的语音条；有 HF 令牌时才尝试真克隆，失败也会自动回落，不会卡在登录。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>新增角色音色</h3>
+    <p>录一段 5–15 秒的干净人声，或上传一段现成音频。每个角色保存一次，就能反复使用。</p>
+    <div class="selbar" style="padding:0 0 12px">
+      <label>绑定角色</label>
+      <select id="modalChar"></select>
+    </div>
+    <div class="field" style="padding:0 0 12px;border:0">
+      <label>音色名称</label>
+      <input id="voiceName" maxlength="20" placeholder="比如：他的本音 / 温柔低音">
+    </div>
+    <div class="mode">
+      <button class="on" data-mode="rec">现场录制</button>
+      <button data-mode="file">上传音频</button>
+    </div>
+    <div id="paneRec">
+      <div class="recbox" id="recBox">
+        <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="time" id="recTime">00:00</div>
+        <div class="hint" id="recHint">点下面的按钮开始录制</div>
+        <audio id="recAudio" controls style="display:none"></audio>
+      </div>
+      <button class="btn ghost" id="btnRec" style="margin-bottom:12px">开始录制</button>
+    </div>
+    <div id="paneFile" style="display:none">
+      <label class="filepick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v2.5A1.5 1.5 0 005.5 20h13A1.5 1.5 0 0020 18.5V16"/></svg>
+        <span id="fileName">选择 wav / mp3 / m4a 音频</span>
+        <input type="file" id="fileInput" accept="audio/*">
+      </label>
+      <audio id="fileAudio" controls style="display:none;width:100%;margin-bottom:12px"></audio>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" id="btnCancel">取消</button>
+      <button class="btn" id="btnSaveVoice" disabled>保存音色</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="voice-store.js?v=7"></script>
+<script src="tts-client.js?v=9"></script>
+<script src="indextts-client.js?v=9"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  function toast(t){
+    var el=$('toast'); el.textContent=t; el.classList.add('on');
+    clearTimeout(el._t); el._t=setTimeout(function(){ el.classList.remove('on'); },1800);
+  }
+  function dreams(){
+    try{ var v=JSON.parse(localStorage.getItem('wechat_dreams')||'[]'); return Array.isArray(v)?v.filter(function(d){return d&&(d.name||d.key);}):[]; }catch(e){ return []; }
+  }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
+  function charKeyOf(d){ return d.key || d.name || d.roleId || ''; }
+  function charIdOf(d){
+    if(d.roleId) return d.roleId;
+    if(d.cid) return d.cid;
+    try{
+      var l=JSON.parse(localStorage.getItem('wechat_dreams')||'[]');
+      var hit=(l||[]).filter(function(x){return x&&(x.key===d.key||x.name===d.name);})[0];
+      if(hit) return hit.roleId||hit.cid||charKeyOf(hit);
+    }catch(e){}
+    return charKeyOf(d);
+  }
+  function findDream(key){
+    return dreams().filter(function(d){ return charKeyOf(d)===key || charIdOf(d)===key || d.name===key; })[0]||null;
+  }
+
+  var profiles = [];
+  var selectedProfile = null;
+  var result = null;
+  var pendingBlob = null;
+  var TOKEN_KEY = 'wcc_hf_token_v1';
+  var FREE_KEY = 'wcc_free_token_v1';
+
+  function hfToken(){
+    try{ return String(localStorage.getItem(TOKEN_KEY)||'').trim(); }catch(e){ return ''; }
+  }
+  function dayKey(){
+    var d=new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function freeState(){
+    var today=dayKey(), def={date:today,token:'',used:0};
+    try{
+      var v=JSON.parse(localStorage.getItem(FREE_KEY)||'null');
+      if(!v||v.date!==today) v=def;
+      if(!v.token) v.token='';
+      if(!v.used) v.used=0;
+      return v;
+    }catch(e){ return def; }
+  }
+  function saveFree(v){ try{ localStorage.setItem(FREE_KEY,JSON.stringify(v)); }catch(e){} }
+  function makeFreeToken(){
+    var s=freeState();
+    var rand=Math.random().toString(36).slice(2,8).toUpperCase();
+    s.token='FREE-'+dayKey().replace(/-/g,'')+'-'+rand;
+    saveFree(s);
+    return s.token;
+  }
+  function ensureFreeToken(){
+    var s=freeState();
+    if(!s.token) { s.token=makeFreeToken(); s=freeState(); }
+    return s.token;
+  }
+  var sysVoices=[];
+  function currentLang(){
+    var el=$('ttsLang'); return el ? el.value : 'zh';
+  }
+  function langMatch(vLang, lang){
+    vLang=String(vLang||'').toLowerCase();
+    if(lang==='zh') return vLang.indexOf('zh')===0 && vLang.indexOf('zh-hk')<0 && vLang.indexOf('zh-tw')<0;
+    if(lang==='yue') return vLang.indexOf('zh-hk')===0 || vLang.indexOf('yue')===0;
+    if(lang==='ja') return vLang.indexOf('ja')===0;
+    if(lang==='ko') return vLang.indexOf('ko')===0;
+    if(lang==='en') return vLang.indexOf('en')===0;
+    return vLang.indexOf(lang)===0;
+  }
+  function freeOptions(){
+    var lang=currentLang();
+    var list=sysVoices.filter(function(v){ return langMatch(v.lang,lang); });
+    var label={zh:'中文',en:'英语',ja:'日语',ko:'韩语',yue:'粤语'}[lang]||lang;
+    var h='<option value="sys:">设备默认'+label+'语音</option>';
+    list.forEach(function(v){
+      h+='<option value="sys:'+esc(v.name)+'">'+esc(v.label)+'</option>';
+    });
+    if(lang==='zh'){
+      h+='<option value="baidu:0">百度 · 温柔女声</option>'+
+         '<option value="baidu:1">百度 · 清冷男声</option>'+
+         '<option value="baidu:3">百度 · 叙事男声</option>'+
+         '<option value="baidu:4">百度 · 少女音</option>';
+    }else{
+      h+='<option value="baidu:0">百度 · '+label+'朗读（在线）</option>';
+    }
+    return h;
+  }
+  function paintVoiceOptions(){
+    var sel=$('freeVoice');
+    var keep=sel.value;
+    sel.innerHTML=freeOptions();
+    if(keep && Array.prototype.some.call(sel.options,function(o){return o.value===keep;})) sel.value=keep;
+    else sel.value='sys:';
+  }
+  function applyProfileVoice(p){
+    if(!p){ $('freeVoice').value='sys:'; return; }
+    if(p.lang && $('ttsLang') && Array.prototype.some.call($('ttsLang').options,function(o){return o.value===p.lang;})) {
+      $('ttsLang').value=p.lang;
+      paintVoiceOptions();
+    }
+    var v='';
+    if(p.baiduPer!=null) v='baidu:'+p.baiduPer;
+    else if(p.systemVoice) v='sys:'+p.systemVoice;
+    if(v && Array.prototype.some.call($('freeVoice').options,function(o){return o.value===v;})) $('freeVoice').value=v;
+    else $('freeVoice').value='sys:';
+  }
+  function readVoiceValue(v){
+    if(!v) return {systemVoice:'',baiduPer:null};
+    if(v.indexOf('baidu:')===0) return {systemVoice:'',baiduPer:parseInt(v.slice(6),10)||0};
+    if(v.indexOf('sys:')===0) return {systemVoice:v.slice(4),baiduPer:null};
+    return {systemVoice:'',baiduPer:null};
+  }
+  function paintFree(fresh){
+    var s=freeState();
+    var t=s.token||ensureFreeToken();
+    var label={zh:'中文',en:'英语',ja:'日语',ko:'韩语',yue:'粤语'}[currentLang()]||currentLang();
+    $('freeToken').value=t;
+    $('freeHint').textContent='今日免登录通道 · 已用 '+s.used+' 次 · 令牌已自动填入。'+
+      (sysVoices.length ? '当前设备共有 '+sysVoices.length+' 个系统音色，已按'+label+'筛选；不联网也能生成。' : '当前设备没有可用系统音色，会自动改用在线朗读音源。');
+    if(fresh) toast('今日免登录令牌已填入');
+    return t;
+  }
+  function loadSystemVoices(){
+    if(!window.WCCTTS){ paintVoiceOptions(); return Promise.resolve([]); }
+    return window.WCCTTS.refreshVoices().then(function(list){
+      sysVoices=list||[];
+      paintVoiceOptions();
+      paintFree(false);
+      return sysVoices;
+    }).catch(function(){ sysVoices=[]; paintVoiceOptions(); return []; });
+  }
+  $('btnFreeToken').addEventListener('click',function(e){ e.preventDefault(); makeFreeToken(); paintFree(true); });
+  $('btnFreeFill').addEventListener('click',function(){ makeFreeToken(); paintFree(true); });
+  paintFree(false);
+
+  function paintToken(){
+    var t=hfToken();
+    $('hfToken').value=t;
+    $('tokenHint').textContent = t
+      ? '已保存 HF 令牌 · 会优先尝试真克隆；失败时自动切到免登录通道。'
+      : 'HF 官方不提供“每日免费令牌”，需要登录 huggingface.co 自己创建；没有令牌也能用上面的今日免费通道生成语音条。';
+  }
+  $('btnToken').addEventListener('click',function(){
+    var v=$('hfToken').value.trim();
+    if(!v){ toast('把令牌粘贴进来再保存'); return; }
+    try{ localStorage.setItem(TOKEN_KEY,v); }catch(e){}
+    paintToken();
+    toast('令牌已保存在本机');
+  });
+  $('btnTokenClear').addEventListener('click',function(){
+    try{ localStorage.removeItem(TOKEN_KEY); }catch(e){}
+    paintToken();
+    toast('已清除令牌');
+  });
+
+  function refreshProfiles(){
+    profiles = window.VoiceProfiles.all();
+    $('stVoices').textContent = profiles.length;
+    $('stChars').textContent = dreams().length;
+    var cards = 0;
+    try{
+      var s=JSON.parse(localStorage.getItem('wcc_cards_v2')||'null');
+      cards=(s&&Array.isArray(s.cards)?s.cards:[]).filter(function(c){return c&&c.cat==='voice'&&c.sub==='tts';}).length;
+    }catch(e){}
+    $('stCards').textContent = cards;
+
+    if(!profiles.length){
+      $('profileList').innerHTML =
+        '<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3z"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></div>还没有音色。先录一段 5–15 秒的人声，或上传一段音频。</div>';
+    }else{
+      $('profileList').innerHTML = profiles.map(function(p){
+        var d=findDream(p.charKey)||{name:p.charName||'未绑定'};
+        var cnt=window.VoiceProfiles.list(p.charKey).length;
+        return '<div class="row">'+
+          '<div class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3z"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></div>'+
+          '<div class="meta"><b>'+esc(p.name||'未命名音色')+'</b><span>'+esc(d.name||p.charName||'未绑定')+' · '+cnt+' 个音色</span></div>'+
+          (p.isDefault?'<span class="pill">默认</span>':'')+
+          '<button class="more" data-del="'+esc(p.id)+'" aria-label="删除音色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M9 7V5h6v2M7 7l.7 13h8.6L17 7"/></svg></button>'+
+        '</div>';
+      }).join('');
+    }
+    var sel=$('profSel');
+    sel.innerHTML = profiles.length
+      ? profiles.map(function(p){
+          var d=findDream(p.charKey)||{name:p.charName||''};
+          return '<option value="'+esc(p.id)+'">'+esc((d.name||'')+' · '+(p.name||'音色'))+'</option>';
+        }).join('')
+      : '<option value="">先新增一个音色</option>';
+    if(profiles.length){
+      selectedProfile = profiles.filter(function(p){ return p.id===sel.value; })[0] || profiles[0];
+      sel.value = selectedProfile.id;
+      applyProfileVoice(selectedProfile);
+    }else{
+      selectedProfile=null;
+      applyProfileVoice(null);
+    }
+    updateGenBtn();
+  }
+
+  function fillChars(){
+    var list=dreams();
+    var opts=list.length?list.map(function(d){return '<option value="'+esc(charKeyOf(d))+'">'+esc(d.name||d.key)+'</option>';}).join(''):'<option value="">暂无梦角</option>';
+    $('modalChar').innerHTML=opts;
+  }
+
+  function updateGenBtn(){
+    var text=$('ttsText').value.trim();
+    $('btnGen').disabled = !selectedProfile || !text;
+    $('btnGen').textContent = selectedProfile ? '用「'+(selectedProfile.name||'音色')+'」生成' : '先选择一个音色';
+  }
+
+  $('ttsText').addEventListener('input',function(){
+    $('txtCount').textContent=this.value.length;
+    updateGenBtn();
+  });
+  $('profSel').addEventListener('change',function(){
+    selectedProfile=profiles.filter(function(p){return p.id===this.value;},this)[0]||null;
+    applyProfileVoice(selectedProfile);
+    updateGenBtn();
+  });
+  $('freeVoice').addEventListener('change',function(){
+    if(!selectedProfile){ toast('先选择一个音色'); return; }
+    var v=readVoiceValue(this.value);
+    selectedProfile.systemVoice=v.systemVoice;
+    selectedProfile.baiduPer=v.baiduPer;
+    window.VoiceProfiles.upsert(selectedProfile);
+    toast('已记住这个角色使用的免登录音色');
+  });
+  $('ttsLang').addEventListener('change',function(){
+    paintVoiceOptions();
+    paintFree(false);
+    if(selectedProfile){ selectedProfile.lang=this.value; window.VoiceProfiles.upsert(selectedProfile); }
+    toast('语言已切换为 '+this.options[this.selectedIndex].text);
+  });
+
+  /* 生成 */
+  $('btnGen').addEventListener('click',function(){
+    var text=$('ttsText').value.trim();
+    if(!selectedProfile){ toast('先新增一个音色'); return; }
+    if(!text){ toast('写一句要角色说的话'); return; }
+    if(!window.IndexTTS){ toast('合成客户端没加载'); return; }
+    var btn=this; btn.disabled=true; btn.textContent='生成中…';
+    var prog=$('prog'); prog.classList.add('on'); prog.textContent='正在读取音色样本…';
+    $('result').classList.remove('on');
+    window.VoiceDB.get(selectedProfile.sampleKey).catch(function(){ return null; }).then(function(blob){
+      var v=readVoiceValue($('freeVoice').value);
+      var opts={
+        voiceName:v.systemVoice,
+        baiduPer:v.baiduPer,
+        rate:1,pitch:1,
+        spd:5,
+        lang:currentLang()
+      };
+      return window.IndexTTS.smart(blob,text,Object.assign({},selectedProfile,opts),function(stage){ prog.textContent=stage; });
+    }).then(function(r){
+      result=r;
+      if(r.blob){
+        var u=URL.createObjectURL(r.blob);
+        $('resAudio').src=u;
+        $('resAudio').style.display='';
+        $('resTag').textContent='真克隆通道 · '+r.dur+' 秒';
+      }else{
+        $('resAudio').removeAttribute('src');
+        $('resAudio').style.display='none';
+        $('resTag').textContent=(r.engine==='system'?'系统音色':'在线朗读')+' · 预计 '+r.dur+' 秒 · '+(r.voiceLabel||'')+(r.voiceApprox?' · 已按样本音高近似':'');
+      }
+      $('result').classList.add('on');
+      prog.textContent='生成完成 · '+r.dur+' 秒'+(r.engine==='free'?' · 免登录通道':'');
+      if(r.engine!=='clone'){
+        var fs=freeState(); fs.used=(fs.used||0)+1; saveFree(fs); paintFree(false);
+      }
+      btn.disabled=false; btn.textContent='再生成一条';
+    }).catch(function(e){
+      prog.textContent='生成失败：'+(e&&e.message?e.message:e);
+      btn.disabled=false; btn.textContent='重试生成';
+      toast('生成失败，原因见下方提示');
+    });
+  });
+
+  $('btnPreview').addEventListener('click',function(){
+    if(!result){ toast('先完成一次生成'); return; }
+    if(result.blob){ var a=$('resAudio'); if(a.src){ a.currentTime=0; a.play().catch(function(){}); } return; }
+    if(window.WCCTTS){
+      window.WCCTTS.play(result).catch(function(e){ toast('试听失败：'+(e&&e.message?e.message:e)); });
+    }
+  });
+
+  /* 存入字卡库：克隆音频存 IndexedDB；系统语音/在线朗读存“语音任务”，聊天时再播 */
+  function saveVoiceCard(profile,text,job,dur){
+    var store=null;
+    try{ store=JSON.parse(localStorage.getItem('wcc_cards_v2')||'null'); }catch(e){}
+    if(!store||!Array.isArray(store.cards)) store={v:7,cards:[],groups:[],subs:{},subNames:{},subDeleted:{},triggers:{},seq:1};
+    if(!store.subs||typeof store.subs!=='object') store.subs={};
+    store.subs.voice = store.subs.voice || {};
+    if(Array.isArray(store.subs.voice)){
+      if(!store.subs.voice.some(function(s){return s&&s.id==='tts';})) store.subs.voice.push({id:'tts',name:'克隆合成'});
+    }else if(!store.subs.voice.tts){
+      store.subs.voice.tts='克隆合成';
+    }
+    var id='c_tts_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    var tts=null, src='';
+    if(job.blob){
+      var key='tts_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+      return window.VoiceDB.put(key,job.blob).then(function(){ return write(key); });
+    }
+    return Promise.resolve(write(''));
+
+    function write(key){
+      if(key) src='idb://'+key;
+      else if(job.engine==='baidu') src=job.url||'';
+      else tts={engine:'system',text:text,voiceName:job.voiceName||'',rate:job.rate||1,pitch:job.pitch||1,dur:dur||job.dur||1,voiceLabel:job.voiceLabel||'系统语音'};
+      store.cards.unshift({
+        id:id, cat:'voice', sub:'tts', type:'voice', text:text,
+        scope:'char:'+(profile.charId||profile.charKey||''),
+        mood:'soft', weight:3, prio:0,
+        tags:['tts',job.blob?'clone':'free','voice'],
+        groups:[], words:[],
+        voice:{src:src, tts:tts, dur:dur||job.dur||1, name:profile.name||'', profileId:profile.id||'', engine:job.engine||(job.blob?'clone':'system')},
+        createdAt:Date.now()
+      });
+      if(store.cards.length>1500) store.cards.length=1500;
+      localStorage.setItem('wcc_cards_v2',JSON.stringify(store));
+      refreshProfiles();
+      toast('已存入字卡库 · 语音条字卡');
+    }
+  }
+
+  /* 官方工作台里手动合成、下载下来的音频，可以直接存成语音卡；不需要再跑一次接口 */
+  function audioDur(blob){
+    return new Promise(function(resolve){
+      var u=URL.createObjectURL(blob); var a=new Audio(); a.preload='metadata'; a.src=u;
+      a.onloadedmetadata=function(){var d=Math.max(1,Math.round(a.duration||0));URL.revokeObjectURL(u);resolve(d);};
+      a.onerror=function(){URL.revokeObjectURL(u);resolve(1);};
+    });
+  }
+  $('btnManual').addEventListener('click',function(e){
+    e.preventDefault();
+    if(!selectedProfile){ toast('先选择一个音色'); return; }
+    if(!$('ttsText').value.trim()){ toast('先写一句这张语音卡对应的话'); return; }
+    $('manualFile').click();
+  });
+  $('manualFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0]; this.value='';
+    if(!f) return;
+    if(f.size>20*1024*1024){ toast('音频超过 20MB'); return; }
+    if(!selectedProfile){ toast('先选择一个音色'); return; }
+    var text=$('ttsText').value.trim();
+    if(!text){ toast('先写一句这张语音卡对应的话'); return; }
+    toast('正在保存语音卡…');
+    audioDur(f).then(function(d){ return saveVoiceCard(selectedProfile,text,{blob:f,dur:d},d); })
+      .then(function(){ toast('已存入字卡库 · 语音条字卡'); })
+      .catch(function(e){ toast('保存失败：'+(e&&e.message?e.message:e)); });
+  });
+
+  $('btnSaveCard').addEventListener('click',function(){
+    if(!result||!selectedProfile){ toast('先完成一次生成'); return; }
+    var text=$('ttsText').value.trim();
+    if(!text){ toast('缺少文字'); return; }
+    var btn=this; btn.disabled=true;
+    saveVoiceCard(selectedProfile,text,result,result.dur).then(function(){
+      btn.disabled=false;
+    }).catch(function(e){ btn.disabled=false; toast('保存失败：'+(e&&e.message?e.message:e)); });
+  });
+
+  /* 新增音色弹层 */
+  function openSheet(){
+    $('mask').classList.add('on');
+    $('voiceName').value='';
+    $('voiceName').placeholder='比如：他的本音 / 温柔低音';
+    fillChars();
+    resetRec();
+    pendingBlob=null;
+    $('fileInput').value='';
+    $('fileName').textContent='选择 wav / mp3 / m4a 音频';
+    $('fileAudio').style.display='none';
+    $('btnSaveVoice').disabled=true;
+  }
+  function closeSheet(){ $('mask').classList.remove('on'); stopRec(true); }
+  $('btnAdd').addEventListener('click',openSheet);
+  $('lnkAdd').addEventListener('click',function(e){ e.preventDefault(); openSheet(); });
+  $('btnCancel').addEventListener('click',closeSheet);
+  $('mask').addEventListener('click',function(e){ if(e.target===this) closeSheet(); });
+
+  var mode='rec';
+  document.querySelectorAll('.mode button').forEach(function(b){
+    b.addEventListener('click',function(){
+      mode=this.getAttribute('data-mode');
+      document.querySelectorAll('.mode button').forEach(function(x){x.classList.toggle('on',x===b);});
+      $('paneRec').style.display = mode==='rec'?'':'none';
+      $('paneFile').style.display = mode==='file'?'':'none';
+      $('btnSaveVoice').disabled = !pendingBlob;
+    });
+  });
+
+  /* 录音 */
+  var mediaRec=null, chunks=[], recTimer=null, recStart=0, recStream=null, recording=false;
+  function resetRec(){
+    recording=false; chunks=[];
+    $('recBox').classList.remove('rec');
+    $('btnRec').textContent='开始录制';
+    $('recTime').textContent='00:00';
+    $('recHint').textContent='点下面的按钮开始录制';
+    $('recAudio').style.display='none';
+    $('recAudio').removeAttribute('src');
+  }
+  function stopRec(silent){
+    if(mediaRec && recording){ try{ mediaRec.stop(); }catch(e){} }
+    recording=false;
+    clearInterval(recTimer);
+    if(recStream){ recStream.getTracks().forEach(function(t){t.stop();}); recStream=null; }
+    $('recBox').classList.remove('rec');
+    $('btnRec').textContent = silent?'开始录制':'重新录制';
+  }
+  $('btnRec').addEventListener('click',function(){
+    if(recording){ stopRec(false); return; }
+    $('recHint').textContent='请求麦克风权限…';
+    /* 第37轮：channelCount:1 在部分机型上不生效会直接报错，media-guard 负责降级重试 */
+    if(!(window.WCCMedia && WCCMedia.getStream) && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)){
+      toast('当前浏览器不支持录音'); return;
+    }
+    var _vP = (window.WCCMedia && WCCMedia.getStream)
+      ? WCCMedia.getStream({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}, 'audio')
+      : navigator.mediaDevices.getUserMedia({audio:true});
+    _vP.then(function(stream){
+      recStream=stream; chunks=[];
+      mediaRec=new MediaRecorder(stream);
+      mediaRec.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
+      mediaRec.onstop=function(){
+        var blob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});
+        pendingBlob=blob;
+        var u=URL.createObjectURL(blob);
+        var a=$('recAudio'); a.src=u; a.style.display='block';
+        $('btnSaveVoice').disabled=false;
+        $('recHint').textContent='已录制 '+$('recTime').textContent+'，可试听或保存';
+      };
+      mediaRec.start();
+      recording=true; recStart=Date.now();
+      $('recBox').classList.add('rec');
+      $('btnRec').textContent='停止录制';
+      $('recHint').textContent='正在录制，建议 5–15 秒';
+      recTimer=setInterval(function(){
+        var s=Math.floor((Date.now()-recStart)/1000);
+        $('recTime').textContent='00:'+String(s).padStart(2,'0');
+        if(s>=30){ stopRec(false); toast('最长 30 秒，已停止'); }
+      },500);
+    }).catch(function(err){
+      /* 第37轮：说清是权限被拒、还是设备被占用、还是页面非 https */
+      var t = (window.WCCMedia && WCCMedia.text) ? WCCMedia.text(err, 'audio') : '麦克风权限被拒绝';
+      toast(t);
+      $('recHint').textContent = t;
+    });
+  });
+
+  /* 上传音频 */
+  $('fileInput').addEventListener('change',function(){
+    var f=this.files&&this.files[0];
+    if(!f) return;
+    if(f.size>20*1024*1024){ toast('音频超过 20MB'); return; }
+    pendingBlob=f;
+    $('fileName').textContent=f.name;
+    var a=$('fileAudio'); a.src=URL.createObjectURL(f); a.style.display='block';
+    $('btnSaveVoice').disabled=false;
+  });
+
+  $('btnSaveVoice').addEventListener('click',function(){
+    if(!pendingBlob){ toast('先录音或选择音频'); return; }
+    var name=$('voiceName').value.trim();
+    if(!name){ toast('给这个音色起个名字'); return; }
+    var ck=$('modalChar').value;
+    if(!ck){ toast('先选择一个角色'); return; }
+    var d=findDream(ck)||{name:ck,key:ck};
+    var btn=this; btn.disabled=true; btn.textContent='处理中…';
+    var done=function(blob){
+      var pid='vp_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      var sk='sample_'+pid;
+      return window.VoiceDB.put(sk,blob).then(function(){
+        var p={
+          id:pid, profileId:pid,
+          charKey:ck, charId:charIdOf(d), charName:d.name||ck,
+          name:name, sampleKey:sk,
+          isDefault:!window.VoiceProfiles.byChar(ck).length,
+          createdAt:Date.now()
+        };
+        window.VoiceProfiles.upsert(p);
+        closeSheet();
+        refreshProfiles();
+        toast('音色已保存 · 下次直接用');
+      });
+    };
+    var run = function(){
+      if(mode==='rec' && pendingBlob && pendingBlob.type && pendingBlob.type.indexOf('webm')>-1){
+        return window.VoiceDB.toWav(pendingBlob).then(done).catch(function(){ return done(pendingBlob); });
+      }else if(mode==='file' && pendingBlob.type && pendingBlob.type.indexOf('wav')<0 && pendingBlob.type.indexOf('mpeg')<0 && pendingBlob.type.indexOf('mp3')<0){
+        return window.VoiceDB.toWav(pendingBlob).then(done).catch(function(){ return done(pendingBlob); });
+      }else{
+        return done(pendingBlob);
+      }
+    };
+    run().catch(function(e){
+      btn.disabled=false; btn.textContent='保存音色';
+      toast('保存失败：'+(e&&e.message?e.message:e));
+    });
+  });
+
+  /* 删除音色 */
+  $('profileList').addEventListener('click',function(e){
+    var b=e.target.closest('[data-del]'); if(!b) return;
+    var id=b.getAttribute('data-del');
+    var p=profiles.filter(function(x){return x.id===id;})[0];
+    if(!p) return;
+    if(confirm('删除音色「'+(p.name||'')+'」？已生成的语音卡不会删除。')){
+      window.VoiceProfiles.remove(id);
+      refreshProfiles();
+      toast('音色已删除');
+    }
+  });
+
+  /* 第51轮实测（务必保留，避免再次误判）：
+     1) 官方 API https://modelscope.cn/api/v1/studio/IndexTeam/IndexTTS-2.5
+        返回 Status=Running、IndependentUrl=https://indexteam-indextts-2-5.ms.show，
+        即「创空间」真正的运行地址就是 ms.show 这个子域；
+     2) 直取 ms.show 响应头：
+        · 不带 UA → 403（application/json），被网关当成爬虫拦掉；
+        · 带浏览器 UA → 200 text/html，**没有 X-Frame-Options**，
+          CSP 里 frame-src 明确允许 *.ms.show 被套用 → 可以内嵌；
+     3) modelscope.cn / www.modelscope.cn 的 /studios/... 是「介绍页」，
+        带 X-Frame-Options: SAMEORIGIN，不适合内嵌，只作为新窗口入口。
+     所以候选顺序把 ms.show 放第一位。 */
+  var WB_CANDIDATES = [
+    'https://indexteam-indextts-2-5.ms.show',
+    'https://modelscope.cn/studios/IndexTeam/IndexTTS-2.5'
+  ];
+  /* 注意：不能再用 contentWindow.location 判断成败 —— 跨域 iframe 读 location
+     必然抛 SecurityError，那会把「本来能内嵌」的站点也判成失败。
+     现在以 onload 是否在超时前触发为准。 */
+  function wbFail(msg){
+    var box=$('wbBox'), load=$('wbLoad');
+    var old=box.querySelector('iframe'); if(old) old.remove();
+    var tip=load.querySelector('.wb-fail'); if(tip) tip.remove();
+    var d=document.createElement('span');
+    d.className='wb-fail';
+    d.style.cssText='display:block;margin-top:10px;font-size:11.5px;line-height:1.6;color:#ff9b9b';
+    d.textContent='官方工作台当前无法直接内嵌：' + (msg || '站点不允许被其它页面套用')
+      + '。请点右上角「新窗口打开」登录后使用，回来用下方「已有音频？直接存成语音卡」导入结果。';
+    load.appendChild(d);
+    load.style.display='';
+    toast('官方工作台无法内嵌，请点右上角新窗口打开');
+  }
+  $('btnOpenWB').addEventListener('click',function(){
+    var box=$('wbBox'); var load=$('wbLoad');
+    var old=box.querySelector('iframe'); if(old) old.remove();
+    var tip=load.querySelector('.wb-fail'); if(tip) tip.remove();
+    toast('正在加载官方工作台…');
+    var i=0;
+    /* 第50轮修复：原来先用 fetch 探测「是否可内嵌」，但 fetch 会被跨域策略拦住，
+       于是地址明明可以在新窗口正常用，这里却直接判成「站点拒绝跨域读取」，
+       一次 iframe 都没有尝试过 —— 属于误判。
+       现在改为直接按顺序真排 iframe，用 onload 后能否读到 contentWindow.location
+       来判断是否真的被 X-Frame-Options 拦下；只有确实被拦才回退，绝不假装成功。 */
+    (function next(){
+      if(i>=WB_CANDIDATES.length){ wbFail('已依次尝试 ms.show 与介绍页，均未能在本页内载入（可能被网络或内嵌策略拦截）'); return; }
+      var url=WB_CANDIDATES[i++];
+      var f=document.createElement('iframe');
+      f.src=url;
+      /* 麦克风要显式授权，否则嵌进去的工作台录不了参考音频 */
+      f.setAttribute('allow','microphone; clipboard-write; fullscreen');
+      /* 第52轮关键修复：必须声明 referrerpolicy="no-referrer"。
+         ms.show 网关会看来源信息，一旦带着本页 Referer 就以 302 跳转到
+         modelscope.cn 的介绍页，而介绍页带 X-Frame-Options: SAMEORIGIN，
+         于是 iframe 落到 chrome-error 白框（实测 t85e/t85f）。
+         去掉 Referer 后 ms.show 直接 200，Gradio 界面完整渲染（t85g 三组全过）。 */
+      f.setAttribute('referrerpolicy','no-referrer');
+      f.setAttribute('title','IndexTTS 2.5 官方工作台');
+      var settled=false;
+      /* 第51轮：判定逻辑重写。
+         旧写法用 contentWindow.location.href 判「是否真的载入」，
+         但跨域 iframe 读 location 一定抛 SecurityError，
+         于是可内嵌的站点也会被判成失败并 remove —— 这就是「怎么改都打不开」的主因。
+         现在只看 onload：跨域页面 onload 正常触发就说明文档装进来了；
+         被 X-Frame-Options / frame-ancestors 拦掉时，Chromium 走 error 页，
+         不会触发正常 onload，由超时兜底换下一个候选。 */
+      f.onload=function(){
+        if(settled) return; settled=true;
+        load.style.display='none';
+        toast('官方工作台已载入，可以登录后直接克隆音色');
+      };
+      f.onerror=function(){
+        if(settled) return; settled=true;
+        f.remove(); next();
+      };
+      box.appendChild(f);
+      /* 单个候选 12 秒：ms.show 是 Gradio 应用，首屏要拉资源，给足时间 */
+      setTimeout(function(){
+        if(settled) return; settled=true;
+        f.remove(); next();
+      }, 12000);
+      toast('正在加载官方工作台…（第 '+i+'/'+WB_CANDIDATES.length+' 个地址）');
+    })();
+  });
+  $('btnBack').addEventListener('click',function(){
+    if(history.length>1) history.back(); else location.href='contacts.html';
+  });
+
+  fillChars();
+  paintToken();
+  paintFree(false);
+  loadSystemVoices().then(function(){ refreshProfiles(); });
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

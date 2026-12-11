@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>美化中心</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M8 20c4-8 12-8 16 0' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column;background:transparent}
+  .hdbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600;letter-spacing:.2px}
+  .sp{flex:1}
+  .txt{background:none;border:0;color:var(--c-brand);font-size:12.5px;padding:6px 4px}
+  .scroll{padding:12px 12px calc(34px + env(safe-area-inset-bottom));}
+  /* 美化商城（docx 第12条） */
+  .mall-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+  .mall-tabs::-webkit-scrollbar{display:none}
+  .mall-tab{flex:0 0 auto;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text-2);font-size:12px;padding:7px 13px;border-radius:15px;font-family:inherit}
+  .mall-tab.on{background:var(--c-brand);border-color:var(--c-brand);color:#fff}
+  .mall-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mall-card{border:.5px solid var(--c-line);border-radius:14px;background:var(--c-bg-card);overflow:hidden;display:flex;flex-direction:column}
+  .mall-card .pvbox{height:64px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,rgba(7,193,96,.14),rgba(7,193,96,.04))}
+  .mall-card .mbody{padding:9px 10px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .mall-card .nm{font-size:12.5px;font-weight:600;line-height:1.3}
+  .mall-card .ds{font-size:10.5px;color:var(--c-text-3);line-height:1.45;min-height:28px}
+  .mall-card .acts2{display:flex;gap:6px;margin-top:auto}
+  .mall-card .acts2 button{flex:1;height:28px;border-radius:9px;border:0;font-size:11px;font-family:inherit;background:var(--c-bg-panel);color:var(--c-text)}
+  .mall-card .acts2 button.p{background:var(--c-brand);color:#fff}
+  .mall-card .acts2 button.p.on{background:transparent;border:.5px solid var(--c-brand);color:var(--c-brand)}
+  .mall-card.applied{outline:1.5px solid var(--c-brand);outline-offset:-1.5px}
+  .mall-badge{position:absolute;top:6px;right:6px;font-size:9px;background:var(--c-brand);color:#fff;padding:1px 5px;border-radius:6px}
+  .mall-card .pvbox{position:relative}
+
+  /* ===== 实时预览：直接复用聊天页的真实类名与变量，所见即所得 ===== */
+  .pv{border-radius:16px;overflow:hidden;border:.5px solid var(--c-line);margin-bottom:14px;background:var(--bg-page-grad,var(--c-bg-page));box-shadow:0 6px 22px rgba(0,0,0,.16)}
+  .pv-hint{font-size:10.5px;color:var(--c-text-3);margin:-6px 2px 12px;line-height:1.7}
+  .pv .hd{display:flex;align-items:center;gap:10px;height:var(--sz-nav,52px);padding:0 12px;background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line);color:var(--c-text)}
+  .pv .hd .hd-title{font-size:var(--fs-nav,16px);font-weight:600;flex:1;text-align:center}
+  .pv .hd .fake{width:22px;text-align:center;opacity:.65;font-size:15px}
+  .pv-body{padding:8px 0}
+  .pv .row{display:flex;align-items:flex-start;gap:var(--av-gap,8px);padding:4px 10px;margin-bottom:var(--msg-gap,0px)}
+  .pv .row.out{flex-direction:row-reverse}
+  .pv .av{width:var(--av-size,34px);height:var(--av-size,34px);border-radius:var(--r-avatar,6px);flex:0 0 auto;overflow:hidden;display:grid;place-items:center;font-size:calc(var(--av-size,34px) * .38);color:#fff;font-weight:600;background:linear-gradient(135deg,#3a7bd5,#2b5876);box-shadow:var(--sh-avatar,none)}
+  .pv .av.me{background:linear-gradient(135deg,#57AB6F,#3d7d52)}
+  .pv .bwrap{max-width:calc(100% - (var(--av-size,34px) + var(--av-gap,8px) + 54px));display:flex;flex-direction:column;min-width:0}
+  .pv .row.out .bwrap{align-items:flex-end}
+  .pv .bubble{position:relative;isolation:isolate;max-width:100%;padding:var(--bub-pad-y,8px) var(--bub-pad-x,11px);border-radius:var(--r-bubble,6px);font-size:var(--fs-body,15px);line-height:var(--lh-body,1.45);letter-spacing:var(--letter-sp,0px);word-break:break-word}
+  .pv .row.in .bubble{background:var(--bubble-in-rgba,var(--c-bg-bubble-in));color:var(--c-text)}
+  .pv .row.out .bubble{background:var(--bubble-out-rgba,var(--c-bubble-out));color:var(--c-bubble-out-t,#0B1A12)}
+  .pv .bubble::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:var(--bubble-img,none);background-position:center;background-repeat:no-repeat;background-size:cover;opacity:var(--bubble-img-opa,.92);z-index:-1;pointer-events:none}
+  .pv[data-fit="contain"] .bubble::before{background-size:contain;background-repeat:no-repeat}
+  .pv[data-fit="repeat"] .bubble::before{background-size:auto;background-repeat:repeat}
+  .pv[data-fit="stretch"] .bubble::before{background-size:100% 100%;background-repeat:no-repeat}
+  .pv[data-shadow="on"] .row .bubble{box-shadow:0 1px 3px rgba(0,0,0,.16)}
+  .pv .bubble.card{background:linear-gradient(135deg,#F5A24B,#E8763A)!important;color:#fff!important;min-width:190px}
+  .pv .row.in .bubble.card,.pv .row.out .bubble.card{color:#fff}
+  .pv .bubble.card .amt{font-size:20px;font-weight:600;letter-spacing:.4px}
+  .pv .bubble.card .sub{font-size:10.5px;opacity:.86;margin-top:3px}
+  .pv .inputbar{display:flex;align-items:center;gap:8px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));height:var(--sz-tabbar,56px);background:var(--c-bg-tab,var(--c-bg-nav));border-top:.5px solid var(--c-line)}
+  .pv .ib-input{flex:1;height:34px;display:flex;align-items:center;padding:0 10px;background:var(--c-bg-panel);border-radius:var(--r-input,8px);color:var(--c-text-3);font-size:13px}
+  .pv .ib-dot{width:30px;height:30px;border-radius:50%;background:var(--c-bg-panel);display:grid;place-items:center;color:var(--c-text-3);font-size:16px}
+
+  /* ===== 控件 ===== */
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:12px 12px 8px;margin-bottom:12px}
+  .sec h3{margin:2px 2px 6px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .sec h3 em{font-style:normal;font-size:10.5px;font-weight:400;color:var(--c-text-3)}
+  .grp{font-size:11px;color:var(--c-text-3);margin:12px 2px 6px;letter-spacing:.2px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+  .chips button{height:30px;padding:0 12px;border-radius:9px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text-2);font-size:12px}
+  .chips button.on{background:var(--c-brand);border-color:transparent;color:#fff}
+  .sl{margin:6px 2px 12px}
+  .sl .hd2{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--c-text);margin-bottom:5px}
+  .sl .hd2 b{font-weight:500;color:var(--c-brand);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .sl .tip2{font-size:10px;color:var(--c-text-3);margin-top:1px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--c-line-strong)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--c-brand);margin-top:-7px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--c-line-strong)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--c-brand)}
+  .row2{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:.5px solid var(--c-line)}
+  .row2:first-of-type{border-top:0}
+  .row2 .tx{flex:1;min-width:0}
+  .row2 .tx b{display:block;font-size:12.5px;font-weight:500}
+  .row2 .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.5}
+  .cc{width:40px;height:28px;border:.5px solid var(--c-line);border-radius:8px;background:none;padding:0;flex:0 0 auto}
+  .sw{width:44px;height:26px;border-radius:13px;border:0;background:var(--c-line-strong);position:relative;transition:.16s;flex:0 0 auto}
+  .sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.16s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw.on{background:var(--c-brand)}
+  .sw.on:after{left:21px}
+  .btn{height:38px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px;padding:0 14px}
+  .btn.ghost{background:var(--c-bg-panel);color:var(--c-text);border:.5px solid var(--c-line)}
+  .btn.sm{height:32px;font-size:12px;padding:0 12px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+  .lib{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px}
+  .lib .it{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:var(--c-bg-panel);border:.5px solid var(--c-line)}
+  .lib .it .nm{flex:1;min-width:0;font-size:12px}
+  .lib .it .nm i{display:block;font-style:normal;font-size:10px;color:var(--c-text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lib .it .del{border:0;background:none;color:var(--c-text-3);font-size:12px;padding:4px 2px}
+  .fld{width:100%;background:var(--c-bg-panel);border:.5px solid var(--c-line);border-radius:10px;color:var(--c-text);font-size:12.5px;padding:10px 11px;font-family:inherit;outline:none}
+  textarea.fld{min-height:96px;resize:vertical;line-height:1.6;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+  .tip{font-size:10.5px;color:var(--c-text-3);line-height:1.75;margin:6px 2px 8px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 弹窗试运行：直接用 --pop-* 变量渲染，所见即所得 */
+  .demo-pop{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);width:78%;max-width:320px;padding:18px 18px 14px;border-radius:var(--pop-r,18px);background:var(--pop-bg,rgba(255,255,255,.9));backdrop-filter:var(--pop-blur,none);-webkit-backdrop-filter:var(--pop-blur,none);color:var(--pop-fg,#111);box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:80;border:.5px solid var(--pop-line,rgba(0,0,0,.08))}
+  .demo-pop .t1{font-size:15px;font-weight:600;margin-bottom:6px}
+  .demo-pop .t2{font-size:12.5px;line-height:1.7;color:var(--pop-sub,#8A8F97)}
+  .demo-pop .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .demo-pop .acts button{height:32px;padding:0 14px;border-radius:9px;border:0;background:var(--c-brand);color:#fff;font-size:12.5px}
+  .demo-pop .acts button.p{background:transparent;color:var(--pop-sub,#8A8F97);border:.5px solid var(--pop-line,rgba(0,0,0,.1))}
+  /* 第二十轮：预览横幅与真实横幅同宽（左右各 10px 铺满），不再随文字收缩成窄条 */
+  .demo-bn{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top,0px));padding:11px 14px;border-radius:var(--pop-r,14px);background:var(--pop-bg,rgba(255,255,255,.52));backdrop-filter:var(--pop-blur,blur(22px) saturate(1.5));-webkit-backdrop-filter:var(--pop-blur,blur(22px) saturate(1.5));color:var(--pop-fg,#111);display:flex;gap:8px;align-items:baseline;font-size:12.5px;z-index:80;box-shadow:var(--pop-shadow,0 10px 30px rgba(0,0,0,.16));border:.5px solid var(--pop-line,rgba(0,0,0,.06));opacity:var(--pop-opa,1)}
+  .demo-bn b{font-size:12px;color:var(--c-brand)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdbar">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">美化中心</div>
+    <div class="sp"></div>
+    <button class="txt" id="resetBtn">恢复默认</button>
+  </header>
+
+  <main class="scroll">
+    <!-- 实时预览 -->
+    <div class="pv" id="pv">
+      <div class="hd"><span class="fake">‹</span><span class="hd-title">梦角</span><span class="fake">···</span></div>
+      <div class="pv-body">
+        <div class="row in">
+          <div class="av">梦</div>
+          <div class="bwrap"><div class="bubble"><span class="txt">在干嘛呢。突然有点想你。</span></div></div>
+        </div>
+        <div class="row out">
+          <div class="av me">我</div>
+          <div class="bwrap"><div class="bubble"><span class="txt">在调这个界面的样式，你看出来了吗？</span></div></div>
+        </div>
+        <div class="row in">
+          <div class="av">梦</div>
+          <div class="bwrap"><div class="bubble card transfer"><div class="amt">¥ 520.00</div><div class="sub">转账给你 · 待收款</div></div></div>
+        </div>
+      </div>
+      <div class="inputbar"><div class="ib-dot">＋</div><div class="ib-input">说点什么…</div><div class="ib-dot">☺</div></div>
+    </div>
+    <div class="pv-hint">预览用的就是聊天页那套样式和变量，这里看到什么样，进去就是什么样。拖动时即时变，松手存盘。</div>
+
+    <!-- 美化商城（docx 第12条） -->
+    <section class="sec" id="mallSec">
+      <h3>美化商城 <em>点一下就换上</em></h3>
+      <div class="mall-tabs" id="mallTabs"></div>
+      <div class="mall-grid" id="mallGrid"></div>
+      <div class="btnrow" style="margin-top:10px">
+        <button class="btn sm ghost" id="mallRestore">恢复被隐藏的预置套</button>
+        <button class="btn sm ghost" id="mallReset">全部恢复默认</button>
+      </div>
+      <div class="pv-hint" style="margin:8px 2px 0">已应用的套会记住，换页、重启 App 都在。想改成自己的：点「复制」生成一份可编辑的，再点「编辑」改 CSS。</div>
+    </section>
+
+    <!-- 全局 -->
+    <section class="sec">
+      <h3>全局 <em>改完整站一起变</em></h3>
+      <div class="grp">日夜模式</div>
+      <div class="chips" id="modeSeg">
+        <button data-mode="auto">跟随系统</button>
+        <button data-mode="light">日间</button>
+        <button data-mode="dark">夜间</button>
+      </div>
+      <div class="grp">整套预设</div>
+      <div class="chips" id="presetSeg"></div>
+      <div class="grp">页面背景</div>
+      <div class="chips" id="bgSeg"></div>
+      <div class="grp">主色</div>
+      <div class="chips" id="accSeg">
+        <button data-acc="mint">薄荷</button>
+        <button data-acc="green">微信绿</button>
+        <button data-acc="blue">雾蓝</button>
+        <button data-acc="rose">樱粉</button>
+        <button data-acc="gold">暖金</button>
+        <button data-acc="grey">石墨</button>
+      </div>
+    </section>
+
+    <!-- 气泡 -->
+    <section class="sec">
+      <h3>气泡 <em>形态 / 圆角 / 字号 / 疏密 / 图片</em></h3>
+      <div class="grp">形态</div>
+      <div class="chips" id="bubSeg">
+        <button data-bub="round">圆角</button>
+        <button data-bub="pill">胶囊</button>
+        <button data-bub="sharp">直角</button>
+        <button data-bub="glass">毛玻璃</button>
+        <button data-bub="outline">描边</button>
+      </div>
+
+      <div class="grp">形状与排布</div>
+      <div class="sl">
+        <div class="hd2"><span>圆角大小</span><b id="radV">5px</b></div>
+        <input type="range" min="0" max="22" step="1" id="radR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>毛玻璃气泡圆角</span><b id="grV">14px</b></div>
+        <div class="tip2">只在气泡形态选「毛玻璃」时生效，和上面的圆角互不影响。</div>
+        <input type="range" min="0" max="30" step="1" id="grR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>字号</span><b id="fsV">15px</b></div>
+        <input type="range" min="12" max="20" step="1" id="fsR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>行距（紧凑程度）</span><b id="lhV">1.45</b></div>
+        <input type="range" min="1.15" max="1.9" step="0.05" id="lhR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>字间距</span><b id="lspV">0px</b></div>
+        <input type="range" min="0" max="1.2" step="0.05" id="lspR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>左右内边距</span><b id="bpxV">11px</b></div>
+        <input type="range" min="6" max="22" step="1" id="bpxR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>上下内边距</span><b id="bpyV">8px</b></div>
+        <input type="range" min="4" max="18" step="1" id="bpyR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>气泡不透明度</span><b id="bopV">100%</b></div>
+        <div class="tip2">降低后气泡底色会透出聊天背景，文字不动。</div>
+        <input type="range" min="30" max="100" step="1" id="bopR">
+      </div>
+      <div class="row2">
+        <span class="tx"><b>气泡投影</b><i>给气泡一层很淡的投影，夜里更立体</i></span>
+        <button class="sw" id="swShadow"></button>
+      </div>
+
+      <div class="grp">自定义气泡图片</div>
+      <div class="btnrow">
+        <button class="btn sm" id="pickImg">上传图片</button>
+        <button class="btn sm ghost" id="flipImg">左右镜像</button>
+        <button class="btn sm ghost" id="clearImg">用回纯色</button>
+      </div>
+      <input type="file" id="imgFile" accept="image/*" style="display:none">
+      <div class="chips" id="fitSeg">
+        <button data-fit="cover">裁切铺满</button>
+        <button data-fit="contain">完整显示</button>
+        <button data-fit="repeat">平铺</button>
+        <button data-fit="stretch">拉伸</button>
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>图片浓度</span><b id="bimV">92%</b></div>
+        <input type="range" min="10" max="100" step="1" id="bimR">
+      </div>
+      <div class="tip">图片只贴在普通文字气泡上；红包、转账、礼物、图片消息、语音这些卡片保持原样，不会被压变形。</div>
+    </section>
+
+    <!-- 消息文字颜色 -->
+    <section class="sec">
+      <h3>消息文字 <em>对方和我方都能单独改</em></h3>
+      <div class="row2">
+        <span class="tx"><b>对方文字颜色</b><i>左边那个气泡里的字</i></span>
+        <input type="color" class="cc" id="cIn" value="#3A3227">
+        <button class="btn sm ghost" data-reset="fgIn">跟随主题</button>
+      </div>
+      <div class="row2">
+        <span class="tx"><b>我方文字颜色</b><i>右边绿色气泡里的字</i></span>
+        <input type="color" class="cc" id="cOut" value="#0B1A12">
+        <button class="btn sm ghost" data-reset="fgOut">跟随主题</button>
+      </div>
+      <div class="row2">
+        <span class="tx"><b>时间分隔字颜色</b><i>「昨天 21:40」这一行小字</i></span>
+        <input type="color" class="cc" id="cSub" value="#8C8272">
+        <button class="btn sm ghost" data-reset="fgSub">跟随主题</button>
+      </div>
+      <div class="tip">只改文字，不动气泡底色；红包、转账、礼物、图片、语音卡片里的字保持自己的配色。</div>
+    </section>
+
+    <!-- 头像 -->
+    <section class="sec">
+      <h3>头像 <em>形状 / 尺寸 / 间距 / 边框</em></h3>
+      <div class="grp">形状</div>
+      <div class="chips" id="shapeSeg">
+        <button data-shape="circle">圆形</button>
+        <button data-shape="rounded">圆角方形</button>
+        <button data-shape="square">方形</button>
+      </div>
+      <div class="grp">边框</div>
+      <div class="chips" id="frameSeg">
+        <button data-frm="ring">细环</button>
+        <button data-frm="glow">光晕</button>
+        <button data-frm="gold">金边</button>
+        <button data-frm="none">无</button>
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>圆角半径（圆形/方形时无效）</span><b id="avV">6px</b></div>
+        <input type="range" min="0" max="24" step="1" id="avR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>头像尺寸</span><b id="avsV">34px</b></div>
+        <input type="range" min="26" max="52" step="1" id="avsR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>头像与气泡的间距</span><b id="avgV">8px</b></div>
+        <input type="range" min="4" max="16" step="1" id="avgR">
+      </div>
+    </section>
+
+    <!-- 顶栏底栏 -->
+    <section class="sec">
+      <h3>顶栏 · 底栏 <em>高度 / 样式 / 透明度</em></h3>
+      <div class="grp">样式</div>
+      <div class="chips" id="barSeg">
+        <button data-bar="glass">毛玻璃</button>
+        <button data-bar="solid">实色</button>
+        <button data-bar="line">透明细线</button>
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>底色不透明度</span><b id="barV">88%</b></div>
+        <input type="range" min="30" max="100" step="1" id="barR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>毛玻璃模糊</span><b id="blurV">22px</b></div>
+        <input type="range" min="0" max="40" step="1" id="blurR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>毛玻璃浓度</span><b id="opaV">62%</b></div>
+        <input type="range" min="30" max="96" step="1" id="opaR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>顶栏高度</span><b id="navV">52px</b></div>
+        <input type="range" min="40" max="72" step="1" id="navR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>底栏 / 输入区高度</span><b id="tabV">56px</b></div>
+        <input type="range" min="46" max="80" step="1" id="tabR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>顶栏标题字号</span><b id="fsnV">16px</b></div>
+        <input type="range" min="13" max="20" step="1" id="fsnR">
+      </div>
+    </section>
+
+    <!-- 布局 -->
+    <section class="sec">
+      <h3>布局 <em>行高 / 间距 / 输入框 / 动效</em></h3>
+      <div class="sl">
+        <div class="hd2"><span>会话列表行高</span><b id="rowV">52px</b></div>
+        <input type="range" min="40" max="72" step="1" id="rowR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>消息之间的间距</span><b id="gapV">0px</b></div>
+        <input type="range" min="0" max="16" step="1" id="gapR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>列表条目间距</span><b id="rgapV">0px</b></div>
+        <input type="range" min="0" max="20" step="1" id="rgapR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>输入框圆角</span><b id="inV">8px</b></div>
+        <input type="range" min="0" max="20" step="1" id="inR">
+      </div>
+      <div class="grp">进消息动效</div>
+      <div class="chips" id="animSeg">
+        <button data-anim="slide">滑入</button>
+        <button data-anim="fade">淡入</button>
+        <button data-anim="none">不动</button>
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>动效时长</span><b id="amsV">180ms</b></div>
+        <input type="range" min="80" max="600" step="20" id="amsR">
+      </div>
+    </section>
+
+    <!-- 弹窗 -->
+    <section class="sec">
+      <h3>查岗 · 提醒弹窗 <em>跟随日夜，不再永远白底</em></h3>
+      <div class="chips" id="popSeg">
+        <button data-pop="glass">毛玻璃</button>
+        <button data-pop="solid">实色</button>
+        <button data-pop="outline">描边</button>
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>不透明度</span><b id="popoV">96%</b></div>
+        <input type="range" min="40" max="100" step="1" id="popoR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>圆角</span><b id="poprV">18px</b></div>
+        <input type="range" min="4" max="30" step="1" id="poprR">
+      </div>
+      <div class="sl">
+        <div class="hd2"><span>模糊</span><b id="popbV">18px</b></div>
+        <input type="range" min="0" max="36" step="1" id="popbR">
+      </div>
+      <div class="btnrow">
+        <button class="btn sm ghost" id="tryCheck">试查岗弹窗</button>
+        <button class="btn sm ghost" id="tryBanner">试一条横幅</button>
+      </div>
+    </section>
+
+    <!-- CSS 样式库 -->
+    <section class="sec">
+      <h3>CSS 样式库 <em>导入 → 保存 → 一键开关</em></h3>
+      <div class="tip">粘贴、选文件、填链接都行。开启后每个页面都会自动加载；优先级高于内置样式，需要压过原样式时加 <b>!important</b>。<br>常用选择器：<b>.hd</b> 顶栏、<b>.bubble</b> 气泡、<b>.av</b> 头像、<b>.row</b> 一条消息。</div>
+      <input class="fld" id="libName" placeholder="样式名字，比如：粉色玻璃">
+      <div class="btnrow" style="margin-top:8px">
+        <button class="btn sm" id="pickCss">选一个 .css 文件</button>
+        <button class="btn sm ghost" id="loadUrl">从链接读取</button>
+      </div>
+      <input type="file" id="cssFile" accept=".css,text/css" style="display:none">
+      <textarea class="fld" id="libCode" placeholder=".bubble{background:#fdeff4!important;color:#5a3a44!important}
+.hd{background:rgba(255,255,255,.6)!important}"></textarea>
+      <div class="btnrow">
+        <button class="btn sm" id="saveCss">保存到美化库</button>
+        <button class="btn sm ghost" id="clearCode">清空编辑框</button>
+      </div>
+      <div class="lib" id="libList"></div>
+    </section>
+
+    <section class="sec">
+      <div class="row2" style="border-top:0">
+        <span class="tx"><b>恢复默认外观</b><i>只重置美化参数，CSS 样式库里的条目会保留</i></span>
+        <button class="btn sm ghost" id="resetAll">重置</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="beautify.js?v=14"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var B = window.WCCBeauty;
+  var toastT = null;
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+  function cfg(){ return B ? B.cfg() : {}; }
+
+  /* 唯一的应用入口：拖动时只预览，松手才存盘 */
+  function apply(patch, persist){
+    if(!B) { toast('美化模块没加载成功，刷新一下'); return; }
+    if(persist) B.save(patch); else B.preview(patch);
+    syncPv();
+  }
+  function syncPv(){
+    var c = cfg(), pv = $('#pv');
+    if(pv) pv.setAttribute('data-fit', c.bubbleImgFit || 'cover');
+    if(pv) pv.setAttribute('data-shadow', c.bubShadow === 'on' ? 'on' : 'off');
+  }
+
+  /* ---------- 滑块 ---------- */
+  function slider(id, key, valId, fmt, num){
+    var el = $(id), out = $(valId);
+    if(!el) return;
+    el.addEventListener('input', function(){
+      var v = num ? Number(el.value) : el.value;
+      if(out) out.textContent = fmt(v);
+      apply(wrap(key, v), false);
+    });
+    el.addEventListener('change', function(){
+      var v = num ? Number(el.value) : el.value;
+      apply(wrap(key, v), true);
+    });
+  }
+  function wrap(k, v){ var o = {}; o[k] = v; return o; }
+  function setRange(id, v){ var el = $(id); if(el) el.value = v; }
+
+  /* ---------- 选择组 ---------- */
+  function segs(id, key, attr, after){
+    var box = $(id); if(!box) return;
+    box.addEventListener('click', function(e){
+      var b = e.target.closest('[' + attr + ']'); if(!b) return;
+      apply(wrap(key, b.getAttribute(attr)), true);
+      paintSeg(id, attr, b.getAttribute(attr));
+      if(after) after(b.getAttribute(attr));
+    });
+    paintSeg(id, attr, cfg()[key]);
+  }
+  function paintSeg(id, attr, cur){
+    var box = $(id); if(!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[' + attr + ']'), function(b){
+      b.classList.toggle('on', b.getAttribute(attr) === cur);
+    });
+  }
+
+  /* ---------- 初始化值 ---------- */
+  function sync(){
+    var c = cfg();
+    setRange('#radR', c.radius); $('#radV').textContent = (c.radius || 0) + 'px';
+    setRange('#fsR', c.fs); $('#fsV').textContent = (c.fs || 15) + 'px';
+    setRange('#grR', c.glassR); $('#grV').textContent = (c.glassR == null ? 14 : c.glassR) + 'px';
+    setRange('#lhR', c.lineH); $('#lhV').textContent = Number(c.lineH || 1.45).toFixed(2);
+    setRange('#lspR', c.letterSp); $('#lspV').textContent = Number(c.letterSp || 0).toFixed(2).replace(/\.?0+$/, '') + 'px';
+    setRange('#bpxR', c.bubPadX); $('#bpxV').textContent = (c.bubPadX || 11) + 'px';
+    setRange('#bpyR', c.bubPadY); $('#bpyV').textContent = (c.bubPadY || 8) + 'px';
+    setRange('#bopR', c.bubbleOpa); $('#bopV').textContent = (c.bubbleOpa || 100) + '%';
+    setRange('#bimR', c.bubbleImgOpa); $('#bimV').textContent = (c.bubbleImgOpa || 92) + '%';
+    setRange('#avR', c.avatarR); $('#avV').textContent = (c.avatarR || 0) + 'px';
+    setRange('#avsR', c.avSize); $('#avsV').textContent = (c.avSize || 34) + 'px';
+    setRange('#avgR', c.avGap); $('#avgV').textContent = (c.avGap || 8) + 'px';
+    setRange('#barR', c.barOpa); $('#barV').textContent = (c.barOpa || 88) + '%';
+    setRange('#blurR', c.glassBlur); $('#blurV').textContent = (c.glassBlur || 22) + 'px';
+    setRange('#opaR', c.glassOpa); $('#opaV').textContent = (c.glassOpa || 62) + '%';
+    setRange('#navR', c.navH); $('#navV').textContent = (c.navH || 52) + 'px';
+    setRange('#tabR', c.tabH); $('#tabV').textContent = (c.tabH || 56) + 'px';
+    setRange('#fsnR', c.fsNav); $('#fsnV').textContent = (c.fsNav || 16) + 'px';
+    setRange('#rowR', c.rowH); $('#rowV').textContent = (c.rowH || 52) + 'px';
+    setRange('#gapR', c.msgGap); $('#gapV').textContent = (c.msgGap || 0) + 'px';
+    setRange('#rgapR', c.rowGap); $('#rgapV').textContent = (c.rowGap || 0) + 'px';
+    setRange('#inR', c.inputR); $('#inV').textContent = (c.inputR || 8) + 'px';
+    setRange('#amsR', c.animMs); $('#amsV').textContent = (c.animMs || 180) + 'ms';
+    setRange('#popoR', c.popOpa); $('#popoV').textContent = (c.popOpa || 96) + '%';
+    setRange('#poprR', c.popR); $('#poprV').textContent = (c.popR || 18) + 'px';
+    setRange('#popbR', c.popBlur); $('#popbV').textContent = (c.popBlur || 18) + 'px';
+    $('#swShadow').classList.toggle('on', c.bubShadow === 'on');
+    paintSeg('#bubSeg', 'data-bub', c.bubble);
+    paintSeg('#frameSeg', 'data-frm', c.frame);
+    paintSeg('#shapeSeg', 'data-shape', c.avatarShape);
+    paintSeg('#barSeg', 'data-bar', c.barStyle);
+    paintSeg('#fitSeg', 'data-fit', c.bubbleImgFit);
+    paintSeg('#popSeg', 'data-pop', c.popStyle);
+    paintSeg('#animSeg', 'data-anim', c.msgAnim);
+    paintMode(); paintPreset(); paintBg(); paintAcc();
+    paintLib(); syncPv(); paintFg();
+  }
+
+  slider('#radR', 'radius', '#radV', function(v){ return v + 'px'; }, true);
+  slider('#fsR', 'fs', '#fsV', function(v){ return v + 'px'; }, true);
+  slider('#grR', 'glassR', '#grV', function(v){ return v + 'px'; }, true);
+  slider('#lhR', 'lineH', '#lhV', function(v){ return Number(v).toFixed(2); }, true);
+  slider('#lspR', 'letterSp', '#lspV', function(v){ return Number(v).toFixed(2).replace(/\.?0+$/, '') + 'px'; }, true);
+  slider('#bpxR', 'bubPadX', '#bpxV', function(v){ return v + 'px'; }, true);
+  slider('#bpyR', 'bubPadY', '#bpyV', function(v){ return v + 'px'; }, true);
+  slider('#bopR', 'bubbleOpa', '#bopV', function(v){ return v + '%'; }, true);
+  slider('#bimR', 'bubbleImgOpa', '#bimV', function(v){ return v + '%'; }, true);
+  slider('#avR', 'avatarR', '#avV', function(v){ return v + 'px'; }, true);
+  slider('#avsR', 'avSize', '#avsV', function(v){ return v + 'px'; }, true);
+  slider('#avgR', 'avGap', '#avgV', function(v){ return v + 'px'; }, true);
+  slider('#barR', 'barOpa', '#barV', function(v){ return v + '%'; }, true);
+  slider('#blurR', 'glassBlur', '#blurV', function(v){ return v + 'px'; }, true);
+  slider('#opaR', 'glassOpa', '#opaV', function(v){ return v + '%'; }, true);
+  slider('#navR', 'navH', '#navV', function(v){ return v + 'px'; }, true);
+  slider('#tabR', 'tabH', '#tabV', function(v){ return v + 'px'; }, true);
+  slider('#fsnR', 'fsNav', '#fsnV', function(v){ return v + 'px'; }, true);
+  slider('#rowR', 'rowH', '#rowV', function(v){ return v + 'px'; }, true);
+  slider('#gapR', 'msgGap', '#gapV', function(v){ return v + 'px'; }, true);
+  slider('#rgapR', 'rowGap', '#rgapV', function(v){ return v + 'px'; }, true);
+  slider('#inR', 'inputR', '#inV', function(v){ return v + 'px'; }, true);
+  slider('#amsR', 'animMs', '#amsV', function(v){ return v + 'ms'; }, true);
+  slider('#popoR', 'popOpa', '#popoV', function(v){ return v + '%'; }, true);
+  slider('#poprR', 'popR', '#poprV', function(v){ return v + 'px'; }, true);
+  slider('#popbR', 'popBlur', '#popbV', function(v){ return v + 'px'; }, true);
+
+  segs('#bubSeg', 'bubble', 'data-bub');
+  segs('#frameSeg', 'frame', 'data-frm');
+  segs('#shapeSeg', 'avatarShape', 'data-shape');
+  segs('#barSeg', 'barStyle', 'data-bar');
+  segs('#fitSeg', 'bubbleImgFit', 'data-fit', syncPv);
+  segs('#popSeg', 'popStyle', 'data-pop');
+  segs('#animSeg', 'msgAnim', 'data-anim');
+
+  $('#swShadow').addEventListener('click', function(){
+    var on = cfg().bubShadow !== 'on';
+    apply({ bubShadow: on ? 'on' : 'off' }, true);
+    this.classList.toggle('on', on);
+  });
+
+  /* ---------- 消息文字颜色（第十八轮第三批） ---------- */
+  function paintFg(){
+    var c = cfg();
+    var map = { '#cIn': c.fgIn, '#cOut': c.fgOut, '#cSub': c.fgSub };
+    Object.keys(map).forEach(function(sel){
+      var el = $(sel); if(!el) return;
+      if(map[sel] && /^#[0-9a-f]{6}$/i.test(map[sel])) el.value = map[sel];
+      el.setAttribute('data-custom', map[sel] ? '1' : '');
+    });
+  }
+  [['#cIn','fgIn'],['#cOut','fgOut'],['#cSub','fgSub']].forEach(function(pair){
+    var el = $(pair[0]); if(!el) return;
+    el.addEventListener('input', function(){ apply(wrap(pair[1], el.value), false); });
+    el.addEventListener('change', function(){ apply(wrap(pair[1], el.value), true); el.setAttribute('data-custom','1'); });
+  });
+  $$('[data-reset]').forEach(function(b){
+    b.addEventListener('click', function(){
+      apply(wrap(b.getAttribute('data-reset'), ''), true);
+      var sel = { fgIn: '#cIn', fgOut: '#cOut', fgSub: '#cSub' }[b.getAttribute('data-reset')];
+      if(sel) $(sel).setAttribute('data-custom','');
+      toast('已跟随主题');
+    });
+  });
+
+  /* ---------- 全局：模式 / 预设 / 背景 / 主色 ---------- */
+  function paintMode(){
+    var m = 'auto';
+    try { m = localStorage.getItem('wcc_theme_mode') || (cfg().mode || 'auto'); } catch(e){}
+    $$('#modeSeg [data-mode]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mode') === m); });
+  }
+  $('#modeSeg').addEventListener('click', function(e){
+    var b = e.target.closest('[data-mode]'); if(!b) return;
+    var m = b.getAttribute('data-mode');
+    if(window.WCCTheme) WCCTheme.setMode(m);
+    apply({ mode: m }, true);
+    paintMode();
+  });
+  function paintPreset(){
+    var box = $('#presetSeg'); if(!box || !B) return;
+    var cur = cfg().preset;
+    box.innerHTML = '';
+    Object.keys(B.PRESETS).forEach(function(id){
+      var p = B.PRESETS[id];
+      var btn = document.createElement('button');
+      btn.setAttribute('data-prs', id);
+      btn.textContent = p.name;
+      if(id === cur) btn.className = 'on';
+      btn.onclick = function(){
+        B.setPreset(id);
+        paintPreset(); paintBg(); paintAcc(); syncPv();
+        toast('已切换：' + p.name);
+      };
+      box.appendChild(btn);
+    });
+  }
+  function paintBg(){
+    var box = $('#bgSeg'); if(!box || !B) return;
+    var cur = cfg().bg;
+    box.innerHTML = '';
+    Object.keys(B.BG).forEach(function(id){
+      var bg = B.BG[id];
+      var btn = document.createElement('button');
+      btn.setAttribute('data-bg', id);
+      btn.textContent = bg.name;
+      if(id === cur) btn.className = 'on';
+      btn.onclick = function(){
+        B.setBg(id);
+        paintBg(); paintPreset(); syncPv();
+      };
+      box.appendChild(btn);
+    });
+  }
+  function paintAcc(){
+    var cur = cfg().accent;
+    $$('#accSeg [data-acc]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-acc') === cur); });
+  }
+  $('#accSeg').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acc]'); if(!b) return;
+    apply({ accent: b.getAttribute('data-acc'), preset: 'wechat' }, true);
+    paintAcc(); paintPreset();
+  });
+
+  /* ---------- 气泡图片 ---------- */
+  function readImage(file, cb){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var max = 720, s = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.round(img.width * s), h = Math.round(img.height * s);
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(cv.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = function(){ toast('这张图读不出来，换一张试试'); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  $('#pickImg').addEventListener('click', function(){ $('#imgFile').click(); });
+  $('#imgFile').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    readImage(f, function(url){
+      apply({ bubbleImg: url }, true);
+      toast('气泡图片已应用');
+    });
+    e.target.value = '';
+  });
+  $('#clearImg').addEventListener('click', function(){
+    apply({ bubbleImg: '' }, true);
+    toast('已用回纯色气泡');
+  });
+  $('#flipImg').addEventListener('click', function(){
+    var cur = cfg().bubbleImg;
+    if(!cur){ toast('先上传一张图'); return; }
+    var img = new Image();
+    img.onload = function(){
+      var cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+      var x = cv.getContext('2d');
+      x.translate(img.width, 0); x.scale(-1, 1); x.drawImage(img, 0, 0);
+      apply({ bubbleImg: cv.toDataURL('image/jpeg', 0.82) }, true);
+      toast('已左右镜像');
+    };
+    img.onerror = function(){ toast('镜像失败，重新上传一张'); };
+    img.src = cur;
+  });
+
+  /* ---------- 弹窗试运行 ---------- */
+  function demoPop(kind){
+    var old = document.querySelector('.demo-pop,.demo-bn');
+    if(old) old.parentNode.removeChild(old);
+    var el = document.createElement('div');
+    if(kind === 'banner'){
+      el.className = 'demo-bn';
+      el.innerHTML = '<b>梦角</b><span>这是一条提醒，看看它的颜色跟不跟主题。</span>';
+    }else{
+      el.className = 'demo-pop';
+      el.innerHTML = '<div class="t1">在忙吗</div><div class="t2">两个小时没说话了，刚刚在做什么？</div>'
+        + '<div class="acts"><button class="p">稍后</button><button>我很好</button></div>';
+    }
+    document.body.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2800);
+  }
+  $('#tryCheck').addEventListener('click', function(){
+    if(window.WCCInteract && WCCInteract.check) WCCInteract.check(); else demoPop('check');
+  });
+  $('#tryBanner').addEventListener('click', function(){
+    if(window.WCCInteract && WCCInteract.banner) WCCInteract.banner('这是一条提醒，看看它的颜色跟不跟主题。'); else demoPop('banner');
+  });
+
+  /* ---------- CSS 样式库 ---------- */
+  var LIB_KEY = 'wcc_css_lib';
+  function libRead(){
+    try { var a = JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+  }
+  function libWrite(a){
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(a.slice(0, 40))); } catch(e){ toast('存储空间不足'); }
+    if(window.WCCNav && WCCNav.applyCss) WCCNav.applyCss();
+    document.dispatchEvent(new Event('wcc-css-lib'));
+  }
+  function paintLib(){
+    var box = $('#libList'); if(!box) return;
+    var a = libRead();
+    if(!a.length){ box.innerHTML = '<div class="tip" style="margin:0">还没有保存过样式。上面写好后点「保存到美化库」。</div>'; return; }
+    box.innerHTML = '';
+    a.forEach(function(it, i){
+      var row = document.createElement('div');
+      row.className = 'it';
+      var nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.innerHTML = (it.name || ('样式 ' + (i + 1))) + '<i>' + String(it.code || '').replace(/\s+/g, ' ').slice(0, 60) + '</i>';
+      var sw = document.createElement('button');
+      sw.className = 'sw' + (it.on ? ' on' : '');
+      sw.onclick = function(){
+        var arr = libRead(); arr[i].on = !arr[i].on; libWrite(arr); paintLib();
+        toast(arr[i].on ? '已开启' : '已关闭');
+      };
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = '删除';
+      del.onclick = function(){
+        var arr = libRead(); arr.splice(i, 1); libWrite(arr); paintLib(); toast('已删除');
+      };
+      row.appendChild(nm); row.appendChild(sw); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  $('#saveCss').addEventListener('click', function(){
+    var code = ($('#libCode').value || '').trim();
+    var name = ($('#libName').value || '').trim();
+    if(!code){ toast('先写点样式代码'); return; }
+    var arr = libRead();
+    arr.unshift({ id: 'c' + Date.now(), name: name || ('样式 ' + (arr.length + 1)), code: code, on: true, ts: Date.now() });
+    libWrite(arr);
+    paintLib();
+    toast('已保存并开启，全站生效');
+  });
+  $('#clearCode').addEventListener('click', function(){
+    $('#libCode').value = ''; $('#libName').value = '';
+  });
+  $('#pickCss').addEventListener('click', function(){ $('#cssFile').click(); });
+  $('#cssFile').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      $('#libCode').value = String(fr.result || '');
+      if(!$('#libName').value) $('#libName').value = f.name.replace(/\.css$/i, '');
+      toast('文件已读进编辑框，检查后点保存');
+    };
+    fr.readAsText(f);
+    e.target.value = '';
+  });
+  $('#loadUrl').addEventListener('click', function(){
+    var u = prompt('粘贴 .css 链接（同域或开了跨域的才行）：', 'https://');
+    if(!u || u === 'https://') return;
+    toast('正在读取…');
+    fetch(u).then(function(r){ return r.text(); }).then(function(t){
+      $('#libCode').value = t;
+      if(!$('#libName').value) $('#libName').value = '来自链接';
+      toast('已读进编辑框，检查后点保存');
+    }).catch(function(){ toast('这个链接不让跨域读，下载下来用「选文件」导入'); });
+  });
+
+  /* ---------- 重置 / 返回 ---------- */
+  $('#resetAll').addEventListener('click', function(){
+    if(!confirm('把外观恢复成默认？CSS 样式库不动。')) return;
+    if(B && B.reset) B.reset();
+    sync();
+    toast('已恢复默认外观');
+  });
+  $('#resetBtn').addEventListener('click', function(){ $('#resetAll').click(); });
+  $('#backBtn').addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.back('settings.html'); else location.href = 'settings.html';
+  });
+
+  /* ============ 美化商城（docx 第12条） ============ */
+  (function mallUI(){
+    var M = window.WCCMall;
+    var tabs = $('#mallTabs'), grid = $('#mallGrid');
+    if(!tabs || !grid) return;
+    if(!M){ grid.innerHTML = '<div class="pv-hint">商城模块没加载成功，刷新这一页试试。</div>'; return; }
+    var curCat = (M.CATS[0] || {}).id || 'bubble';
+
+    function paintTabs(){
+      tabs.innerHTML = M.CATS.map(function(c){
+        return '<button class="mall-tab' + (c.id === curCat ? ' on' : '') + '" data-mc="' + c.id + '">' + c.glyph + ' ' + c.name + '</button>';
+      }).join('');
+    }
+    function paintGrid(){
+      var list = M.all(curCat);
+      var appliedId = (M.state().applied || {})[curCat] || '';
+      if(!list.length){ grid.innerHTML = '<div class="pv-hint">这一类的套都被隐藏了，点下面「恢复被隐藏的预置套」。</div>'; return; }
+      grid.innerHTML = list.map(function(it){
+        var on = appliedId === it.id;
+        var glyph = (M.CATS.filter(function(c){ return c.id === it.cat; })[0] || {}).glyph || '•';
+        return '<div class="mall-card' + (on ? ' applied' : '') + '" data-mid="' + it.id + '">'
+          + '<div class="pvbox">' + glyph + (on ? '<span class="mall-badge">使用中</span>' : '') + '</div>'
+          + '<div class="mbody">'
+          +   '<div class="nm">' + escM(it.name) + '</div>'
+          +   '<div class="ds">' + escM(it.desc || (it.mine ? '自定义' : '')) + '</div>'
+          +   '<div class="acts2">'
+          +     '<button class="p' + (on ? ' on' : '') + '" data-mact="apply">' + (on ? '已应用' : '应用') + '</button>'
+          +     '<button data-mact="fork">复制</button>'
+          +   '</div>'
+          +   (it.mine ? '<div class="acts2"><button data-mact="edit">编辑</button><button data-mact="del">删除</button></div>' : '')
+          + '</div></div>';
+      }).join('');
+    }
+    function escM(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+    function refresh(){ paintTabs(); paintGrid(); }
+
+    tabs.addEventListener('click', function(e){
+      var b = e.target.closest('[data-mc]'); if(!b) return;
+      curCat = b.getAttribute('data-mc');
+      refresh();
+    });
+
+    grid.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-mact]');
+      if(!btn) return;
+      var card = btn.closest('[data-mid]');
+      if(!card) return;
+      var id = card.getAttribute('data-mid');
+      var act = btn.getAttribute('data-mact');
+      var it = M.byId(id);
+      if(!it) return;
+
+      if(act === 'apply'){
+        if(M.state().applied[it.cat] === id){ M.unapply(it.cat); toast('已取消「' + it.name + '」'); }
+        else { M.apply(id); toast('已应用：' + it.name); }
+        afterChange();
+      } else if(act === 'fork'){
+        var copy = M.fork(id);
+        if(copy){ toast('已复制为「' + copy.name + '」，点编辑改 CSS'); refresh(); }
+      } else if(act === 'del'){
+        if(!confirm('删掉「' + it.name + '」？如果是正在用的，会退回到默认外观。')) return;
+        M.remove(id); toast('已删除'); afterChange();
+      } else if(act === 'edit'){
+        var css = prompt('编辑「' + it.name + '」的样式（CSS）：\n提示：用 html[data-mall-' + it.cat + '="' + it.id + '"] 开头限定范围', it.css || '');
+        if(css == null) return;
+        M.update(id, { css: css });
+        toast('已保存样式'); afterChange();
+      }
+    });
+
+    /* 应用后把美化参数面板也同步一遍，避免滑块显示的还是旧值 */
+    function afterChange(){
+      refresh();
+      try { sync(); } catch(e) {}
+      try { syncPv(); } catch(e) {}
+    }
+
+    if($('#mallRestore')) $('#mallRestore').addEventListener('click', function(){
+      M.restoreBuiltin(); toast('预置套已全部恢复'); afterChange();
+    });
+    if($('#mallReset')) $('#mallReset').addEventListener('click', function(){
+      if(!confirm('把商城里应用的套全部撤掉？已复制的自定义套也会一起清空。')) return;
+      M.reset(); toast('已全部恢复默认'); afterChange();
+    });
+
+    document.addEventListener('wcc-mall', function(){ refresh(); });
+    refresh();
+  })();
+
+  sync();
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>小店与卡包</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  body{background:var(--c-bg-seam);color:var(--c-text-strong)}
+  .s-nav .title{padding-right:96px}
+  .s-nav .right .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--c-text);position:relative}
+  .s-nav .right .ic svg{width:21px;height:21px}
+  .s-nav .right .ic .bdg{position:absolute;top:2px;right:2px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#ff5f4e;color:#fff;font-size:9.5px;display:grid;place-items:center;font-weight:600}
+  .search-wrap{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
+  .search-box{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:11px;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.07)}
+  .search-box svg{width:16px;height:16px;color:var(--c-text-2);flex:0 0 auto}
+  .search-box input{flex:1;min-width:0;font-size:13px;color:var(--c-text-strong);background:none;border:0;outline:none}
+  .search-box input::placeholder{color:var(--c-text-3)}
+  .cam{width:30px;height:30px;display:grid;place-items:center;color:var(--c-text-2);flex:0 0 auto}
+  .cam svg{width:19px;height:19px}
+  .search-go{height:40px;padding:0 15px;border-radius:11px;background:linear-gradient(135deg,#ff6b4a,#ff8f3f);color:#fff;font-size:13px;font-weight:600;flex:0 0 auto}
+  .ico-row{display:flex;padding:8px 6px 4px}
+  .ico-row button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 4px;position:relative}
+  .ico-row .box{width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+  .ico-row .box svg{width:22px;height:22px}
+  .ico-row span{font-size:10.5px;color:var(--c-text-2);letter-spacing:.2px}
+  .ico-row .hot{position:absolute;top:2px;right:calc(50% - 30px);font-size:9px;color:#fff;background:#ff5b45;border-radius:7px;padding:1px 4px;line-height:1.4}
+  .feat{margin:10px 12px 0;border-radius:16px;background:var(--grad-panel);border:.5px solid rgba(255,255,255,.07);padding:13px;position:relative;overflow:hidden}
+  .feat::after{content:"";position:absolute;right:-40px;top:-60px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,120,60,.13),transparent 70%)}
+  .feat .cap{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--c-acc-6);font-weight:600;letter-spacing:.2px}
+  .feat .cap i{width:16px;height:16px;border-radius:5px;background:rgba(255,120,60,.16);display:grid;place-items:center;font-style:normal;font-size:9px;color:var(--c-acc-6)}
+  .feat .body{display:flex;gap:12px;margin-top:11px}
+  .feat .pic{width:96px;height:96px;border-radius:12px;overflow:hidden;flex:0 0 auto;background:var(--c-bg-panel)}
+  .feat .pic img{width:100%;height:100%;object-fit:cover}
+  .feat .meta{flex:1;min-width:0;display:flex;flex-direction:column}
+  .feat .nm{font-size:15px;font-weight:600;line-height:1.35;color:var(--c-text-strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .feat .rv{font-size:11px;color:var(--c-acc-6);margin-top:6px}
+  .feat .bottom{margin-top:auto;display:flex;align-items:flex-end;gap:8px;padding-top:8px}
+  .feat .price{font-size:21px;font-weight:700;color:var(--c-price);font-variant-numeric:tabular-nums;line-height:1}
+  .feat .price small{font-size:11px;font-weight:500;margin-right:1px}
+  .feat .new{font-size:9.5px;color:var(--c-acc-6);border:.5px solid rgba(255,110,80,.4);border-radius:4px;padding:1px 4px;margin-left:2px}
+  .feat .acts{margin-left:auto;display:flex;gap:7px;align-items:center}
+  .feat .heart{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--c-text-2)}
+  .feat .heart.on{color:#ff6b8a}
+  .feat .heart svg{width:16px;height:16px}
+  .feat .buy{height:32px;padding:0 15px;border-radius:16px;background:linear-gradient(135deg,#ff6b3d,#ff4d2e);color:#fff;font-size:12px;font-weight:600}
+  .feat .desc{font-size:10.5px;color:var(--c-text-2);margin-top:10px;line-height:1.6}
+  .tabs{display:flex;align-items:center;gap:16px;padding:15px 16px 6px;overflow-x:auto}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{font-size:13.5px;color:var(--c-text-2);flex:0 0 auto;position:relative;padding:0 0 7px}
+  .tabs button.on{color:var(--c-text-strong);font-weight:650}
+  .tabs button.on::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:18px;height:2.5px;border-radius:2px;background:linear-gradient(90deg,#ff8a3d,#ff5f2e)}
+  .tabs .net{margin-left:auto;height:27px;padding:0 10px;border-radius:14px;background:rgba(7,193,96,.11);border:.5px solid rgba(7,193,96,.35);color:var(--c-acc-1);font-size:11px;display:flex;align-items:center;gap:4px}
+  .promo{margin:8px 12px 0;height:40px;border-radius:11px;background:linear-gradient(90deg,rgba(255,90,60,.19),rgba(255,140,60,.1));border:.5px solid rgba(255,110,80,.2);display:flex;align-items:center;gap:8px;padding:0 11px}
+  .promo .ic{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#ff6b3d,#ff3d2e);display:grid;place-items:center;color:#fff;flex:0 0 auto}
+  .promo .ic svg{width:11px;height:11px}
+  .promo .tx{flex:1;font-size:11.5px;color:var(--c-acc-6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .promo .go{font-size:10.5px;color:var(--c-acc-6);flex:0 0 auto}
+  .toolbar{display:flex;align-items:center;gap:7px;padding:9px 12px 2px;overflow-x:auto}
+  .toolbar::-webkit-scrollbar{display:none}
+  .toolbar .chip{flex:0 0 auto;height:27px;font-size:11.5px}
+  .toolbar .sp{flex:1}
+  .toolbar .mini-btn{flex:0 0 auto;height:27px;padding:0 10px;border-radius:14px;background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.08);font-size:11px;color:var(--c-text-2);display:flex;align-items:center;gap:4px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 10px 0}
+  .gcard{background:var(--c-bg-page);border-radius:13px;overflow:hidden;position:relative;border:.5px solid rgba(255,255,255,.06);display:flex;flex-direction:column}
+  .gcard .pic{width:100%;aspect-ratio:1/1;background:var(--c-bg-elev);position:relative;overflow:hidden}
+  .gcard .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .gcard .pic .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--c-text-3);font-size:28px}
+  .gcard .pic .corner{position:absolute;left:7px;top:7px;font-size:9px;color:#fff;background:rgba(0,0,0,.5);border-radius:5px;padding:2px 5px}
+  .gcard .add{position:absolute;right:7px;bottom:7px;width:27px;height:27px;border-radius:50%;background:rgba(255,90,60,.92);color:#fff;display:grid;place-items:center;z-index:2}
+  .gcard .add svg{width:14px;height:14px}
+  .gcard .txt{padding:8px 8px 9px;display:flex;flex-direction:column;gap:5px}
+  .gcard .nm{font-size:12.8px;line-height:1.4;font-weight:550;color:var(--c-text-strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}
+  .gcard .tag{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:var(--c-acc-6);align-self:flex-start;border:.5px solid rgba(255,110,80,.32);border-radius:4px;padding:1px 4px}
+  .gcard .b{margin-top:auto;display:flex;align-items:baseline;gap:4px;padding-top:2px}
+  .gcard .p{font-size:16px;font-weight:700;color:var(--c-price);font-variant-numeric:tabular-nums;line-height:1}
+  .gcard .p small{font-size:10px;font-weight:500}
+  .gcard .sold{font-size:9.5px;color:var(--c-text-3);margin-left:auto}
+  .mine-strip{display:flex;align-items:center;gap:9px;margin:10px 12px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:.5px dashed rgba(255,255,255,.1)}
+  .mine-strip .t{flex:1;font-size:11.5px;color:var(--c-text-2);line-height:1.6}
+  .mine-strip button{height:27px;padding:0 11px;border-radius:14px;background:rgba(7,193,96,.12);border:.5px solid rgba(7,193,96,.35);color:var(--c-acc-1);font-size:11px}
+  .empty{text-align:center;padding:50px 20px;color:var(--c-text-3);font-size:12.5px;line-height:2}
+  .net-mask{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.5);display:none;place-items:center}
+  .net-mask.on{display:grid}
+  .net-box{width:220px;padding:22px 18px;border-radius:15px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.09);text-align:center}
+  .net-box .sp{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:2px solid rgba(7,193,96,.25);border-top-color:var(--c-brand);animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .net-box .t{font-size:13px;font-weight:600}
+  .net-box .s{font-size:10.5px;color:var(--c-text-2);margin-top:6px;line-height:1.6}
+  .ta-card{margin:10px 12px 0;padding:11px 12px;border-radius:13px;background:var(--grad-soft);border:.5px solid rgba(7,193,96,.22);display:flex;gap:10px;align-items:center}
+  .ta-card .av{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#7f7fd5,#86a8e7);display:grid;place-items:center;color:#fff;font-size:13px;flex:0 0 auto;overflow:hidden}
+  .ta-card .tx{flex:1;min-width:0;font-size:11.5px;line-height:1.65;color:var(--c-acc-1)}
+  .ta-card .tx b{display:block;font-size:10px;color:var(--c-acc-1);margin-bottom:3px;font-weight:600}
+  .ta-card button{height:27px;padding:0 10px;border-radius:14px;background:rgba(7,193,96,.16);color:var(--c-acc-1);font-size:10.5px;flex:0 0 auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav s-nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">小店与卡包</div>
+    <div class="right">
+      <button class="ic" id="bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 9.5a6 6 0 0112 0c0 4 1.6 5.4 2 6.5H4c.4-1.1 2-2.5 2-6.5z" stroke-linejoin="round"/><path d="M9.6 19.2c.5 1.2 1.4 1.8 2.4 1.8s1.9-.6 2.4-1.8" stroke-linecap="round"/></svg></button>
+      <button class="ic" id="dotCart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button>
+    </div>
+  </header>
+
+  <div class="view" id="view">
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.6" cy="10.6" r="5.8"/><path d="M15 15l4.6 4.6"/></svg>
+        <input id="kw" placeholder="搜你想要的，或点相机上架" autocomplete="off">
+        <button class="cam" id="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.4 8.4h3.2l1.5-2.2h7.8l1.5 2.2h3.2v10.4H3.4z" stroke-linejoin="round"/><circle cx="12" cy="13.4" r="3.4"/></svg></button>
+      </div>
+      <button class="search-go" id="searchGo">搜索</button>
+    </div>
+
+    <div class="ico-row">
+      <button id="icoOrders"><span class="box" style="background:rgba(255,120,60,.13)"><svg viewBox="0 0 24 24" fill="none" stroke="#ff9d6b" stroke-width="1.6"><rect x="5" y="3.6" width="14" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg></span><span>订单</span></button>
+      <button id="icoCart"><span class="box" style="background:rgba(245,166,35,.13)"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="1.6"><path d="M4 5h2.4l2.2 10.4h9.6l2-7.2H7.2" stroke-linejoin="round"/><circle cx="9.4" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg></span><span>购物车</span></button>
+      <button id="icoWallet"><span class="box" style="background:rgba(64,140,255,.13)"><svg viewBox="0 0 24 24" fill="none" stroke="#6ba8ff" stroke-width="1.6"><rect x="3.4" y="6.6" width="16.8" height="11.4" rx="2.2"/><path d="M16 12.3h3.6" stroke-linecap="round"/></svg></span><span>卡包</span></button>
+      <button id="icoFlash"><span class="box" style="background:rgba(255,80,60,.13)"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7e6b" stroke-width="1.7"><path d="M13 3.4L5.6 13.2h5.2L10 20.6l7.6-9.8h-5.2z" stroke-linejoin="round"/></svg></span><span>限时秒杀</span></button>
+      <button id="icoSign"><span class="box" style="background:rgba(255,90,60,.13)"><svg viewBox="0 0 24 24" fill="none" stroke="#ff8a70" stroke-width="1.6"><rect x="3.6" y="4.6" width="16.8" height="15" rx="2.2"/><path d="M7.4 3.4v3M16.6 3.4v3M3.6 9h16.8" stroke-linecap="round"/><path d="M8.6 13.2l2.2 2.2 4.4-4.4" stroke-linecap="round"/></svg></span><span class="hot" id="signHot">待签到</span><span>签到和补贴</span></button>
+    </div>
+
+    <div class="feat" id="feat">
+      <div class="cap"><i>★</i>资深买家好评的商品</div>
+      <div class="body" id="featBody"></div>
+      <div class="desc" id="featDesc"></div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="on" data-tab="rec">推荐</button>
+      <button data-tab="subsidy">官方补贴</button>
+      <button data-tab="anchor">主播好物</button>
+      <button class="net" id="netBtn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9.5a12 12 0 0116 0M7 13a8 8 0 0110 0M10 16.4a3.4 3.4 0 014 0" stroke-linecap="round"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>联网补货</button>
+    </div>
+
+    <div class="promo" id="promo">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h16M13 5l7 7-7 7"/></svg></span>
+      <span class="tx">平台新客专享，下单至高立减 8 元</span>
+      <span class="go">查看 ›</span>
+    </div>
+
+    <div class="toolbar" id="chips"></div>
+    <div id="taSlot"></div>
+    <div class="grid" id="grid"></div>
+    <div id="gridEmpty"></div>
+
+    <div class="mine-strip">
+      <div class="t">没有想要的？可以自己上架一件，图片、名称、介绍都由你定。<br><span style="color:#71757d">图上商品均为演示素材，价格可自行修改。</span></div>
+      <button id="uploadBtn">上架</button>
+    </div>
+    <div style="height:26px"></div>
+  </div>
+</div>
+
+<div class="net-mask" id="netMask"><div class="net-box"><div class="sp"></div><div class="t">正在联网匹配品类…</div><div class="s" id="netTip">从云端货架挑选新品</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="wallet.js"></script>
+<script src="me-store.js"></script>
+<script src="favorites-store.js?v=16"></script>
+  <script src="mall-store.js?v=14"></script>
+<script src="react-core.js?v=1"></script>
+<script src="features.js?v=13"></script>
+<script src="mall-ui.js?v=14"></script>
+<script src="global-player.js?v=16"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="shop-page.js"></script>
+<script src="global-call.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

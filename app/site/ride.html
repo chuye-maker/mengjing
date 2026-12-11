@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>出行服务</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<link rel="stylesheet" href="travel.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  body{background:var(--c-bg-seam)}
+  .ride-view{padding-bottom:28px}
+  .map-wrap{position:relative;height:342px;margin:0;overflow:hidden;background:#1A1E22;border-bottom:.5px solid rgba(255,255,255,.07);
+  /* 地图舞台恒为深色（底图/手绘图都是深底），内部文字令牌锁浅，避免浅色主题下深字压深底 */
+  --c-text:#EDF1F5;--c-text-2:rgba(255,255,255,.74);--c-text-3:rgba(255,255,255,.58);--c-text-strong:#FFFFFF;
+  --c-line:rgba(255,255,255,.14);color:#EDF1F5}
+  #map{position:absolute;inset:0;background:#1A1E22}
+  #map .leaflet-tile-pane{filter:brightness(.72) saturate(.72) contrast(1.08)}
+  #map .leaflet-control-attribution{background:rgba(10,12,14,.6)!important;color:var(--c-text-3)!important;font-size:9px!important;border-radius:6px 0 0 0}
+  #map .leaflet-control-zoom{border:0;margin:12px 12px 0 0}
+  #map .leaflet-control-zoom a{background:rgba(21,24,27,.86);color:var(--c-text);border-color:rgba(255,255,255,.1);width:31px;height:31px;line-height:31px;font-size:16px;backdrop-filter:blur(8px)}
+  .map-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,12,12,.42) 0%,rgba(8,12,12,0) 26%,rgba(8,12,12,0) 68%,rgba(10,12,14,.82) 100%);z-index:420}
+  .map-grain{position:absolute;inset:0;pointer-events:none;z-index:421;opacity:.12;background-image:radial-gradient(rgba(255,255,255,.55) .6px,transparent .6px);background-size:3px 3px}
+  .map-top{position:absolute;z-index:460;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:8px}
+  .city-chip{height:34px;padding:0 11px 0 9px;border-radius:10px;background:rgba(17,20,22,.82);border:.5px solid rgba(255,255,255,.13);display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--c-text-strong);backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+  .city-chip svg{width:15px;height:15px;color:#78d9a8}
+  .city-chip i{font-style:normal;font-size:9px;color:#78d9a8;letter-spacing:.6px;border-left:.5px solid rgba(255,255,255,.14);padding-left:6px;margin-left:1px}
+  .map-btn{height:34px;border-radius:10px;background:rgba(17,20,22,.82);border:.5px solid rgba(255,255,255,.13);padding:0 11px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--c-text);backdrop-filter:blur(10px)}
+  .map-btn svg{width:15px;height:15px;color:#a9b0b8}
+  .map-btn.send{color:var(--c-acc-3);border-color:rgba(242,196,119,.28)}
+  .map-btn.send svg{color:var(--c-acc-2)}
+  .map-sp{flex:1}
+  .poi-pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto}
+  .poi-pin i{width:8px;height:8px;border-radius:50%;background:#ffd27a;box-shadow:0 0 0 4px rgba(255,210,122,.14),0 0 12px rgba(255,210,122,.35);margin-bottom:4px}
+  .poi-pin span{font-size:9.5px;padding:2px 6px;border-radius:5px;background:rgba(9,12,14,.72);border:.5px solid rgba(255,255,255,.1);color:var(--c-text);white-space:nowrap;backdrop-filter:blur(4px)}
+  .poi-pin.on i{background:#7fe0a8;box-shadow:0 0 0 4px rgba(7,193,96,.14)}
+  .map-car{width:30px;height:30px;border-radius:50%;background:#f2c477;display:grid;place-items:center;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .loc-preview{margin:0 16px 4px;border-radius:12px;overflow:hidden;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07)}
+  .lp-map{height:86px;overflow:hidden}
+  .lp-map svg{width:100%;height:100%;display:block}
+  .lp-t{padding:10px 12px}
+  .lp-t b{display:block;font-size:14px;font-weight:550}
+  .lp-t span{display:block;font-size:10px;color:var(--c-text-2);margin-top:3px}
+  .loc-btn{width:38px;height:38px;border-radius:11px;position:absolute;z-index:460;right:12px;bottom:104px;background:rgba(17,20,22,.84);border:.5px solid rgba(255,255,255,.13);display:grid;place-items:center;color:var(--c-text);backdrop-filter:blur(10px)}
+  .loc-btn svg{width:20px;height:20px}
+  .loc-btn.on{color:var(--c-acc-1);border-color:rgba(7,193,96,.4)}
+  .map-caption{position:absolute;z-index:450;left:14px;bottom:14px;font-size:9.5px;color:rgba(237,241,245,.88);letter-spacing:.2px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .map-route-tip{position:absolute;z-index:450;right:14px;bottom:14px;height:26px;padding:0 10px;border-radius:8px;background:rgba(10,12,14,.6);border:.5px solid rgba(255,255,255,.09);display:flex;align-items:center;gap:6px;font-size:10px;color:var(--c-text)}
+  .map-route-tip b{font-weight:550;color:var(--c-acc-2)}
+  .cross{position:absolute;z-index:455;left:50%;top:46%;width:36px;height:36px;margin:-18px 0 0 -18px;display:none;pointer-events:none}
+  .cross::before,.cross::after{content:"";position:absolute;left:50%;top:50%;background:#7fe0a8;box-shadow:0 0 8px rgba(7,193,96,.7)}
+  .cross::before{width:1px;height:22px;margin:-11px 0 0 -.5px}
+  .cross::after{height:1px;width:22px;margin:-.5px 0 0 -11px}
+  .cross span{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;border:1px solid #7fe0a8;background:rgba(7,193,96,.18)}
+  .map-wrap.picking .cross{display:block}
+  .map-wrap.picking .map-bottom{display:flex}
+  .map-bottom{display:none;position:absolute;z-index:462;left:0;right:0;bottom:0;padding:12px 14px calc(12px);background:linear-gradient(180deg,rgba(12,14,16,0),rgba(12,14,16,.95) 34%);align-items:center;gap:10px}
+  .map-bottom p{flex:1;font-size:11.5px;color:var(--c-text);line-height:1.5}
+  .map-bottom p span{display:block;font-size:10px;color:var(--c-text-2);margin-top:2px}
+  .map-bottom .t-btn{flex:0 0 84px;height:38px;font-size:12.5px}
+  .map-bottom .t-btn.ghost{flex:0 0 58px}
+  .fb-map{position:absolute;inset:0;overflow:hidden;background:#1A1E22}
+  .fb-map svg.fb-base{position:absolute;inset:0;width:100%;height:100%}
+  .fb-poi{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;z-index:440;pointer-events:auto}
+  .fb-poi i{width:8px;height:8px;border-radius:50%;background:#ffd27a;box-shadow:0 0 0 4px rgba(255,210,122,.14),0 0 12px rgba(255,210,122,.35);margin-bottom:4px}
+  .fb-poi span{font-size:9.5px;padding:2px 6px;border-radius:5px;background:rgba(9,12,14,.72);border:.5px solid rgba(255,255,255,.1);color:var(--c-text);white-space:nowrap;backdrop-filter:blur(4px)}
+  .fb-route{position:absolute;inset:0;width:100%;height:100%;z-index:430;pointer-events:none}
+  .fb-car{position:absolute;z-index:445;width:30px;height:30px;margin:-15px;border-radius:50%;background:#f2c477;color:var(--c-text-3);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);display:none}
+  .fb-car svg{width:17px;height:17px}
+  .fb-car.on{display:grid}
+  .fb-cross{position:absolute;z-index:445;width:22px;height:22px;margin:-11px;border-radius:50%;border:1.5px solid #7fe0a8;background:rgba(7,193,96,.16);box-shadow:0 0 0 6px rgba(7,193,96,.08);display:none}
+  .fb-cross.on{display:block}
+  .fb-attrib{position:absolute;right:8px;bottom:8px;z-index:446;font-size:8.5px;color:rgba(255,255,255,.66)}
+  .ride-panel{margin:-1px 0 0;background:var(--grad-hero2);border-radius:18px 18px 0 0;position:relative;z-index:470;padding:4px 10px 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);color:var(--c-text-strong)}
+  .route-card{background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.075);border-radius:15px;padding:6px 14px 6px;position:relative;margin-top:10px}
+  .route-row{display:flex;align-items:center;gap:11px;min-height:52px;position:relative}
+  .route-row + .route-row::before{content:"";position:absolute;left:13px;right:0;top:0;height:.5px;background:rgba(255,255,255,.06)}
+  .route-row .rdot{width:20px;height:20px;flex:0 0 auto;display:grid;place-items:center}
+  .route-row .rdot i{width:8px;height:8px;border-radius:50%}
+  .route-row.from .rdot i{background:#7fe0a8;box-shadow:0 0 0 4px rgba(7,193,96,.12)}
+  .route-row.to .rdot i{background:#f2c477;box-shadow:0 0 0 4px rgba(242,196,119,.12)}
+  .route-row .rtext{flex:1;min-width:0}
+  .route-row .rtext b{display:block;font-size:15px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .route-row .rtext span{display:block;font-size:10px;color:var(--c-text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .route-row .pick{height:28px;padding:0 9px;border-radius:7px;font-size:10.5px;color:var(--c-text-2);background:rgba(255,255,255,.05);flex:0 0 auto}
+  .swap{position:absolute;right:12px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:9px;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.09);display:grid;place-items:center;color:var(--c-text-2);z-index:2}
+  .swap svg{width:15px;height:15px}
+  .dream-row{display:flex;align-items:center;gap:11px;margin:10px 2px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(100deg,rgba(93,70,120,.18),rgba(30,34,38,.4));border:.5px solid rgba(167,140,200,.18)}
+  .dream-row .t-av{width:38px;height:38px;border-radius:10px}
+  .dream-row .dm{flex:1;min-width:0}
+  .dream-row .dm b{display:block;font-size:12.5px;font-weight:550}
+  .dream-row .dm span{display:block;font-size:10px;color:#8d8798;margin-top:2px}
+  .dream-row .sw{width:42px;height:25px;flex:0 0 auto}
+  .dream-row .sw.on{background:var(--green)}
+  .tour{display:flex;align-items:center;gap:9px;padding:12px 6px 8px}
+  .tour h3{font-size:13px;font-weight:550;flex:1}
+  .tour span{font-size:10.5px;color:var(--c-text-2)}
+  .car-list{display:flex;gap:8px;overflow-x:auto;padding:0 0 4px;scrollbar-width:none}
+  .car-list::-webkit-scrollbar{height:0}
+  .car-card{flex:0 0 103px;border-radius:12px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07);padding:10px 11px 9px;text-align:left;position:relative}
+  .car-card.on{background:rgba(7,193,96,.09);border-color:rgba(7,193,96,.42);box-shadow:0 0 0 1px rgba(7,193,96,.08) inset}
+  .car-card b{display:block;font-size:13px;font-weight:600}
+  .car-card .cw{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:2px}
+  .car-card .cp{font-size:15px;font-weight:650;color:var(--c-acc-2);margin-top:7px;font-variant-numeric:tabular-nums}
+  .car-card .cp small{font-size:9px;font-weight:500}
+  .car-card em{position:absolute;right:8px;top:8px;font-style:normal;font-size:8.5px;color:var(--c-acc-1);background:rgba(7,193,96,.11);padding:1px 4px;border-radius:4px}
+  .call-btn{width:calc(100% - 12px);margin:10px 6px 0;height:53px;border-radius:14px;background:linear-gradient(180deg,var(--c-brand),var(--c-brand-d));color:#fff;font-size:16px;font-weight:600;letter-spacing:.3px;box-shadow:0 10px 26px rgba(7,193,96,.22)}
+  .call-btn:active{background:#06a854}
+  .call-btn:disabled{opacity:.45;box-shadow:none}
+  .call-sub{text-align:center;font-size:10px;color:var(--c-text-3);margin-top:7px}
+  .orders{margin:16px 2px 0}
+  .order-item{display:flex;gap:11px;align-items:center;padding:12px 12px;background:var(--c-bg-page);border-radius:12px;border:.5px solid rgba(255,255,255,.06);margin-bottom:8px}
+  .order-item .st{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(7,193,96,.12);color:var(--c-acc-1);flex:0 0 auto}
+  .order-item .st svg{width:18px;height:18px}
+  .order-item.canceled .st{background:rgba(255,255,255,.06);color:var(--c-text-2)}
+  .order-item .oi{flex:1;min-width:0}
+  .order-item .oi b{display:block;font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .order-item .oi span{display:block;font-size:10px;color:var(--c-text-2);margin-top:3px}
+  .order-item .op{text-align:right;flex:0 0 auto}
+  .order-item .op b{display:block;font-size:13px;color:var(--c-acc-2);font-weight:600}
+  .order-item .op span{font-size:9px;color:var(--c-text-2)}
+  .poi-actions{display:grid;gap:8px;padding:4px 16px 0}
+  .poi-actions button{height:47px;border-radius:11px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;padding:0 14px;font-size:13.5px;text-align:left}
+  .poi-actions button svg{width:18px;height:18px;color:var(--c-acc-1)}
+  .place-item{display:flex;align-items:center;gap:10px;padding:12px 16px;position:relative}
+  .place-item + .place-item::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+  .place-item .pi{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.055);display:grid;place-items:center;color:var(--c-text-2);flex:0 0 auto}
+  .place-item .pi svg{width:16px;height:16px}
+  .place-item .pt{flex:1;min-width:0}
+  .place-item .pt b{display:block;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .place-item .pt span{display:block;font-size:10px;color:var(--c-text-2);margin-top:2px}
+  .place-item .go{font-size:10.5px;color:var(--c-acc-1)}
+  .city-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 16px 8px}
+  .city-card{padding:12px 13px;border-radius:11px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07);text-align:left;position:relative}
+  .city-card.on{border-color:rgba(7,193,96,.45);background:rgba(7,193,96,.09)}
+  .city-card b{display:block;font-size:14px;font-weight:550}
+  .city-card span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:3px}
+  .city-card i{position:absolute;right:9px;top:9px;font-style:normal;font-size:8px;color:#c9a8e0;background:rgba(160,120,200,.12);padding:1px 4px;border-radius:4px}
+  .edit-row{display:flex;align-items:center;gap:10px;padding:8px 16px 8px}
+  .edit-row label{font-size:11px;color:var(--c-text-2);flex:0 0 76px}
+  .edit-row input{flex:1;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.08);border-radius:8px;padding:9px 10px;font-size:12.5px;color:var(--c-text);outline:none}
+  .edit-row input:focus{border-color:rgba(7,193,96,.45)}
+  .order-sheet .route-mini{display:flex;align-items:center;gap:8px;background:var(--c-bg-card);border-radius:10px;padding:11px 13px;margin:0 16px 12px;font-size:12px;color:var(--c-text);white-space:nowrap;overflow:hidden}
+  .order-sheet .route-mini i{width:7px;height:7px;border-radius:50%;background:#7fe0a8;flex:0 0 auto}
+  .order-sheet .route-mini i.end{background:#f2c477}
+  .order-sheet .route-mini span{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .os-hero{text-align:center;padding:6px 20px 4px}
+  .os-hero .pulse{width:66px;height:66px;border-radius:50%;margin:2px auto 14px;background:radial-gradient(circle,rgba(7,193,96,.22),rgba(7,193,96,.02) 70%);display:grid;place-items:center;position:relative}
+  .os-hero .pulse::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(7,193,96,.4);animation:osPulse 1.6s ease-out infinite}
+  @keyframes osPulse{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.6);opacity:0}}
+  .os-hero .pulse svg{width:29px;height:29px;color:var(--c-acc-1)}
+  .os-hero h3{font-size:18px;font-weight:600}
+  .os-hero p{font-size:11.5px;color:var(--c-text-2);margin-top:6px;line-height:1.6}
+  .driver{display:flex;align-items:center;gap:12px;margin:14px 16px 0;padding:13px;border-radius:12px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07)}
+  .driver .dav{width:44px;height:44px;border-radius:10px;background:var(--grad-plate);display:grid;place-items:center;font-size:16px;font-weight:600;color:#fff;flex:0 0 auto}
+  .driver .di{flex:1;min-width:0}
+  .driver .di b{font-size:14px;font-weight:600}
+  .driver .di b em{font-style:normal;font-size:10px;font-weight:400;color:var(--c-acc-2);margin-left:6px}
+  .driver .di span{display:block;font-size:10.5px;color:var(--c-text-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .driver .plate{font-size:12.5px;font-weight:600;letter-spacing:.5px;background:rgba(43,86,180,.18);border:.5px solid rgba(110,150,230,.25);color:#b7ccff;padding:6px 8px;border-radius:7px}
+  .driver .callbtn{width:36px;height:36px;border-radius:50%;background:rgba(7,193,96,.12);display:grid;place-items:center;color:var(--c-acc-1)}
+  .driver .callbtn svg{width:18px;height:18px}
+  .os-price{display:flex;align-items:baseline;justify-content:space-between;margin:14px 18px 0;font-size:11.5px;color:var(--c-text-2)}
+  .os-price b{font-size:24px;color:var(--c-acc-2);font-weight:650}
+  .os-acts{display:flex;gap:9px;padding:16px 16px 4px}
+  .progress{display:flex;align-items:center;gap:0;margin:15px 24px 4px}
+  .progress .ps{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+  .progress .ps::before{content:"";position:absolute;left:-50%;top:5px;width:100%;height:1px;background:rgba(255,255,255,.1)}
+  .progress .ps:first-child::before{display:none}
+  .progress .ps.on::before{background:rgba(7,193,96,.45)}
+  .progress .ps i{width:10px;height:10px;border-radius:50%;border:1px solid #464b52;background:var(--c-bg-page);position:relative;z-index:1}
+  .progress .ps.on i{background:#7fe0a8;border-color:var(--c-acc-1);box-shadow:0 0 0 4px rgba(7,193,96,.1)}
+  .progress .ps span{font-size:9.5px;color:var(--c-text-3)}
+  .progress .ps.on span{color:var(--c-text)}
+  .receipt{background:var(--c-bg-card);border-radius:12px;padding:12px 14px;margin:14px 16px 0}
+  .receipt .rr{display:flex;justify-content:space-between;font-size:11px;color:var(--c-text-2);padding:3px 0}
+  .receipt .rr b{font-weight:500;color:var(--c-text)}
+  .receipt .rr.total b{color:var(--c-acc-2);font-size:13px}
+  .os-tip{font-size:10px;color:var(--c-text-3);text-align:center;margin:10px 0 0;line-height:1.6}
+  @media(max-height:780px){.map-wrap{height:300px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">出行服务</div>
+    <div class="right">
+      <button id="editPlaces" aria-label="编辑地名"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20l4.2-1 10.6-10.6-3.2-3.2L5 15.8 4 20z"/><path d="M14.4 5.2l3.2 3.2"/></svg></button>
+      <button id="myOrders" aria-label="我的行程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6"/></svg></button>
+    </div>
+  </header>
+  <div class="view ride-view">
+    <div class="map-wrap" id="mapWrap">
+      <div id="map"></div>
+      <div class="map-shade"></div>
+      <div class="map-grain"></div>
+      <div class="map-top">
+        <button class="city-chip" id="cityBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s6.4-6.1 6.4-11A6.4 6.4 0 005.6 10c0 4.9 6.4 11 6.4 11z"/><circle cx="12" cy="9.8" r="2.2"/></svg>
+          <span id="cityName">云梦泽</span><i>GPS</i>
+        </button>
+        <button class="map-btn send" id="sendLoc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 3L10 13.4M21 3l-6.8 18-4.2-8.6L3 8.6z"/></svg>发送位置
+        </button>
+        <div class="map-sp"></div>
+        <button class="map-btn" id="mapPickBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg>选点</button>
+      </div>
+      <div class="cross" id="cross"><span></span></div>
+      <button class="loc-btn" id="gpsBtn" aria-label="定位"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></svg></button>
+      <div class="map-caption" id="mapCaption">梦境地名可自行修改</div>
+      <div class="map-route-tip" id="routeTip">拖动地图 · 点选目的地</div>
+      <div class="map-bottom" id="pickBar">
+        <svg style="width:17px;height:17px;color:var(--c-acc-1);flex:0 0 auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg>
+        <p id="pickText">拖动地图，把中心对准要选的位置<span id="pickSub">松手后按「确认」</span></p>
+        <button class="t-btn ghost" id="pickCancel">取消</button>
+        <button class="t-btn" id="pickOk">确认</button>
+      </div>
+    </div>
+
+    <div class="ride-panel">
+      <div class="route-card">
+        <div class="route-row from">
+          <span class="rdot"><i></i></span>
+          <div class="rtext"><b id="fromName">天枢码头</b><span id="fromSub">云梦泽 · 上车点</span></div>
+          <button class="pick" data-pick="from">地图选点</button>
+        </div>
+        <div class="route-row to">
+          <span class="rdot"><i></i></span>
+          <div class="rtext"><b id="toName">星灯广场</b><span id="toSub">云梦泽 · 目的地</span></div>
+          <button class="pick" data-pick="to">地图选点</button>
+        </div>
+        <button class="swap" id="swapBtn" aria-label="交换起终点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"/></svg></button>
+      </div>
+
+      <div class="dream-row">
+        <span id="dreamAv"></span>
+        <div class="dm"><b id="dreamTitle">让梦角替我打车</b><span id="dreamSub">TA 用自己的钱叫车，并把车牌发给你</span></div>
+        <button class="sw" id="dreamSwitch" aria-label="梦角代叫"></button>
+      </div>
+
+      <div class="tour"><h3>选择车型</h3><span id="routeMeta">—</span></div>
+      <div class="car-list" id="carList"></div>
+      <button class="call-btn" id="callBtn">呼叫快车</button>
+      <div class="call-sub" id="callSub">车费由你支付 · 行程结束自动结算</div>
+
+      <div class="orders" id="orderList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="wallet.js"></script>
+<script src="travel-store.js"></script>
+<script src="react-core.js?v=1"></script>
+<script src="travel-ui.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var T = window.WCCTravel, U = window.WCCTravelUI;
+  var state = {
+    city: T.lastCity(), from: null, to: null, type: 'fast',
+    dreamCall: false, pick: null, pending: null, lmap: null,
+    layers: null, carMarker: null, routeLine: null, order: null, orderMask: null,
+    timers: [], fbPos: null, anim: null, poiMarkers: []
+  };
+
+  function clearTimers(){ state.timers.forEach(function(t){ clearTimeout(t); clearInterval(t); }); state.timers = []; }
+  function later(fn, ms){ var t = setTimeout(fn, ms); state.timers.push(t); return t; }
+
+  function defaultPair(c){
+    var pois = T.cityPOIs(c);
+    var a = pois[0], b = pois[Math.min(3, pois.length - 1)];
+    state.from = { name: a.label, lat: a.lat, lng: a.lng, kind: a.kind };
+    state.to = { name: b.label, lat: b.lat, lng: b.lng, kind: b.kind };
+  }
+
+  function dreamObj(){
+    var d = T.currentDream();
+    return d;
+  }
+
+  function paintDreamRow(){
+    var d = dreamObj();
+    if(!d){
+      $('#dreamAv').innerHTML = '<span class="t-av g3">梦</span>';
+      $('#dreamTitle').textContent = '还没有梦角';
+      $('#dreamSub').textContent = '先去字卡库添加一个梦角，再来让 TA 替你叫车';
+      $('#dreamSwitch').classList.remove('on');
+      state.dreamCall = false;
+      return;
+    }
+    $('#dreamAv').innerHTML = U.avatar(d);
+    $('#dreamTitle').textContent = state.dreamCall ? d.name + ' 正在替你叫车' : '让 ' + d.name + ' 替我打车';
+    $('#dreamSub').textContent = state.dreamCall ? 'TA 自己付账，车牌会直接发到聊天' : '打开后，由 TA 替你下单并通知你';
+    $('#dreamSwitch').classList.toggle('on', state.dreamCall);
+  }
+
+  function setCity(c, fly){
+    state.city = c;
+    T.setCity(c.id);
+    $('#cityName').textContent = c.name;
+    $('#mapCaption').textContent = c.dream ? '梦境地图 · 地名由你命名' : (c.tile === 'amap' ? '© 高德地图 · 梦境地名可自定义' : '© Esri · 梦境地名可自定义');
+    if(!state.from || !state.to || state.from.city && state.from.city !== c.id) defaultPair(c);
+    else if(!state.from || !state.to) defaultPair(c);
+    state.from.city = c.id; state.to.city = c.id;
+    buildMap(fly);
+    paintRouteFields();
+    paintCars();
+  }
+
+  /* ---------- 地图 ---------- */
+  function buildMap(fly){
+    destroyMap();
+    var c = state.city;
+    var el = $('#map');
+    el.innerHTML = '';
+    if(window.L && c.tile !== 'none'){
+      el.style.display = 'block';
+      var tile = c.tile === 'amap'
+        ? L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', { subdomains:['1','2','3','4'], maxZoom:18, attribution:'© 高德地图' })
+        : L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:18, attribution:'© Esri' });
+      state.lmap = L.map(el, { zoomControl:true, attributionControl:true, center:c.center, zoom:c.zoom, zoomSnap:.5, preferCanvas:true });
+      tile.addTo(state.lmap);
+      state.layers = L.layerGroup().addTo(state.lmap);
+      paintPois();
+      paintRoute();
+      state.lmap.on('moveend', function(){
+        if(state.pick) updatePickSub();
+      });
+      if(fly) state.lmap.setView(c.center, c.zoom, { animate:true });
+      setTimeout(function(){ if(state.lmap) state.lmap.invalidateSize(); }, 120);
+    } else {
+      el.style.display = 'none';
+      buildFallback();
+    }
+  }
+  function destroyMap(){
+    if(state.lmap){ try{ state.lmap.remove(); }catch(e){} state.lmap = null; }
+    state.layers = null; state.carMarker = null; state.routeLine = null;
+  }
+  function poiIcon(label, active){
+    return L.divIcon({
+      className:'poi-div',
+      html:'<div class="poi-pin'+(active?' on':'')+'"><i></i><span>'+T.esc(label)+'</span></div>',
+      iconSize:[0,0], iconAnchor:[0,0]
+    });
+  }
+  function paintPois(){
+    if(!state.lmap || !state.layers) return;
+    (state.poiMarkers || []).forEach(function(m){ try{ state.layers.removeLayer(m); }catch(e){} });
+    state.poiMarkers = [];
+    T.cityPOIs(state.city).forEach(function(p){
+      var mk = L.marker([p.lat,p.lng], { icon: poiIcon(p.label), zIndexOffset: 1000 }).addTo(state.layers);
+      mk.on('click', function(){ openPoi(p); });
+      state.poiMarkers.push(mk);
+    });
+  }
+  function paintRoute(){
+    if(!state.lmap || !state.layers) return;
+    if(state.routeLine){ state.layers.removeLayer(state.routeLine); state.routeLine = null; }
+    if(!state.from || !state.to) return;
+    state.routeLine = L.polyline([[state.from.lat,state.from.lng],[state.to.lat,state.to.lng]], {
+      color:'#f2c477', weight:3.5, opacity:.85, dashArray:'7 7', lineCap:'round'
+    }).addTo(state.layers);
+    state.lmap.fitBounds(state.routeLine.getBounds(), { padding:[46,46], maxZoom:14, animate:false });
+  }
+  function buildFallback(){
+    var c = state.city, b = c.bounds || [0,0,100,100];
+    var el = $('#map');
+    var W = 360, H = 300;
+    var seed = T.hash(c.id);
+    var html = '<div class="fb-map" id="fbMap">';
+    html += '<svg class="fb-base" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice">';
+    html += '<defs><linearGradient id="fbBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10191c"/><stop offset="1" stop-color="#0a0f12"/></linearGradient>';
+    html += '<linearGradient id="fbWater" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14323a"/><stop offset="1" stop-color="#0e242c"/></linearGradient></defs>';
+    html += '<rect width="360" height="300" fill="url(#fbBg)"/>';
+    /* 街区 */
+    for(var i=0;i<26;i++){
+      var x = (seed + i*97) % 340 + 6, y = (seed/3 + i*71) % 270 + 8;
+      var w = 26 + (i*13)%58, h = 18 + (i*17)%42;
+      html += '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="#151e21" opacity="'+(0.45+((i%4)*0.09))+'"/>';
+    }
+    /* 河 */
+    html += '<path d="M-10 232C60 208 92 246 152 224 210 204 262 236 372 202L372 300L-10 300Z" fill="url(#fbWater)" opacity=".82"/>';
+    html += '<path d="M-10 232C60 208 92 246 152 224 210 204 262 236 372 202" stroke="#2b6a72" stroke-width="1" opacity=".5" fill="none"/>';
+    /* 绿地 */
+    html += '<ellipse cx="72" cy="82" rx="42" ry="30" fill="#16281f" opacity=".65"/><ellipse cx="296" cy="118" rx="36" ry="28" fill="#16281f" opacity=".55"/>';
+    /* 主路 */
+    for(var r=0;r<8;r++){
+      var yy = 24 + r*34 + ((seed>>r)&7);
+      html += '<path d="M-10 '+(yy+8)+'C80 '+yy+' 150 '+(yy+16)+' 370 '+(yy+2)+'" stroke="#2a3439" stroke-width="'+(r%3===0?6:3)+'" fill="none" opacity=".85"/>';
+    }
+    for(var v=0;v<7;v++){
+      var xx = 18 + v*52 + ((seed>>(v+3))&5);
+      html += '<path d="M'+xx+' -10C'+(xx+10)+' 80 '+(xx-8)+' 180 '+xx+' 310" stroke="#242e33" stroke-width="'+(v%3===0?5:2.5)+'" fill="none" opacity=".8"/>';
+    }
+    /* 梦境装饰 */
+    if(c.dream){
+      html += '<circle cx="300" cy="58" r="24" fill="#8f7fc0" opacity=".14"/><circle cx="300" cy="58" r="12" fill="#cfc0ff" opacity=".25"/>';
+      html += '<path d="M40 50l4 10 11 1-8 8 2 11-9-6-9 6 2-11-8-8 11-1z" fill="#d8c9ff" opacity=".22"/>';
+      html += '<path d="M120 280Q180 250 250 278" stroke="#4b8a86" stroke-width="2" fill="none" opacity=".35"/>';
+    }
+    html += '</svg><div class="fb-pois">';
+    T.cityPOIs(c).forEach(function(p){
+      var x = ((p.lng - b[0]) / Math.max(.0001, b[2]-b[0])) * 100;
+      var y = (1 - (p.lat - b[1]) / Math.max(.0001, b[3]-b[1])) * 100;
+      html += '<button class="fb-poi" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%" data-poi="'+p.id+'"><i></i><span>'+T.esc(p.label)+'</span></button>';
+    });
+    html += '</div><svg class="fb-route" viewBox="0 0 360 300"><path id="fbRoutePath" d="" stroke="#f2c477" stroke-width="3.5" stroke-dasharray="7 7" fill="none" opacity=".85" stroke-linecap="round"/></svg>';
+    html += '<div class="fb-car" id="fbCar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16.4l1.4-4.2A3 3 0 019.2 10h5.6a3 3 0 012.8 2.2L19 16.4M4 16.4h16v2.8H4z"/><circle cx="7.4" cy="19.2" r="1.5"/><circle cx="16.6" cy="19.2" r="1.5"/></svg></div>';
+    html += '<div class="fb-cross" id="fbCross"></div><div class="fb-attrib">梦境手绘地图 · 仅供演示</div></div>';
+    el.innerHTML = html;
+    el.style.display = 'block';
+    paintFbRoute();
+    bindFallback();
+  }
+  function fbXY(lat,lng){
+    var b = state.city.bounds || [0,0,100,100];
+    return {
+      x: ((lng-b[0])/Math.max(.0001,b[2]-b[0]))*100,
+      y: (1-(lat-b[1])/Math.max(.0001,b[3]-b[1]))*100
+    };
+  }
+  function paintFbRoute(){
+    var p = $('#fbRoutePath'); if(!p || !state.from || !state.to) return;
+    var a = fbXY(state.from.lat,state.from.lng), b = fbXY(state.to.lat,state.to.lng);
+    var mx = (a.x + b.x) / 2 * 3.6;
+    var my = (a.y + b.y) / 2 * 3 - 34;
+    p.setAttribute('d','M' + (a.x*3.6).toFixed(1) + ' ' + (a.y*3).toFixed(1) +
+      ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + (b.x*3.6).toFixed(1) + ' ' + (b.y*3).toFixed(1));
+  }
+  function bindFallback(){
+    var box = $('#fbMap'); if(!box) return;
+    $$('.fb-poi').forEach(function(b){
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        var id = b.getAttribute('data-poi');
+        var p = T.cityPOIs(state.city).filter(function(x){ return x.id === id; })[0];
+        if(p) openPoi(p);
+      });
+    });
+    box.addEventListener('click', function(e){
+      if(!state.pick) return;
+      var r = box.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width * 360;
+      var py = (e.clientY - r.top) / r.height * 300;
+      var b = state.city.bounds;
+      var lng = b[0] + px/360 * (b[2]-b[0]);
+      var lat = b[3] - py/300 * (b[3]-b[1]);
+      setPickPoint(lat,lng);
+    });
+  }
+  function setPickPoint(lat,lng){
+    state.pending = { lat:lat, lng:lng };
+    var fc = $('#fbCross');
+    if(fc){
+      var p = fbXY(lat,lng);
+      fc.style.left = p.x+'%'; fc.style.top = p.y+'%'; fc.classList.add('on');
+    }
+    var near = T.nearest(state.city, lat, lng);
+    $('#pickText').innerHTML = '已选中：' + T.esc(near.name) + '<span>' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '</span>';
+  }
+  function updatePickSub(){
+    if(!state.lmap) return;
+    var ctr = state.lmap.getCenter();
+    var near = T.nearest(state.city, ctr.lat, ctr.lng);
+    $('#pickText').innerHTML = '中心对准：' + T.esc(near.name) + '<span>' + ctr.lat.toFixed(5) + ', ' + ctr.lng.toFixed(5) + '</span>';
+  }
+
+  /* ---------- 路线与车型 ---------- */
+  function paintRouteFields(){
+    $('#fromName').textContent = state.from.name;
+    $('#toName').textContent = state.to.name;
+    $('#fromSub').textContent = state.city.name + ' · 上车点';
+    $('#toSub').textContent = state.city.name + ' · 目的地';
+    var e0 = est();
+    $('#routeMeta').textContent = e0.km.toFixed(1) + ' km · 约 ' + e0.min + ' 分钟';
+    $('#routeTip').innerHTML = T.esc(state.from.name) + ' → <b>' + T.esc(state.to.name) + '</b> · ' + e0.km.toFixed(1) + ' km';
+    paintRoute(); paintFbRoute();
+  }
+  function est(){
+    return T.estimate(state.type, state.from, state.to, state.city.dream);
+  }
+  function paintCars(){
+    var e = est();
+    var list = T.CAR_TYPES.map(function(t){
+      var x = T.estimate(t.id, state.from, state.to, state.city.dream);
+      return '<button class="car-card' + (state.type===t.id?' on':'') + '" data-car="'+t.id+'">' +
+        (t.tag ? '<em>'+t.tag+'</em>' : '') +
+        '<b>'+t.name+'</b><span class="cw">'+x.min+' 分钟 · '+t.seats+' 座</span>' +
+        '<span class="cp"><small>¥</small>'+T.fmt(x.price)+'</span></button>';
+    }).join('');
+    $('#carList').innerHTML = list;
+    $$('#carList [data-car]').forEach(function(b){
+      b.addEventListener('click', function(){ state.type = b.getAttribute('data-car'); paintCars(); });
+    });
+    var cur = T.CAR_TYPES.filter(function(t){ return t.id===state.type; })[0];
+    $('#callBtn').textContent = '呼叫' + cur.name + ' · ¥' + T.fmt(e.price);
+    $('#callBtn').disabled = false;
+    $('#callSub').textContent = '费用从钱包扣除 · 余额 ¥' + T.fmt(T.balance());
+  }
+
+  /* ---------- 选点 ---------- */
+  function startPick(target){
+    state.pick = target;
+    state.pending = null;
+    $('#mapWrap').classList.add('picking');
+    $('#pickBar').style.display = 'flex';
+    $('#pickCancel').style.display = '';
+    if(target === 'loc'){ $('#pickOk').textContent = '发送'; }
+    else $('#pickOk').textContent = '确认';
+    var hint = target==='from' ? '起点' : (target==='to' ? '终点' : '要发送的位置');
+    $('#pickText').innerHTML = '拖动地图，选择' + hint + '<span>松手后按「确认」</span>';
+    if(state.lmap){
+      var base = target==='to' ? state.to : (target==='from' ? state.from : null);
+      if(base) state.lmap.setView([base.lat, base.lng], 14, { animate:true });
+      setTimeout(updatePickSub, 400);
+    } else {
+      var p = target==='to' ? state.to : state.from;
+      if(p){ var xy = fbXY(p.lat,p.lng); var fc=$('#fbCross'); if(fc){fc.style.left=xy.x+'%';fc.style.top=xy.y+'%';fc.classList.add('on');} }
+    }
+  }
+  function endPick(){
+    state.pick = null; state.pending = null;
+    $('#mapWrap').classList.remove('picking');
+    $('#pickBar').style.display = 'none';
+    var fc = $('#fbCross'); if(fc) fc.classList.remove('on');
+  }
+  function confirmPick(){
+    var lat, lng;
+    if(state.lmap){
+      var ctr = state.lmap.getCenter(); lat = ctr.lat; lng = ctr.lng;
+    } else if(state.pending){
+      lat = state.pending.lat; lng = state.pending.lng;
+    } else {
+      U.toast('请先在地图上点一个位置'); return;
+    }
+    var near = T.nearest(state.city, lat, lng);
+    var obj = { name: near.name, lat: lat, lng: lng, kind: '地图选点' };
+    var target = state.pick;
+    endPick();
+    if(target === 'from'){
+      state.from = obj; state.from.city = state.city.id; paintRouteFields(); paintCars(); U.toast('起点已设为 ' + near.name);
+    } else if(target === 'to'){
+      state.to = obj; state.to.city = state.city.id; paintRouteFields(); paintCars(); U.toast('终点已设为 ' + near.name);
+    } else {
+      sendLocationSheet(obj);
+    }
+  }
+
+  function openPoi(p){
+    U.sheet('<div class="t-sheet-h"><h3>'+T.esc(p.label)+'</h3><button class="t-x" data-t-close>×</button></div>' +
+      '<p class="t-sheet-p">'+T.esc(state.city.name)+' · '+T.esc(p.kind||'地点')+'<br>'+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+'</p>' +
+      '<div class="poi-actions">' +
+      '<button data-act="from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>设为起点</button>' +
+      '<button data-act="to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg>设为终点</button>' +
+      '<button data-act="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 3L10 13.4M21 3l-6.8 18-4.2-8.6L3 8.6z"/></svg>把这个位置发给梦角</button>' +
+      '</div><div class="t-sheet-acts"><button class="t-btn ghost" data-t-close>关闭</button></div>', {
+        onOpen:function(mask){
+          mask.querySelectorAll('[data-act]').forEach(function(b){
+            b.addEventListener('click', function(){
+              var act = b.getAttribute('data-act');
+              U.closeMask(mask);
+              if(act === 'from'){ state.from = {name:p.label,lat:p.lat,lng:p.lng,kind:p.kind}; state.from.city=state.city.id; paintRouteFields(); paintCars(); U.toast('起点已设为 '+p.label); }
+              else if(act === 'to'){ state.to = {name:p.label,lat:p.lat,lng:p.lng,kind:p.kind}; state.to.city=state.city.id; paintRouteFields(); paintCars(); U.toast('终点已设为 '+p.label); }
+              else sendLocationSheet({name:p.label,lat:p.lat,lng:p.lng});
+            });
+          });
+        }
+      });
+  }
+
+  function sendLocationSheet(pt){
+    var d = dreamObj();
+    if(!d){ U.toast('还没有梦角，先去添加一个'); return; }
+    U.sheet('<div class="t-sheet-h"><h3>发送位置</h3><button class="t-x" data-t-close>×</button></div>' +
+      '<div class="loc-preview">' +
+      '<div class="lp-map">'+miniMapSVG(pt)+'</div>' +
+      '<div class="lp-t"><b>'+T.esc(pt.name)+'</b><span>'+T.esc(state.city.name)+' · '+pt.lat.toFixed(5)+', '+pt.lng.toFixed(5)+'</span></div>' +
+      '</div>' +
+      '<div class="t-formrow"><span class="lab">发给</span><div class="val">'+U.avatar(d,'sm')+'<span>'+T.esc(d.name)+'</span></div></div>' +
+      '<div class="t-formrow"><span class="lab">附言</span><div class="val"><input id="locNote" placeholder="我在这里，来找我（可不填）"></div></div>' +
+      '<div class="t-sheet-acts"><button class="t-btn ghost" data-t-close>取消</button><button class="t-btn" id="sendLocGo">发送给 TA</button></div>', {
+        onOpen:function(mask){
+          mask.querySelector('#sendLocGo').addEventListener('click', function(){
+            var note = (mask.querySelector('#locNote').value || '').trim();
+            T.pushDreamMsg(d.key, '【位置】' + pt.name + (note ? ' · ' + note : ''), 'ride');
+            try{ localStorage.setItem('wcc_last_location', JSON.stringify({ city:state.city.name, name:pt.name, lat:pt.lat, lng:pt.lng, ts:Date.now() })); }catch(e){}
+            U.closeMask(mask); U.toast('位置已发给 ' + d.name);
+          });
+        }
+      });
+  }
+  function miniMapSVG(pt){
+    var p = fbXY(pt.lat,pt.lng);
+    return '<svg viewBox="0 0 300 120" preserveAspectRatio="none">' +
+      '<rect width="300" height="120" fill="#10191c"/>' +
+      '<path d="M0 80C70 60 120 100 190 72 240 54 300 70" stroke="#173740" stroke-width="22" fill="none" opacity=".7"/>' +
+      '<path d="M0 40h300M80 0v120M210 0v120" stroke="#242f34" stroke-width="3"/>' +
+      '<path d="M0 100h300M40 0v120M250 0v120" stroke="#1e282d" stroke-width="2"/>' +
+      '<circle cx="'+(p.x*3)+'" cy="'+(p.y*1.2)+'" r="7" fill="#7fe0a8" opacity=".95"/>' +
+      '<circle cx="'+(p.x*3)+'" cy="'+(p.y*1.2)+'" r="14" fill="#07c160" opacity=".16"/>' +
+      '</svg>';
+  }
+
+  /* ---------- 梦角代叫 ---------- */
+  $('#dreamSwitch').addEventListener('click', function(){
+    if(!dreamObj()){ U.toast('还没有梦角，先去字卡库添加'); return; }
+    state.dreamCall = !state.dreamCall;
+    paintDreamRow();
+    U.toast(state.dreamCall ? dreamObj().name + ' 会把车叫好，并通知你' : '已改为自己叫车');
+  });
+
+  /* ---------- 下单 ---------- */
+  function callRide(){
+    if(!state.from || !state.to){ U.toast('先选好起终点'); return; }
+    var e = est();
+    var d = state.dreamCall ? dreamObj() : null;
+    if(state.dreamCall && !d){ U.toast('梦角信息不可用'); return; }
+    var order = T.createRide({
+      cityId: state.city.id, from: state.from, to: state.to, carType: state.type,
+      price: e.price, distance: e.km, duration: e.min,
+      dreamKey: d ? d.key : '', dreamName: d ? d.name : ''
+    });
+    state.order = order;
+    if(d){
+      T.pushDreamMsg(d.key, '车叫好了，' + order.driver.car + '，' + order.driver.plate + '，' + order.etaMin + ' 分钟后到。别磨蹭。', 'ride');
+    }
+    showOrder(order);
+    later(function(){ assign(order.id); }, d ? 3600 : 2800);
+    paintOrders();
+  }
+
+  function assign(id){
+    var o = T.updateRide(id, { status:'assigned', assignedAt:Date.now() });
+    if(!state.order || state.order.id !== id) return;
+    state.order = o;
+    renderOrder();
+    if(state.lmap) moveCar(0, .18, 6000);
+    else fbMoveCar(0, .18, 6000);
+  }
+
+  function boardRide(){
+    if(!state.order) return;
+    var o = T.updateRide(state.order.id, { status:'riding', boardedAt:Date.now() });
+    state.order = o; renderOrder();
+    if(state.lmap) moveCar(.18, 1, 8500);
+    else fbMoveCar(.18, 1, 8500);
+    later(function(){
+      var done = T.updateRide(o.id, { status:'arrived', arrivedAt:Date.now() });
+      state.order = done;
+      var r = T.payRide(o.id);
+      if(r.ok){
+        state.order = T.rides().filter(function(x){ return x.id===o.id; })[0];
+        renderOrder(); paintOrders(); paintCars();
+      } else {
+        T.updateRide(o.id, { status:'unpaid' });
+        state.order = T.rides().filter(function(x){ return x.id===o.id; })[0];
+        renderOrder(); paintOrders();
+        U.payFail(r, function(){ retryPay(); });
+      }
+    }, 8700);
+  }
+  function retryPay(){
+    if(!state.order) return;
+    var r = T.payRide(state.order.id);
+    if(r.ok){ state.order = T.rides().filter(function(x){ return x.id===state.order.id; })[0]; renderOrder(); paintOrders(); U.toast('支付成功'); }
+    else U.payFail(r, retryPay);
+  }
+
+  function moveCar(fromT, toT, ms){
+    if(!state.lmap || !state.from || !state.to) return;
+    if(!state.carMarker){
+      state.carMarker = L.marker([state.from.lat,state.from.lng], { icon:L.divIcon({ className:'car-div', html:'<div class="map-car">🚕</div>', iconSize:[30,30], iconAnchor:[15,15] }), zIndexOffset:1200 }).addTo(state.lmap);
+    }
+    var a = state.from, b = state.to;
+    var start = performance.now(), dur = Math.max(600, ms||6000);
+    function tick(now){
+      var k = Math.min(1, (now-start)/dur);
+      var t = fromT + (toT-fromT)*k;
+      var lat = a.lat + (b.lat-a.lat)*t;
+      var lng = a.lng + (b.lng-a.lng)*t;
+      state.carMarker.setLatLng([lat,lng]);
+      if(k < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  function fbMoveCar(fromT,toT,ms){
+    var car = $('#fbCar'); if(!car || !state.from || !state.to) return;
+    car.classList.add('on');
+    var a = fbXY(state.from.lat,state.from.lng), b = fbXY(state.to.lat,state.to.lng);
+    var start = performance.now(), dur = Math.max(600, ms||6000);
+    function tick(now){
+      var k = Math.min(1,(now-start)/dur); var t = fromT+(toT-fromT)*k;
+      car.style.left = (a.x+(b.x-a.x)*t)+'%';
+      car.style.top = (a.y+(b.y-a.y)*t)+'%';
+      if(k<1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- 订单面板 ---------- */
+  function orderHTML(o){
+    var st = o.status;
+    var d = o.dreamKey ? T.currentDream(o.dreamKey, o.dreamName) : null;
+    var head = '';
+    if(st==='searching'){
+      head = '<div class="os-hero"><div class="pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 16.4l1.4-4.2A3 3 0 019.2 10h5.6a3 3 0 012.8 2.2L19 16.4M4 16.4h16v2.8H4z"/><circle cx="7.4" cy="19.2" r="1.5"/><circle cx="16.6" cy="19.2" r="1.5"/></svg></div><h3>' + (d ? d.name + ' 正在替你叫车' : '正在为你寻找附近车辆') + '</h3><p>' + (d ? 'TA 已经付好款，正在和司机确认上车点' : '附近有 ' + (3+Math.floor(Math.random()*7)) + ' 辆车，通常 30 秒内接单') + '</p></div>';
+    } else if(st==='assigned'){
+      head = '<div class="os-hero"><div class="pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12l4.5-4.5M20 12l-4.5-4.5M12 4v16"/></svg></div><h3>司机已接单</h3><p>' + o.driver.name + ' 正在赶来 · 预计 ' + o.etaMin + ' 分钟到达上车点</p></div>';
+    } else if(st==='riding'){
+      head = '<div class="os-hero"><div class="pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16.4l1.4-4.2A3 3 0 019.2 10h5.6a3 3 0 012.8 2.2L19 16.4M4 16.4h16v2.8H4z"/><circle cx="7.4" cy="19.2" r="1.5"/><circle cx="16.6" cy="19.2" r="1.5"/></svg></div><h3>行程中</h3><p>正在前往 ' + T.esc(o.to.name) + ' · 约 ' + o.duration + ' 分钟</p></div>';
+    } else if(st==='arrived' || st==='done'){
+      head = '<div class="os-hero"><div class="pulse" style="background:radial-gradient(circle,rgba(7,193,96,.3),rgba(7,193,96,.02) 70%)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>已到达目的地</h3><p>' + (o.paid ? '车费已结清' : '等待支付车费') + '</p></div>';
+    } else if(st==='unpaid'){
+      head = '<div class="os-hero"><div class="pulse" style="background:radial-gradient(circle,rgba(250,81,81,.22),rgba(250,81,81,.02) 70%)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:#ff9a9a"><path d="M12 8v5M12 16.5v.2"/><circle cx="12" cy="12" r="9"/></svg></div><h3>待支付</h3><p>钱包余额不足，补上差额就能完成这一单</p></div>';
+    } else {
+      head = '<div class="os-hero"><h3>行程已取消</h3><p>本次没有产生费用</p></div>';
+    }
+    var prog = '<div class="progress">' +
+      ['叫车','接驾','行程','支付'].map(function(x,i){
+        var on = (st==='searching'&&i===0)||(st==='assigned'&&i<=1)||(st==='riding'&&i<=2)||(st==='done'&&i<=3)||(st==='arrived'&&i<=3);
+        return '<div class="ps'+(on?' on':'')+'"><i></i><span>'+x+'</span></div>';
+      }).join('') + '</div>';
+    var driver = (st==='assigned'||st==='riding'||st==='arrived'||st==='done'||st==='unpaid') ? '<div class="driver"><div class="dav">' + T.esc(o.driver.name.slice(0,1)) + '</div><div class="di"><b>' + T.esc(o.driver.name) + '<em>★ ' + o.driver.rating + '</em></b><span>' + T.esc(o.driver.car) + ' · ' + T.esc(o.driver.years) + '驾龄</span></div><span class="plate">' + T.esc(o.driver.plate) + '</span><button class="callbtn" id="callDriver" aria-label="联系司机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6.4 4h3l1.4 3.6-2 1.4a11 11 0 006.2 6.2l1.4-2L20 14.6v3a2 2 0 01-2.2 2C10.1 19 5 13.9 4.4 6.2A2 2 0 016.4 4z"/></svg></button></div>' : '';
+    var actions = '';
+    if(st==='searching'||st==='assigned'){
+      actions = '<div class="os-acts"><button class="t-btn ghost" id="cancelRide">取消订单</button>' + (st==='assigned'?'<button class="t-btn" id="boardRide">我已上车</button>':'<button class="t-btn" disabled>等待接单</button>') + '</div>';
+    } else if(st==='riding'){
+      actions = '<div class="os-acts"><button class="t-btn ghost" id="closeOrder">收起</button><button class="t-btn" disabled>行程中…</button></div>';
+    } else if(st==='done'){
+      actions = '<div class="os-acts"><button class="t-btn ghost" id="closeOrder">完成</button><button class="t-btn" id="againRide">再叫一单</button></div>';
+    } else if(st==='unpaid'){
+      actions = '<div class="os-acts"><button class="t-btn ghost" id="closeOrder">稍后</button><button class="t-btn" id="retryPay">重新支付 ¥' + T.fmt(o.price) + '</button></div>';
+    } else {
+      actions = '<div class="os-acts"><button class="t-btn" id="closeOrder">知道了</button></div>';
+    }
+    var price = st==='done' ? '<div class="receipt"><div class="rr"><span>车型</span><b>'+T.esc(o.carName)+'</b></div><div class="rr"><span>里程</span><b>'+Number(o.distance).toFixed(1)+' km · '+o.duration+' 分钟</b></div><div class="rr"><span>上车点</span><b>'+T.esc(o.from.name)+'</b></div><div class="rr"><span>目的地</span><b>'+T.esc(o.to.name)+'</b></div><div class="rr total"><span>实付</span><b>¥'+T.fmt(o.price)+'</b></div></div>' :
+      '<div class="os-price"><span>'+(d?'由 '+T.esc(d.name)+' 为你叫车':'预估车费 · 行程结束后自动结算')+'</span><b>¥'+T.fmt(o.price)+'</b></div>';
+    return '<div class="order-sheet">' +
+      '<div class="t-grab"></div>' +
+      '<div class="t-sheet-h"><h3>'+(st==='done'?'行程完成':(st==='canceled'?'行程取消':'行程详情'))+'</h3><button class="t-x" id="osClose">×</button></div>' +
+      '<div class="route-mini"><i></i><span>'+T.esc(o.from.name)+'</span><i class="end"></i><span>'+T.esc(o.to.name)+'</span></div>' +
+      head + driver + prog + price + actions +
+      '<div class="os-tip">' + (st==='done' ? '已扣款 ¥'+T.fmt(o.price)+'，可在钱包账单查看。' : '演示行程为模拟定位，不连接真实司机。') + '</div>' +
+      '</div>';
+  }
+  function renderOrder(){
+    if(!state.orderMask || !state.order) return;
+    state.orderMask.querySelector('.t-sheet').innerHTML = orderHTML(state.order);
+    bindOrder();
+  }
+  function showOrder(o){
+    if(state.orderMask) U.closeMask(state.orderMask);
+    var mask = document.createElement('div');
+    mask.className='t-mask';
+    mask.innerHTML = '<div class="t-sheet">'+orderHTML(o)+'</div>';
+    document.body.appendChild(mask);
+    state.orderMask = mask;
+    requestAnimationFrame(function(){ mask.classList.add('on'); });
+    mask.addEventListener('click', function(e){ if(e.target===mask){ /* 不关闭，避免误触 */ } });
+    bindOrder();
+  }
+  function bindOrder(){
+    var m = state.orderMask; if(!m) return;
+    m.querySelector('#osClose').addEventListener('click', function(){ U.closeMask(m); state.orderMask=null; });
+    var c = m.querySelector('#closeOrder'); if(c) c.addEventListener('click', function(){ U.closeMask(m); state.orderMask=null; });
+    var cancel = m.querySelector('#cancelRide');
+    if(cancel) cancel.addEventListener('click', function(){
+      U.confirm({title:'取消这一单？',text:'司机可能已经在路上，取消不收取费用。',ok:'取消订单',cancel:'再等等',danger:true,onDone:function(yes){
+        if(!yes) return;
+        T.cancelRide(state.order.id);
+        state.order = T.rides().filter(function(x){return x.id===state.order.id;})[0];
+        renderOrder(); paintOrders();
+      }});
+    });
+    var board = m.querySelector('#boardRide'); if(board) board.addEventListener('click', boardRide);
+    var retry = m.querySelector('#retryPay'); if(retry) retry.addEventListener('click', retryPay);
+    var again = m.querySelector('#againRide'); if(again) again.addEventListener('click', function(){ U.closeMask(m); state.orderMask=null; });
+    var drv = m.querySelector('#callDriver'); if(drv) drv.addEventListener('click', function(){
+      U.toast('正在拨通 ' + state.order.driver.name + '…');
+      later(function(){ U.toast(state.order.driver.name + '：我在路边等您，白色灯牌。'); }, 1800);
+    });
+  }
+  function paintOrders(){
+    var list = T.rides().slice(0,5);
+    if(!list.length){ $('#orderList').innerHTML = '<div class="tour" style="padding-top:18px"><h3>最近行程</h3><span>还没有记录</span></div>'; return; }
+    var stName = { searching:'叫车中', assigned:'司机赶来', riding:'行程中', arrived:'待支付', done:'已完成', unpaid:'待支付', canceled:'已取消' };
+    $('#orderList').innerHTML = '<div class="tour" style="padding-top:18px"><h3>最近行程</h3><span>共 '+T.rides().length+' 单</span></div>' +
+      list.map(function(o){
+        var ok = o.status==='done';
+        var dt = new Date(o.createdAt);
+        var ds = dt.getFullYear() + '-' + ('0'+(dt.getMonth()+1)).slice(-2) + '-' + ('0'+dt.getDate()).slice(-2);
+        return '<div class="order-item'+(o.status==='canceled'?' canceled':'')+'" data-order="'+o.id+'">' +
+          '<span class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 16.4l1.4-4.2A3 3 0 019.2 10h5.6a3 3 0 012.8 2.2L19 16.4M4 16.4h16v2.8H4z"/><circle cx="7.4" cy="19.2" r="1.5"/><circle cx="16.6" cy="19.2" r="1.5"/></svg></span>' +
+          '<div class="oi"><b>'+T.esc(o.from.name)+' → '+T.esc(o.to.name)+'</b><span>'+T.dateCN(ds)+' · '+T.esc(o.carName)+' · '+T.esc(stName[o.status]||'')+'</span></div>' +
+          '<div class="op"><b>'+(o.paid?'¥'+T.fmt(o.price):(o.status==='canceled'?'¥0.00':'¥'+T.fmt(o.price)))+'</b><span>'+(o.paid?'已支付':(o.status==='canceled'?'未产生费用':''))+'</span></div></div>';
+      }).join('');
+    $$('#orderList [data-order]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-order');
+        state.order = T.rides().filter(function(x){return x.id===id;})[0];
+        if(state.order) showOrder(state.order);
+      });
+    });
+  }
+
+  /* ---------- 城市 / GPS / 地名 ---------- */
+  function openCities(){
+    U.sheet('<div class="t-sheet-h"><h3>定位城市</h3><button class="t-x" data-t-close>×</button></div>' +
+      '<p class="t-sheet-p">选择后模拟打开 GPS，地图会切换到对应城市。地名可以在右上角「编辑」里改成你的世界观。</p>' +
+      '<div class="city-grid">' + T.CITIES.map(function(c){
+        return '<button class="city-card'+(c.id===state.city.id?' on':'')+'" data-city="'+c.id+'"><b>'+c.name+'</b><span>'+(c.dream?'梦境世界':'GPS 可定位')+' · '+c.en+'</span>'+(c.dream?'<i>梦境</i>':'')+'</button>';
+      }).join('') + '</div>' +
+      '<div class="t-sheet-acts"><button class="t-btn ghost" data-t-close>取消</button></div>', {
+        onOpen:function(mask){
+          mask.querySelectorAll('[data-city]').forEach(function(b){
+            b.addEventListener('click', function(){
+              var c = T.city(b.getAttribute('data-city'));
+              U.closeMask(mask);
+              U.toast('GPS 已开启 · 正在定位到 ' + c.name);
+              later(function(){ setCity(c, true); U.toast('已切换：' + c.name); }, 900);
+            });
+          });
+        }
+      });
+  }
+  $('#cityBtn').addEventListener('click', openCities);
+  $('#gpsBtn').addEventListener('click', function(){
+    $('#gpsBtn').classList.add('on');
+    U.toast('正在获取 GPS 信号…');
+    later(function(){
+      if(state.lmap) state.lmap.setView(state.city.center, state.city.zoom, { animate:true });
+      U.toast('已定位到 ' + state.city.name + ' · 精度 ±3 米');
+      $('#gpsBtn').classList.remove('on');
+    }, 1500);
+  });
+
+  function openEditPlaces(){
+    var pois = T.cityPOIs(state.city);
+    U.sheet('<div class="t-sheet-h"><h3>编辑地名</h3><button class="t-x" data-t-close>×</button></div>' +
+      '<p class="t-sheet-p">把地图上的地名改成你的世界观。留空恢复默认；改完会立即更新地图标签。</p>' +
+      pois.map(function(p){
+        return '<div class="edit-row"><label>'+T.esc(p.name)+'</label><input data-poi="'+p.id+'" value="'+T.esc(p.label)+'" placeholder="'+T.esc(p.name)+'"></div>';
+      }).join('') +
+      '<div class="t-sheet-acts"><button class="t-btn ghost" id="resetPlaces">恢复默认</button><button class="t-btn" id="savePlaces">保存并更新地图</button></div>', {
+        onOpen:function(mask){
+          mask.querySelector('#savePlaces').addEventListener('click', function(){
+            mask.querySelectorAll('[data-poi]').forEach(function(inp){
+              T.savePlace(state.city.id, inp.getAttribute('data-poi'), inp.value);
+            });
+            U.closeMask(mask);
+            paintPois(); if(!state.lmap) buildFallback();
+            U.toast('地名已更新');
+          });
+          mask.querySelector('#resetPlaces').addEventListener('click', function(){
+            T.resetPlaces(state.city.id); U.closeMask(mask);
+            paintPois(); if(!state.lmap) buildFallback();
+            U.toast('已恢复默认地名');
+          });
+        }
+      });
+  }
+  $('#editPlaces').addEventListener('click', openEditPlaces);
+
+  /* ---------- 事件 ---------- */
+  $('#back').addEventListener('click', function(){ if(history.length>1) history.back(); else location.href='services.html'; });
+  $('#myOrders').addEventListener('click', function(){
+    var list = T.rides();
+    if(!list.length){ U.toast('还没有行程'); return; }
+    U.sheet('<div class="t-sheet-h"><h3>我的行程</h3><button class="t-x" data-t-close>×</button></div>' +
+      list.map(function(o){
+        return '<div class="order-item" data-open="'+o.id+'"><span class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg></span><div class="oi"><b>'+T.esc(o.from.name)+' → '+T.esc(o.to.name)+'</b><span>'+T.esc(o.cityName)+' · '+T.esc(o.carName)+' · '+(o.paid?'已支付':'¥'+T.fmt(o.price))+'</span></div><div class="op"><b>'+T.esc(({searching:'叫车中',assigned:'接驾',riding:'行程中',arrived:'待支付',done:'已完成',unpaid:'待支付',canceled:'已取消'})[o.status]||'')+'</b></div></div>';
+      }).join('') +
+      '<div class="t-sheet-acts"><button class="t-btn ghost" data-t-close>关闭</button></div>', {
+        onOpen:function(mask){
+          mask.querySelectorAll('[data-open]').forEach(function(b){ b.addEventListener('click', function(){ U.closeMask(mask); state.order = T.rides().filter(function(x){return x.id===b.getAttribute('data-open');})[0]; if(state.order) showOrder(state.order); }); });
+        }
+      });
+  });
+  $('#sendLoc').addEventListener('click', function(){ startPick('loc'); });
+  $('#mapPickBtn').addEventListener('click', function(){ startPick('to'); });
+  $('#pickCancel').addEventListener('click', endPick);
+  $('#pickOk').addEventListener('click', confirmPick);
+  $$('[data-pick]').forEach(function(b){ b.addEventListener('click', function(){
+    if(b.getAttribute('data-pick')==='from') openChoose('from'); else openChoose('to');
+  }); });
+  function openChoose(target){
+    U.sheet('<div class="t-sheet-h"><h3>选择'+(target==='from'?'上车点':'目的地')+'</h3><button class="t-x" data-t-close>×</button></div>' +
+      '<p class="t-sheet-p">'+T.esc(state.city.name)+' · 点一个常用地点，或直接在地图上选点</p>' +
+      T.cityPOIs(state.city).map(function(p){
+        return '<div class="place-item" data-set="'+target+'" data-p="'+p.id+'"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg></span><div class="pt"><b>'+T.esc(p.label)+'</b><span>'+T.esc(p.kind||'地点')+' · '+p.lat.toFixed(3)+', '+p.lng.toFixed(3)+'</span></div><span class="go">选择</span></div>';
+      }).join('') +
+      '<div class="t-sheet-acts"><button class="t-btn ghost" id="toMapPick">在地图上选点</button><button class="t-btn ghost" data-t-close>取消</button></div>', {
+        onOpen:function(mask){
+          mask.querySelectorAll('[data-set]').forEach(function(b){ b.addEventListener('click', function(){
+            var p = T.cityPOIs(state.city).filter(function(x){return x.id===b.getAttribute('data-p');})[0];
+            var obj = {name:p.label,lat:p.lat,lng:p.lng,kind:p.kind};
+            if(target==='from') state.from=obj; else state.to=obj;
+            obj.city = state.city.id;
+            U.closeMask(mask); paintRouteFields(); paintCars();
+          }); });
+          mask.querySelector('#toMapPick').addEventListener('click', function(){ U.closeMask(mask); startPick(target); });
+        }
+      });
+  }
+  $('#swapBtn').addEventListener('click', function(){
+    var t = state.from; state.from = state.to; state.to = t;
+    paintRouteFields(); paintCars(); U.toast('已交换起终点');
+  });
+  $('#callBtn').addEventListener('click', callRide);
+
+  window.addEventListener('resize', function(){
+    if(state.lmap) setTimeout(function(){ state.lmap.invalidateSize(); }, 120);
+  });
+
+  /* ---------- 初始化 ---------- */
+  setCity(state.city, false);
+  paintDreamRow();
+  paintCars();
+  paintOrders();
+  setInterval(function(){ if(state.order && state.orderMask && state.order.status==='searching'){ /* waiting */ } }, 1000);
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<link rel="stylesheet" href="night-force.css">
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

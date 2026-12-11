@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>一起看</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{--bg:var(--c-bg-page);--card:var(--c-bg-card);--line:var(--c-line);--txt:var(--c-text);--sub:var(--c-text-2);--green:var(--c-brand);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{display:flex;justify-content:center;}
+.phone{width:100%;max-width:520px;min-height:100vh;background:radial-gradient(120% 70% at 50% 0%,#1e2a33 0%,#0b0d10 62%);position:relative;overflow:hidden;}
+/* 该页是「手机样机」画面，底色恒为深色，内部文字令牌锁回浅色，
+   否则浅色主题下会出现黑底黑字（用户说的日夜交叉） */
+.phone{
+  --c-text: #E9EEF2; --c-text-2: #9EAAB4; --c-text-3: #7C8892; --c-text-strong: #FFFFFF;
+  --c-line: rgba(255,255,255,.10); --c-line-strong: rgba(255,255,255,.16);
+  --c-bg-page: #0B0D10; --c-bg-card: #14181D; --c-bg-elev: #191E24;
+  --c-acc-1: #7FE0A8; --c-acc-4: #8FE3B4; --c-acc-2: #F2C477; --c-acc-on-img:#FFFFFF;
+  color: var(--c-text);
+}
+.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;position:relative;z-index:5;}
+.btn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);color:#fff;border:0;cursor:pointer;}
+.btn svg{width:18px;height:18px;}
+.title{font-size:15px;font-weight:600;letter-spacing:.5px;}
+.spacer{flex:1;}
+.invite-top{height:32px;padding:0 12px;border-radius:16px;background:rgba(7,193,96,.14);color:var(--c-acc-4);border:1px solid rgba(7,193,96,.35);font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer;}
+.stage{padding:10px 16px 0;}
+.screen{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);}
+.screen video{width:100%;height:100%;object-fit:contain;background:#000;}
+.empty{text-align:center;color:var(--sub);padding:24px;}
+.empty .ico{width:62px;height:62px;border-radius:50%;margin:0 auto 14px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:26px;}
+.empty .t{font-size:14px;color:var(--c-text);margin-bottom:6px;}
+.empty .s{font-size:12px;line-height:1.7;}
+.actions{display:flex;gap:10px;margin-top:14px;}
+.act{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--c-text-strong);font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.act.primary{background:rgba(7,193,96,.16);border-color:rgba(7,193,96,.4);color:#8fe5b1;}
+.room{margin-top:14px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:14px;}
+.room-head{display:flex;align-items:center;gap:10px;}
+.av{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#3a7bd5,#c94f6d);display:flex;align-items:center;justify-content:center;font-size:14px;overflow:hidden;}
+.av img{width:100%;height:100%;object-fit:cover;}
+.room-name{font-size:13.5px;}
+.room-sub{font-size:11px;color:var(--sub);margin-top:4px;}
+.status{margin-left:auto;font-size:11px;color:var(--c-acc-4);background:rgba(7,193,96,.12);padding:4px 8px;border-radius:999px;}
+.tip{font-size:11.5px;color:var(--c-text-2);line-height:1.75;margin-top:12px;padding:0 4px;}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-end;justify-content:center;}
+.mask.show{display:flex;}
+.sheet{width:100%;max-width:430px;background:var(--c-bg-page);border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));}
+.sheet h3{margin:0 0 4px;font-size:15px;}
+.sheet p{margin:0 0 12px;color:var(--sub);font-size:11.5px;}
+.row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer;}
+.row:first-of-type{border-top:0;}
+.row .nm{font-size:13.5px;}
+.row .ds{font-size:10.5px;color:var(--sub);margin-top:3px;}
+.row .go{margin-left:auto;color:var(--c-acc-4);font-size:12px;}
+.close{width:100%;height:42px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--c-text);font-size:13px;cursor:pointer;}
+.toast{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(6px);background:rgba(0,0,0,.8);color:#fff;font-size:12.5px;padding:9px 15px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:82%;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.dm{position:absolute;left:12px;bottom:58px;z-index:6;display:none;flex-direction:column;gap:6px;max-width:82%;pointer-events:none;}
+.dm.on{display:flex;}
+.dm .m{pointer-events:auto;max-width:100%;background:rgba(8,10,12,.48);border:.5px solid rgba(255,255,255,.16);border-radius:12px;padding:7px 10px;color:rgba(255,255,255,.92);font-size:12px;line-height:1.45;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);text-shadow:0 1px 4px rgba(0,0,0,.5);animation:dmIn .22s ease-out;}
+.dm .m.out{background:rgba(7,193,96,.26);border-color:rgba(7,193,96,.4);text-align:right;margin-left:auto;}
+.dm .m.voice:before{content:"♪ ";color:#8fe5b1;}
+@keyframes dmIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.dm-reply{position:absolute;left:10px;right:10px;bottom:10px;z-index:8;display:none;align-items:center;gap:7px;padding:7px;border-radius:12px;background:rgba(10,12,14,.55);border:.5px solid rgba(255,255,255,.18);backdrop-filter:blur(16px);}
+.dm-reply.on{display:flex;}
+.dm-reply input{flex:1;min-width:0;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;outline:none;}
+.dm-reply button{border:0;background:var(--c-brand);color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;}
+/* ===== 第十八轮新增：网页片源 / 点位互动 ===== */
+.webframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#05070a;z-index:2;transition:transform .18s ease}
+.webframe.on{display:block}
+/* 全屏：浏览器给系统全屏时去掉样机的圆角与比例；不给时用 .fsx 兜底铺满 */
+#screen:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;border:0;background:#000}
+#screen:-webkit-full-screen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;border:0;background:#000}
+.screen.fsx{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;border:0;z-index:70;background:#000}
+.screen.fsx .webframe{transform:none!important}
+body.fsxlock{overflow:hidden}
+#fullBtn[data-fs="1"]{background:rgba(7,193,96,.28);color:#bff5d2}
+.srcmode{font-size:11px;color:var(--sub);line-height:1.7;margin-top:7px;word-break:break-all}
+.fsbar{position:absolute;top:10px;right:10px;z-index:9;display:none;gap:8px}
+.fsbar button{height:30px;padding:0 12px;border-radius:15px;border:.5px solid rgba(255,255,255,.28);background:rgba(0,0,0,.42);color:#fff;font-size:12px;backdrop-filter:blur(10px)}
+.screen.fsx .fsbar,#screen:fullscreen .fsbar,#screen:-webkit-full-screen .fsbar{display:flex}
+.mask{z-index:80!important}
+.toast{z-index:90!important}
+.spots{position:absolute;inset:0;z-index:4;display:block;pointer-events:none}
+.spots.arm{pointer-events:auto;cursor:crosshair;box-shadow:inset 0 0 0 2px rgba(127,224,168,.55)}
+.ping{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #7FE0A8;box-shadow:0 0 12px rgba(127,224,168,.7);animation:pg 1.1s ease-out forwards;pointer-events:none}
+@keyframes pg{0%{transform:scale(.4);opacity:1}100%{transform:scale(3.6);opacity:0}}
+.srcrow{display:flex;gap:8px;margin:10px 0 0}
+.srcrow input{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;color:#fff;padding:9px 11px;font-size:12px;outline:none}
+.srcrow button{height:38px;padding:0 14px;border-radius:10px;border:0;background:rgba(7,193,96,.9);color:#fff;font-size:12.5px;white-space:nowrap}
+.srcrow button.ghost{background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.sheet .sline{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:12.5px}
+.sheet .sline:first-of-type{border-top:0}
+.sheet .sline .t{flex:1;min-width:0}
+.sheet .sline .t i{display:block;font-style:normal;font-size:10px;color:var(--sub);margin-top:3px}
+.sheet .sline button{border:0;background:rgba(255,255,255,.08);color:var(--c-text);border-radius:8px;padding:6px 10px;font-size:11.5px}
+.sheet .sline button.del{background:rgba(255,90,95,.16);color:#ff8f92}
+.sheet .empty2{font-size:11.5px;color:var(--sub);line-height:1.8;padding:6px 0 10px}
+.cropw{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub);margin-top:10px}
+.cropw input[type=range]{flex:1}
+
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="top">
+    <button class="btn" id="backBtn" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="title">一起看</div>
+    <div class="spacer"></div>
+    <button class="btn" id="fullBtn" aria-label="全屏" style="margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <div class="invite-top" id="topInvite">＋ 邀请</div>
+  </div>
+
+  <div class="stage">
+    <div class="screen" id="screen">
+      <div class="empty" id="empty">
+        <div class="ico">▶</div>
+        <div class="t">还没有选择影片</div>
+        <div class="s">先选一个本地视频，自己看；<br>想一起看时再邀请梦角。</div>
+      </div>
+      <video id="video" playsinline controls style="display:none"></video>
+      <iframe id="web" class="webframe" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" title="网页片源"></iframe>
+      <div class="dm" id="dm"></div>
+      <div class="dm-reply" id="dmReply">
+        <input id="dmInput" maxlength="80" placeholder="回 TA 一句…">
+        <button id="dmSend">发送</button>
+      </div>
+      <div class="spots" id="spots" title="点一下屏幕，TA 会知道你碰了哪儿"></div>
+      <div class="fsbar" id="fsbar"><button id="fsOpen">换片源</button><button id="fsClose">退出全屏</button></div>
+    </div>
+
+    <div class="actions">
+      <div class="act primary" id="pickBtn">＋ 本地视频</div>
+      <div class="act" id="webBtn">▣ 导入片源</div>
+      <div class="act" id="libBtn">☰ 直链片库</div>
+      <div class="act" id="spotBtn">◎ 点位互动</div>
+    </div>
+    <input type="file" id="fileInput" accept="video/*" style="display:none">
+
+    <div class="room">
+      <div class="room-head">
+        <div class="av" id="roomAv">♪</div>
+        <div>
+          <div class="room-name" id="roomName">还没有邀请梦角</div>
+          <div class="room-sub" id="roomSub">先自己看，想一起看时再邀请</div>
+        </div>
+        <div class="status" id="roomStatus">一个人</div>
+      </div>
+    </div>
+    <div class="tip">进入房间不会自动拉人。选好影片后，点「邀请梦角」，由 TA 决定要不要一起看。</div>
+  </div>
+</div>
+
+<div class="mask" id="dreamMask">
+  <div class="sheet">
+    <h3>邀请谁一起看</h3>
+    <p>只显示还在好友列表里的梦角。</p>
+    <div id="dreamList"></div>
+    <button class="close" id="closeSheet">取消</button>
+  </div>
+</div>
+<div class="mask" id="webMask">
+  <div class="sheet">
+    <h3>导入片源</h3>
+    <p>贴视频直链（.mp4 / .m3u8）就地播放，播放条、音量、全屏都在我们这边，不会跳走；贴片源页地址则嵌在画面里放。</p>
+    <div class="srcrow">
+      <input id="srcInput" placeholder="https://…  直链或片源页" spellcheck="false">
+      <button id="srcGo">载入</button>
+    </div>
+    <div class="srcmode" id="srcMode">粘贴时会自动判断：直链就地播，网页嵌进来播。</div>
+    <div class="srcrow">
+      <button class="ghost" id="srcNew" style="flex:1">新窗口打开（会被带出应用）</button>
+      <button class="ghost" id="srcClear" style="flex:0 0 auto">回到本地视频</button>
+    </div>
+    <div class="cropw"><span>边缘裁切</span><input type="range" id="cropR" min="0" max="24" step="1" value="0"><span id="cropV">0%</span></div>
+    <div class="sheet" style="padding:10px 0 0;border-radius:0;background:transparent">
+      <div class="empty2" id="srcTip">网页片源只能「嵌着看」：站里的按钮有时会想开新窗口，我们拦掉了，所以点了没反应是正常的——直接在站里选片、按它的播放键即可。想要干净、可全屏、无广告，用视频直链。</div>
+    </div>
+    <button class="close" id="closeWeb">收起</button>
+  </div>
+</div>
+
+<div class="mask" id="libMask">
+  <div class="sheet">
+    <h3>直链片库</h3>
+    <p>点一下就地播放，播放条、音量、全屏都在我们这边，不会跳走，也不会被广告页顶掉。</p>
+    <div id="libList" style="margin-top:6px;max-height:46vh;overflow:auto"></div>
+    <div class="srcrow" style="margin-top:10px">
+      <input id="libInput" placeholder="也可以贴自己的 mp4 / m3u8 直链" spellcheck="false">
+      <button id="libGo">加入并播放</button>
+    </div>
+    <div class="empty2" id="libTip" style="margin-top:8px">站里内置的是可公开访问的测试片源。想看具体某部片子，把它自己的 mp4 直链贴进来即可，同样在本页就地播放。</div>
+    <button class="close" id="closeLib">收起</button>
+  </div>
+</div>
+
+<div class="mask" id="spotMask">
+  <div class="sheet">
+    <h3>点位互动</h3>
+    <p>在片子里插一个「点」：演到那一刻，TA 会主动开口。也可以直接点画面，让 TA 知道你碰了哪儿。</p>
+    <div class="srcrow">
+      <button class="ghost" id="addSpot" style="flex:1">在当前位置插一个点</button>
+      <button id="jumpNow" style="flex:0 0 auto">定位当前</button>
+    </div>
+    <div class="srcrow">
+      <button class="ghost" id="armTap" style="flex:1">点一下画面，让 TA 知道你碰了哪儿</button>
+    </div>
+    <div id="spotList" style="margin-top:8px"></div>
+    <button class="close" id="closeSpot">收起</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="migrate-old.js?v=7"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var video = $('video');
+  var partner = null;
+  var invited = false;
+
+  function readDreams(){
+    try{
+      var raw = localStorage.getItem('wechat_dreams');
+      if (raw === null || raw === undefined) {
+        return [];  /* 第24轮：不再兜底示例梦角 */
+      }
+      var arr = JSON.parse(raw || '[]');
+      if (!Array.isArray(arr)) return [];
+      var removed = {};
+      try{ (JSON.parse(localStorage.getItem('wcc_removed_samples') || '[]') || []).forEach(function(n){ removed[n]=1; }); }catch(e){}
+      return arr.filter(function(d){ return d && !removed[d.key || d.name]; });
+    }catch(e){ return []; }
+  }
+  function gradOf(d){
+    var g = parseInt(d && d.grad, 10);
+    if (isNaN(g)) g = 3;
+    var grads = ['linear-gradient(135deg,#3a7bd5,#2b5876)','linear-gradient(135deg,#c94f6d,#7b2d4a)','linear-gradient(135deg,#3d8b7a,#1e4d45)','linear-gradient(135deg,#c07a34,#6b3f19)','linear-gradient(135deg,#6a5acd,#2f2a6b)','linear-gradient(135deg,#5d6b7a,#2e353c)'];
+    return grads[g % grads.length];
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; });
+  }
+  var tTimer = null;
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(tTimer); tTimer = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+  }
+
+  function renderRoom(){
+    var av = $('roomAv');
+    if (!partner) {
+      av.textContent = '♪'; av.style.background = 'linear-gradient(135deg,#2b5876,#4e4376)';
+      $('roomName').textContent = '还没有邀请梦角';
+      $('roomSub').textContent = '先自己看，想一起看时再邀请';
+      $('roomStatus').textContent = '一个人';
+      $('topInvite').innerHTML = '＋ 邀请';
+      return;
+    }
+    av.innerHTML = partner.avatar ? '<img src="' + esc(partner.avatar) + '" alt="">' : esc((partner.name || '梦').slice(-1));
+    av.style.background = gradOf(partner);
+    $('roomName').textContent = partner.name || partner.key;
+    $('roomSub').textContent = invited ? '已经进入房间 · 正在一起看' : '已选择 · 等 TA 进来';
+    $('roomStatus').textContent = invited ? '一起看' : '等待中';
+    $('topInvite').innerHTML = invited ? '● ' + esc(partner.name || '梦角') : '＋ 邀请';
+  }
+
+  function openSheet(){
+    var ds = readDreams();
+    if (!ds.length) { toast('还没有梦角，先去通讯录添加或把示例加回来'); return; }
+    $('dreamList').innerHTML = ds.map(function(d, i){
+      return '<div class="row" data-i="' + i + '">'
+        + '<div class="av" style="background:' + gradOf(d) + '">' + (d.avatar ? '<img src="' + esc(d.avatar) + '" alt="">' : esc((d.name || '梦').slice(-1))) + '</div>'
+        + '<div><div class="nm">' + esc(d.name || d.key) + '</div><div class="ds">邀请 TA 一起看当前影片</div></div>'
+        + '<div class="go">邀请</div></div>';
+    }).join('');
+    $('dreamList').querySelectorAll('.row').forEach(function(el){
+      el.onclick = function(){ invite(ds[parseInt(el.getAttribute('data-i'), 10)]); };
+    });
+    $('dreamMask').classList.add('show');
+  }
+
+  function invite(d){
+    if (!d) return;
+    partner = d; invited = false;
+    $('dreamMask').classList.remove('show');
+    renderRoom();
+    /* 往聊天记录里放一条邀请，让聊天页也能看到 */
+    try{
+      var key = 'wechat_msgs_' + (d.key || d.name);
+      var arr = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!Array.isArray(arr)) arr = [];
+      arr.push({ type:'text', side:'out', text:'[一起看] 邀请你一起看' + (video.src ? '我刚选好的影片' : '一部片子'), time:Date.now(), film:true });
+      localStorage.setItem(key, JSON.stringify(arr));
+    }catch(e){}
+    toast('已邀请 ' + (d.name || d.key));
+    setTimeout(function(){
+      if (Math.random() < 0.82) {
+        invited = true; renderRoom(); toast((d.name || d.key) + ' 进来了');
+        $('dm').classList.add('on');
+        addDm((d.name||'TA') + '：这个位置留给你。', 'in', false);
+        scheduleDm();
+      }
+      else toast((d.name || d.key) + ' 说等会儿，先自己看');
+    }, 1700 + Math.random() * 2200);
+  }
+
+  /* ============ 观影讨论：半透明弹幕，最多 3 条 ============ */
+  var dmItems = [], dmTimer = null;
+  var FALLBACK_DM = [
+    '这段光影很好看。',
+    '你往左边一点，别挡字幕。',
+    '我在这里，慢慢看。',
+    '刚才那一幕，像我们以前聊过的。',
+    '片尾先别关，听完这首歌。'
+  ];
+  function allCards(){
+    try{
+      var st = JSON.parse(localStorage.getItem('wcc_cards_v2') || '{}');
+      var arr = Array.isArray(st.cards) ? st.cards : [];
+      var ids = [];
+      if(partner){
+        ['roleId','key','id','name'].forEach(function(k){ if(partner[k]) ids.push(String(partner[k]).replace(/^char:/,'')); });
+      }
+      return arr.filter(function(c){
+        if(!c || !c.text || (c.type !== 'text' && c.type !== 'voice')) return false;
+        if(!c.scope) return true;
+        var sc = String(c.scope).replace(/^char:/,'');
+        return ids.indexOf(sc) >= 0;
+      });
+    }catch(e){ return []; }
+  }
+  function speak(text){
+    try{
+      if(!window.speechSynthesis) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text).slice(0, 120));
+      u.lang = 'zh-CN'; u.rate = 0.96; u.pitch = 1.04;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function addDm(text, side, voice){
+    dmItems.push({ text:String(text||'').slice(0,120), side:side, voice:!!voice });
+    if(dmItems.length > 3) dmItems = dmItems.slice(-3);
+    var box = $('dm');
+    box.innerHTML = dmItems.map(function(m, i){
+      return '<div class="m ' + (m.side === 'out' ? 'out' : '') + (m.voice ? ' voice' : '') + '" data-dm="' + i + '">' + esc(m.text) + '</div>';
+    }).join('');
+    box.classList.add('on');
+  }
+  function dreamSay(){
+    if(!invited || !partner) return;
+    var cards = allCards();
+    var useCard = cards.length && Math.random() < 0.72;
+    if(useCard){
+      var c = cards[Math.floor(Math.random()*cards.length)];
+      var isVoice = c.type === 'voice';
+      addDm((partner.name||'TA') + '：' + String(c.text).replace(/^\[语音\]/, ''), 'in', isVoice);
+      if(isVoice) speak(c.text);
+    }else{
+      var line = FALLBACK_DM[Math.floor(Math.random()*FALLBACK_DM.length)];
+      addDm((partner.name||'TA') + '：' + line, 'in', false);
+    }
+  }
+  function scheduleDm(){
+    clearTimeout(dmTimer);
+    if(!invited) return;
+    dmTimer = setTimeout(function(){
+      if(!invited) return;
+      if(!video.paused) dreamSay();
+      scheduleDm();
+    }, 9000 + Math.random()*12000);
+  }
+  $('dm').addEventListener('click', function(e){
+    var m = e.target.closest('[data-dm]'); if(!m) return;
+    $('dmReply').classList.add('on');
+    $('dmInput').placeholder = '回给 ' + (partner ? (partner.name||'TA') : 'TA') + '…';
+    setTimeout(function(){ $('dmInput').focus(); }, 50);
+  });
+  $('dmSend').addEventListener('click', function(){
+    var v = $('dmInput').value.trim(); if(!v) return;
+    addDm('我：' + v, 'out', false);
+    $('dmInput').value = ''; $('dmReply').classList.remove('on');
+    try{
+      var key = 'wechat_msgs_' + (partner.key || partner.name);
+      var arr = JSON.parse(localStorage.getItem(key) || '[]');
+      if(!Array.isArray(arr)) arr = [];
+      arr.push({type:'text', side:'out', text:'[一起看] ' + v, ts:Date.now(), film:true});
+      localStorage.setItem(key, JSON.stringify(arr.slice(-300)));
+    }catch(e){}
+    setTimeout(function(){ if(invited) addDm((partner.name||'TA') + '：嗯，我也看见了。', 'in', false); }, 1400);
+  });
+
+  function pickVideo(file){
+    if (!file) return;
+    var url = URL.createObjectURL(file);
+    video.src = url;
+    video.style.display = 'block';
+    $('empty').style.display = 'none';
+    video.play().catch(function(){});
+  }
+
+  $('backBtn').onclick = function(){
+    if (document.referrer && history.length > 1) history.back();
+    else location.href = 'discover.html';
+  };
+  $('topInvite').onclick = openSheet;
+  /* 第二十三轮修复：本页 DOM 里没有 id="inviteBtn" 的元素，原先未加判断的直接赋值会抛
+     TypeError: Cannot set properties of null，导致同块后面 fullBtn / closeSheet /
+     fileMask / pickBtn / fileInput 等绑定全部中断（全屏、关闭弹层、导入片源、点位互动全失效）。
+     改为存在才绑定，保留原来的入口意图，且不引动其它逻辑。 */
+  (function(){
+    var _ib = $('inviteBtn');
+    if (_ib) _ib.onclick = openSheet;
+  })();
+  /* 第二十六轮修复（docx 第 13 条「一起看全屏丢了」）：
+     原来这里直接裸调 sc.requestFullscreen()，有三个问题：
+       ① 无 webkit 前缀，iOS Safari / 部分 Android WebView 直接没有该方法 → 静默失败；
+       ② 失败时只 toast 一句话，不落 .fsx 兜底，画面仍然不是铺满的；
+       ③ 与下方 :533 的 fb.onclick = toggleFull() 重复绑定，谁生效取决于执行顺序。
+     现在统一交给 toggleFull()（内部已含前缀兼容 + .fsx 兜底 + 失败提示），
+     并给出占位，等下面对实现后再绑定，避免被覆盖。 */
+  var fullBtnBind = $('fullBtn');
+  $('closeSheet').onclick = function(){ $('dreamMask').classList.remove('show'); };
+  $('dreamMask').onclick = function(e){ if (e.target === $('dreamMask')) $('dreamMask').classList.remove('show'); };
+  $('pickBtn').onclick = function(){ $('fileInput').click(); };
+  $('fileInput').onchange = function(e){ pickVideo(e.target.files && e.target.files[0]); };
+  /* 从聊天页进来时带上当前梦角，但仍需点邀请才算进入 */
+  var qs = new URLSearchParams(location.search);
+  var qname = qs.get('name');
+  var watchTitle = qs.get('title') || '';
+  if (qname) {
+    var found = readDreams().filter(function(d){ return (d.key || d.name) === qname; })[0];
+    partner = found ? { key:found.key || found.name, name:found.name || qname, grad:found.grad, avatar:found.avatar } : { key:qname, name:qs.get('nm') || qname, grad:3, avatar:'' };
+  }
+  if (qs.get('auto') === '1' && partner) {
+    invited = true;
+    if (watchTitle) $('empty').querySelector('.t').textContent = '《' + watchTitle + '》';
+    setTimeout(function(){
+      addDm((partner.name || 'TA') + '：进来了，一起看《' + (watchTitle || '这部') + '》。', 'in', false);
+    }, 700);
+  }
+  renderRoom();
+  /* 第十八轮：给新增的片源/点位模块留一个只读小接口，不改动本页原有逻辑 */
+  window.__watch = {
+    video: video,
+    dm: function(text, side, voice){ addDm(text, side, voice); },
+    partnerName: function(){ return partner ? (partner.name || partner.key) : ''; },
+    invited: function(){ return !!invited; },
+    setInvited: function(v){ invited = !!v; renderRoom(); },
+    schedule: function(){ scheduleDm(); }
+  };
+  if (invited && watchTitle) $('roomSub').textContent = '正在一起看《' + watchTitle + '》';
+})();
+</script>
+<script src="hls.light.min.js"></script>
+<script>
+/* ===== 第十八轮新增：网页片源 + 点位互动（独立模块，不动上面原有逻辑） ===== */
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var W = window.__watch || {};
+  var video = W.video || $('video');
+  var screen = $('screen'), web = $('web'), spotsLayer = $('spots');
+  var SRC_KEY = 'wcc_watch_src_v1', CROP_KEY = 'wcc_watch_crop_v1', SPOT_KEY = 'wcc_watch_spots_v1';
+  var DEFAULT_SRC = 'https://m.2bwmv4.com/';
+  var tTimer = null;
+  function toast(m){
+    var t = $('toast'); t.textContent = m; t.classList.add('show');
+    clearTimeout(tTimer); tTimer = setTimeout(function(){ t.classList.remove('show'); }, 2000);
+  }
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+  /* 第62轮：本 IIFE 内缺少 esc（片库渲染用到它），补一个局部实现，避免 esc is not defined 打断整块脚本 */
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  /* ---------- 返回：改走统一导航栈，避免 history.back 退错页 ---------- */
+  var bb = $('backBtn');
+  if(bb) bb.onclick = function(){
+    if(window.WCCNav) WCCNav.back('discover.html');
+    else if(location.protocol === 'file:') location.href = 'discover.html';
+    else if(history.length > 1) history.back();
+    else location.href = 'discover.html';
+  };
+
+  /* ---------- 片源导入：直链就地播 / 网页嵌入播 ---------- */
+  var srcInput = $('srcInput');
+  /* 第二十六轮：DOM 元素存在性检查，避免 Cannot read properties of null 打断整块脚本 */
+  if (srcInput) {
+    try{ srcInput.value = localStorage.getItem(SRC_KEY) || DEFAULT_SRC; }catch(e){ srcInput.value = DEFAULT_SRC; }
+  }
+
+  function openWeb(){ $('webMask').classList.add('show'); }
+  function closeWeb(){ $('webMask').classList.remove('show'); }
+
+  function firstUrl(t){
+    var m = String(t || '').match(/https?:\/\/[^\s"'<>，。；、）)】]+/i);
+    return m ? m[0].replace(/[，。；、）】]+$/, '') : '';
+  }
+  function isM3u8(u){ return /\.m3u8(\?|#|$)/i.test(u); }
+  function isDirect(u){ return /\.(mp4|m4v|webm|ogv|ogg|mov)(\?|#|$)/i.test(u) || isM3u8(u); }
+  function hostOf(u){ return String(u).replace(/^https?:\/\//i, '').split('/')[0]; }
+  function setSrcMode(t, bad){
+    var el = $('srcMode');
+    if(!el) return;
+    el.textContent = t;
+    el.style.color = bad ? '#FF8F92' : '';
+  }
+
+  /* ---------- 全屏：先要系统全屏，浏览器不给就用页面全屏兜底 ---------- */
+  function fsEl(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function isFs(){ return !!fsEl() || screen.classList.contains('fsx'); }
+  function syncFsBtn(){ var b = $('fullBtn'); if(b) b.setAttribute('data-fs', isFs() ? '1' : ''); }
+  function cssFs(on){
+    screen.classList.toggle('fsx', on);
+    document.body.classList.toggle('fsxlock', on);
+    syncFsBtn();
+    fsOrient(on);   /* 第41轮：进全屏按视频比例切横屏，退出回竖屏 */
+  }
+  /* 第41轮新增：App 壳的 Activity 锁的是竖屏，只有原生能改方向。
+     进全屏时按当前视频的宽高比决定横/竖，退出时一律回竖屏。 */
+  function fsOrient(on){
+    try{
+      var na = window.WCCApp;
+      if(!na || typeof na.orient !== 'function') return;
+      if(!on){ na.orient('portrait'); return; }
+      var v = document.querySelector('.screen video') || document.querySelector('#video');
+      var w = v ? v.videoWidth : 0, h = v ? v.videoHeight : 0;
+      if(!w || !h){ na.orient('portrait'); return; }   /* 网页片源/没画面：保持竖屏 */
+      na.orient(w >= h ? 'landscape' : 'portrait');
+    }catch(e){}
+  }
+  function exitFs(){
+    var ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if(fsEl() && ex){ try{ ex.call(document); }catch(e){} }
+    if(screen.classList.contains('fsx')) cssFs(false);
+    syncFsBtn();
+  }
+  function toggleFull(force){
+    var want = (force === true) ? true : !isFs();
+    if(!want){ exitFs(); return; }
+    var el = screen;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if(!req){ cssFs(true); toast('这个浏览器不给系统全屏，已经铺满画面'); return; }
+    /* 第41轮修复「一起看全屏失效」：
+       WebView 里 element.requestFullscreen() 常常既不 resolve 也不 reject（没有原生接管就一直挂着），
+       原来的实现只在 reject 时才落 .fsx 兜底，于是点全屏毫无反应。
+       现在无论系统全屏成功与否，250ms 内没进全屏就直接铺满。 */
+    var settled = false;
+    function fallback(){
+      if(settled) return;
+      settled = true;
+      if(!fsEl() && !screen.classList.contains('fsx')){ cssFs(true); toast('已铺满画面，可点右上角退出全屏'); }
+    }
+    var p = null;
+    try{ p = req.call(el); }catch(e){ p = null; }
+    if(p && p.then){
+      p.then(function(){ settled = true; syncFsBtn(); fsOrient(true); }).catch(fallback);
+      setTimeout(fallback, 250);
+    } else {
+      setTimeout(function(){ syncFsBtn(); fallback(); }, 250);
+    }
+  }
+  document.addEventListener('fullscreenchange', function(){
+    syncFsBtn();
+    if(!fsEl() && screen.classList.contains('fsx')) cssFs(false);
+    else if(fsEl()) fsOrient(true);
+  });
+  /* 第41轮：全屏状态下直接离开本页（返回/切页），方向必须还原成竖屏，
+     否则会把整个 App 留在横屏。 */
+  window.addEventListener('pagehide', function(){ fsOrient(false); });
+  document.addEventListener('webkitfullscreenchange', syncFsBtn);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && screen.classList.contains('fsx')) cssFs(false); });
+  var fb = $('fullBtn');
+  if(fb) fb.onclick = function(e){ if(e && e.preventDefault) e.preventDefault(); toggleFull(); };
+  var fsc = $('fsClose');
+  if(fsc) fsc.onclick = function(e){ e.stopPropagation(); exitFs(); };
+  var fso = $('fsOpen');
+  if(fso) fso.onclick = function(e){
+    e.stopPropagation();
+    exitFs();
+    setTimeout(openWeb, 140);
+  };
+  function enterTheater(){ if(!isFs()) toggleFull(true); }
+
+  /* ---------- 直链播放（mp4 原生 / m3u8 走 hls.js） ---------- */
+  var hlsObj = null;
+  function stopHls(){ if(hlsObj){ try{ hlsObj.destroy(); }catch(e){} hlsObj = null; } }
+
+  function playDirect(u){
+    stopHls();
+    web.dataset.loaded = '';
+    web.classList.remove('on');
+    try{ web.src = 'about:blank'; }catch(e){}
+    $('empty').style.display = 'none';
+    video.style.display = 'block';
+    spotsLayer.classList.add('on');
+    if(isM3u8(u) && !video.canPlayType('application/vnd.apple.mpegurl')){
+      if(window.Hls && window.Hls.isSupported()){
+        hlsObj = new window.Hls({ maxBufferLength: 30 });
+        hlsObj.loadSource(u);
+        hlsObj.attachMedia(video);
+        hlsObj.on(window.Hls.Events.ERROR, function(evt, data){
+          if(data && data.fatal) setSrcMode('这条 m3u8 拉不动（多半带防盗链），换 mp4 直链或网页片源。', true);
+        });
+      } else {
+        setSrcMode('这个浏览器放不了 m3u8，换 mp4 直链，或用网页片源。', true);
+        toast('m3u8 放不了，换 mp4');
+        return false;
+      }
+    } else {
+      video.src = u;
+    }
+    var pr = video.play();
+    if(pr && pr.catch) pr.catch(function(){});
+    toast('正在播放');
+    if(W.invited && W.invited()){
+      var nm = (W.partnerName && W.partnerName()) || 'TA';
+      setTimeout(function(){ if(W.dm) W.dm(nm + '：开始了，别分心。', 'in', false); }, 900);
+    }
+    return true;
+  }
+
+  function loadSrc(url){
+    var raw = String(url || '').trim();
+    var u = firstUrl(raw) || raw;
+    if(!/^https?:\/\//i.test(u)){ setSrcMode('要 http 或 https 开头的地址', true); toast('地址不对'); return; }
+    try{ localStorage.setItem(SRC_KEY, u); }catch(e){}
+    srcInput.value = u;
+    if(isDirect(u)){
+      if(playDirect(u)) setSrcMode('直链 · 就地播放：' + u.split('?')[0].split('/').pop().slice(0, 48));
+      closeWeb();
+      enterTheater();
+      return;
+    }
+    stopHls();
+    try{ video.pause(); }catch(e){}
+    video.removeAttribute('src');
+    try{ video.load(); }catch(e){}
+    video.style.display = 'none';
+    web.dataset.loaded = '';
+    web.classList.add('on');
+    web.src = u;
+    $('empty').style.display = 'none';
+    spotsLayer.classList.add('on');
+    setSrcMode('网页 · 嵌入播放：' + hostOf(u));
+    $('srcTip').textContent = '正在载入 ' + hostOf(u) + ' …如果一直黑屏，说明这个站不允许被嵌套，换直链，或用「新窗口打开」。';
+    closeWeb();
+    enterTheater();
+    setTimeout(function(){
+      if(!web.dataset.loaded){
+        $('srcTip').textContent = '大概被拦住了：' + hostOf(u) + ' 不让嵌在别的页面里。点「新窗口打开（会被带出应用）」，或者直接把它的视频直链贴进来。';
+        toast('这个站不肯被嵌入，试试直链');
+      }
+    }, 5200);
+  }
+
+  /* ---------- 直链片库（第29轮新增） ----------
+     只收录实测能直连、可公开访问的地址；不写来路不明的盗链。
+     想看具体某部片子，把自己手里的 mp4/m3u8 直链贴进来，一样就地播。 */
+  var LIB_KEY = 'wcc_watch_lib_v1';
+  var SEED_LIB = [
+    { t: 'Big Buck Bunny · 1080p', s: '开源动画短片', u: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_1MB.mp4' },
+    { t: 'Sintel · 1080p', s: 'Blender 开源动画', u: 'https://test-videos.co.uk/vids/sintel/mp4/h264/1080/Sintel_1080_10s_1MB.mp4' },
+    { t: 'Jellyfish · 1080p', s: '高码率画质测试', u: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/1080/Jellyfish_1080_10s_1MB.mp4' },
+    { t: 'Sintel 预告片', s: 'W3C 官方样例', u: 'https://media.w3.org/2010/05/sintel/trailer.mp4' },
+    { t: 'Big Buck Bunny 预告', s: 'W3C 官方样例', u: 'https://media.w3.org/2010/05/bunny/trailer.mp4' },
+    { t: 'W3C 样例影片', s: '通用兼容性测试', u: 'https://media.w3.org/2010/05/video/movie_300.mp4' },
+    { t: 'Flower', s: 'MDN 官方样例', u: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' },
+    /* 第62轮（用户：一起看要能放「赎罪」「X战警第一战」1080/4K）
+       这两部是有版权的院线片，站内不能内置来路不明的盗链。
+       这里给出「片源条目」：点一下会把片名提示写进输入框，并打开搜索；
+       拿到 mp4/m3u8 直链贴进去就能就地播（一样支持全屏）。 */
+    { t: '赎罪 · Atonement (2007)', s: '需自备直链 · 点开搜索', q: '赎罪 Atonement 2007 1080p 在线', want: '1080p / 4K' },
+    { t: 'X战警：第一战 · First Class', s: '需自备直链 · 点开搜索', q: 'X战警 第一战 First Class 1080p 在线', want: '1080p / 4K' }
+  ];
+  function readLib(){
+    var a = null;
+    try{ a = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); }catch(e){ a = null; }
+    return Array.isArray(a) && a.length ? a : SEED_LIB.slice();
+  }
+  function paintLib(){
+    var box = $('libList'); if(!box) return;
+    var a = readLib();
+    box.innerHTML = a.map(function(x, i){
+      return '<button class="librow" data-li="' + i + '" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff">'
+        + '<b style="font-size:13.5px">' + esc(x.t) + '</b>'
+        + '<i style="display:block;font-style:normal;font-size:11.5px;opacity:.6;margin-top:2px">' + esc(x.s || (x.u ? hostOf(x.u) : '需自备直链')) + '</i>'
+        + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-li]'), function(b){
+      b.onclick = function(){
+        var x = readLib()[Number(b.getAttribute('data-li'))];
+        if(!x) return;
+        /* 第62轮：没有直链的条目（版权片）不假装能放，改为提示 + 给搜索入口 */
+        if(!x.u && x.q){
+          var inp = $('libInput');
+          if(inp){
+            inp.value = '';
+            inp.placeholder = x.t + '（把 ' + (x.want || '直链') + ' 的 mp4 / m3u8 地址贴到这里）';
+            inp.focus();
+          }
+          toast('《' + String(x.t).split(' · ')[0] + '》需要自备直链，已为你打开搜索');
+          try{ window.open('https://www.bing.com/search?q=' + encodeURIComponent(x.q), '_blank', 'noopener'); }catch(e){}
+          return;
+        }
+        $('libMask').classList.remove('show');
+        loadSrc(x.u);
+      };
+    });
+  }
+  if($('libBtn')) $('libBtn').onclick = function(){ paintLib(); $('libMask').classList.add('show'); };
+  if($('closeLib')) $('closeLib').onclick = function(){ $('libMask').classList.remove('show'); };
+  if($('libMask')) $('libMask').onclick = function(e){ if(e.target === this) this.classList.remove('show'); };
+  if($('libGo')) $('libGo').onclick = function(){
+    var u = firstUrl($('libInput').value) || String($('libInput').value || '').trim();
+    if(!/^https?:\/\//i.test(u)){ toast('贴一个 http 开头的直链'); return; }
+    var a = readLib();
+    a.unshift({ t: u.split('?')[0].split('/').pop().slice(0, 40) || '自定义片源', s: hostOf(u), u: u });
+    try{ localStorage.setItem(LIB_KEY, JSON.stringify(a.slice(0, 40))); }catch(e){}
+    $('libInput').value = '';
+    $('libMask').classList.remove('show');
+    loadSrc(u);
+  };
+
+  web.addEventListener('load', function(){ if(web.src && web.src !== 'about:blank') web.dataset.loaded = '1'; });
+  $('webBtn').onclick = openWeb;
+  $('closeWeb').onclick = closeWeb;
+  $('webMask').onclick = function(e){ if(e.target === this) closeWeb(); };
+  $('srcGo').onclick = function(){ loadSrc(srcInput.value); };
+  srcInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') loadSrc(srcInput.value); });
+  srcInput.addEventListener('input', function(){
+    var u = firstUrl(srcInput.value) || String(srcInput.value || '').trim();
+    if(!u){ setSrcMode('粘贴时会自动判断：直链就地播，网页嵌进来播。'); return; }
+    if(!/^https?:\/\//i.test(u)){ setSrcMode('还没识别到 http(s) 开头的地址'); return; }
+    setSrcMode(isDirect(u) ? '识别为直链 · 就地播放，可全屏' : ('识别为网页 · 嵌入播放（' + hostOf(u) + '）'));
+  });
+  $('srcNew').onclick = function(){
+    var u = firstUrl(srcInput.value) || String(srcInput.value || '').trim();
+    if(!/^https?:\/\//i.test(u)){ toast('地址不对'); return; }
+    try{ localStorage.setItem(SRC_KEY, u); }catch(e){}
+    window.open(u, '_blank', 'noopener');
+  };
+  $('srcClear').onclick = function(){
+    stopHls();
+    web.classList.remove('on');
+    try{ web.src = 'about:blank'; }catch(e){}
+    web.style.transform = '';
+    spotsLayer.classList.remove('on');
+    if(video.src){ video.style.display = 'block'; $('empty').style.display = 'none'; }
+    else $('empty').style.display = '';
+    closeWeb();
+    exitFs();
+    toast('已回到本地视频');
+  };
+
+  /* 边缘裁切：把 iframe 放大一点并切掉四周，挡掉贴边的飘窗广告 */
+  var crop = 0;
+  try{ crop = parseInt(localStorage.getItem(CROP_KEY) || '0', 10) || 0; }catch(e){}
+  function applyCrop(v){
+    crop = v;
+    $('cropR').value = v;
+    $('cropV').textContent = v + '%';
+    web.style.transform = v ? 'scale(' + (1 + v / 100) + ')' : '';
+    try{ localStorage.setItem(CROP_KEY, String(v)); }catch(e){}
+  }
+  $('cropR').addEventListener('input', function(){ applyCrop(parseInt(this.value, 10) || 0); });
+  applyCrop(crop);
+
+  /* ---------- 点位互动 ---------- */
+  function spotsRead(){
+    try{ var a = JSON.parse(localStorage.getItem(SPOT_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+  }
+  function spotsSave(a){ try{ localStorage.setItem(SPOT_KEY, JSON.stringify(a.slice(0, 40))); }catch(e){} }
+  var fired = {};
+  function fmt(t){
+    t = Math.max(0, Math.floor(t || 0));
+    var m = Math.floor(t / 60), s = t % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  var LINES = [
+    '这里，我第一次看的时候停了一下。',
+    '你注意他的手，一直在抖。',
+    '这段配乐我很喜欢，别说话，听完。',
+    '到这儿了。你要是困，可以靠过来。',
+    '每次看到这里我都会想起你。'
+  ];
+  function openSpot(){ renderSpots(); $('spotMask').classList.add('show'); }
+  function closeSpot(){ $('spotMask').classList.remove('show'); }
+  $('spotBtn').onclick = openSpot;
+  $('closeSpot').onclick = closeSpot;
+  $('spotMask').onclick = function(e){ if(e.target === this) closeSpot(); };
+
+  function renderSpots(){
+    var box = $('spotList'), a = spotsRead().sort(function(x, y){ return x.at - y.at; });
+    if(!a.length){
+      box.innerHTML = '<div class="empty2">还没有点位。把片子拖到想说话的那一刻，点上面的按钮插一个。</div>';
+      return;
+    }
+    box.innerHTML = a.map(function(s){
+      return '<div class="sline" data-id="' + s.id + '">'
+        + '<div class="t"><b style="font-weight:500">' + fmt(s.at) + '</b> · ' + s.text.replace(/[&<>"]/g, '') + '<i>播到这一刻，TA 会主动说</i></div>'
+        + '<button data-jump="' + s.id + '">跳过去</button>'
+        + '<button class="del" data-del="' + s.id + '">删</button></div>';
+    }).join('');
+    box.querySelectorAll('[data-jump]').forEach(function(b){
+      b.onclick = function(){
+        var s = spotsRead().filter(function(x){ return x.id === b.getAttribute('data-jump'); })[0];
+        if(s && video){ video.currentTime = s.at; closeSpot(); toast('已跳到 ' + fmt(s.at)); }
+      };
+    });
+    box.querySelectorAll('[data-del]').forEach(function(b){
+      b.onclick = function(){
+        spotsSave(spotsRead().filter(function(x){ return x.id !== b.getAttribute('data-del'); }));
+        renderSpots(); toast('已删除这个点');
+      };
+    });
+  }
+  $('addSpot').onclick = function(){
+    if(!video || (!video.src && !video.currentSrc)){ toast('先放一部本地片子，或用网页片源'); return; }
+    var at = video.currentTime || 0;
+    var d = window.prompt('演到 ' + fmt(at) + ' 这一刻，TA 说点什么？', pick(LINES));
+    if(d === null) return;
+    d = String(d).trim();
+    if(!d) return;
+    var a = spotsRead();
+    a.push({ id: 'sp_' + Date.now().toString(36), at: Math.round(at * 10) / 10, text: d.slice(0, 80) });
+    spotsSave(a); renderSpots();
+    toast('已插在 ' + fmt(at));
+  };
+  $('jumpNow').onclick = function(){ closeSpot(); toast('当前位置 ' + fmt(video ? video.currentTime : 0)); };
+  /* 画面默认不该挡住播放控件，所以「点一下」要手动进入一次点选模式 */
+  $('armTap').onclick = function(){
+    spotsLayer.classList.add('arm');
+    closeSpot();
+    toast('现在点一下画面');
+  };
+
+  if(video){
+    video.addEventListener('timeupdate', function(){
+      var t = video.currentTime, a = spotsRead();
+      a.forEach(function(s){
+        if(fired[s.id]) return;
+        if(t >= s.at && t < s.at + 1.2){
+          fired[s.id] = 1;
+          var name = (W.partnerName && W.partnerName()) || 'TA';
+          if(W.dm) W.dm(name + '：' + s.text, 'in', false);
+        }
+        if(t < s.at - 2) fired[s.id] = 0;
+      });
+    });
+    video.addEventListener('seeked', function(){ Object.keys(fired).forEach(function(k){ if(video.currentTime < (spotsRead().filter(function(s){ return s.id === k; })[0] || {}).at - 2) fired[k] = 0; }); });
+  }
+
+  /* 点画面：落一个水波纹，TA 会接一句（邀请过才接话） */
+  spotsLayer.addEventListener('click', function(e){
+    var r = screen.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if(x < 0 || x > 1 || y < 0 || y > 1) return;
+    var p = document.createElement('div');
+    p.className = 'ping';
+    p.style.left = (x * 100) + '%';
+    p.style.top = (y * 100) + '%';
+    spotsLayer.appendChild(p);
+    setTimeout(function(){ if(p.parentNode) p.parentNode.removeChild(p); }, 1200);
+    spotsLayer.classList.remove('arm');
+    if(!W.invited || !W.invited()) return;
+    var name = (W.partnerName && W.partnerName()) || 'TA';
+    var line = x < 0.34 ? pick(['你碰左边那下，是想让我看那儿吗。', '左边是你的位置，我不抢。'])
+      : x > 0.66 ? pick(['右边留给你，我坐这边就好。', '别乱按，专心看。'])
+      : pick(['点了中间，是想让我看你吧。', '嗯，我看到了。']);
+    setTimeout(function(){ if(W.dm) W.dm(name + '：' + line, 'in', false); }, 720);
+  });
+
+  /* 打开页面时若上次用的是网页片源，问一句再载入，避免一进来就烧流量 */
+  try{
+    var last = localStorage.getItem(SRC_KEY);
+    if(last && last !== DEFAULT_SRC){
+      setTimeout(function(){ toast('上次用的片源已记住，点「网页片源」可以继续'); }, 1600);
+    }
+  }catch(e){}
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+

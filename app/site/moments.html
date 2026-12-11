@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>朋友圈</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="react-core.js?v=1"></script>
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  body{overflow:hidden}
+  .mm{position:relative;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:transparent}
+  /* 全屏底图：上半清晰，下半高斯模糊，内容压在模糊层上 */
+  .bg{position:fixed;inset:0;z-index:0;background:#0d0f10 center/cover no-repeat}
+  .bg .sharp{position:absolute;inset:0;background:inherit;background-size:cover;background-position:center}
+  .bg .blur{position:absolute;left:0;right:0;bottom:0;top:calc(38vh);background:inherit;background-size:cover;background-position:center;
+    filter:blur(26px) saturate(1.15) brightness(.62);transform:scale(1.12)}
+  .bg .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.12) 34%,rgba(8,9,10,.55) 46%,rgba(8,9,10,.82) 100%)}
+  .bg .grad{position:absolute;left:0;right:0;height:34vh;bottom:0;top:auto;background:linear-gradient(180deg,transparent,var(--c-bg-page) 92%)}
+  /* 顶部：返回 / 相机 */
+  .topbar{position:fixed;left:0;right:0;top:0;z-index:30;height:54px;display:flex;align-items:center;padding:0 10px;padding-top:env(safe-area-inset-top,0px)}
+  .topbar .bk{width:40px;height:40px;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.26);border-radius:50%;backdrop-filter:blur(8px)}
+  .topbar .cam{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.26);border-radius:50%;backdrop-filter:blur(8px)}
+  .topbar svg{width:20px;height:20px}
+  /* 封面区（清晰）：头像 + 名字压在右下 */
+  .coverzone{position:relative;z-index:2;height:calc(38vh + 26px);min-height:250px;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 16px 18px}
+  .coverzone .who{display:flex;align-items:center;gap:10px;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+  .coverzone .nm{font-size:15px;font-weight:600;color:#fff}
+  .coverzone .av{width:58px;height:58px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.28);background:var(--c-bg-panel);display:grid;place-items:center;color:#fff;font-size:18px}
+  .coverzone .av img{width:100%;height:100%;object-fit:cover}
+  .coverzone .hint{position:absolute;left:14px;bottom:20px;font-size:10.5px;color:rgba(255,255,255,.62);background:rgba(0,0,0,.3);padding:4px 8px;border-radius:999px;backdrop-filter:blur(6px)}
+  /* 内容区 */
+  .feed{position:relative;z-index:3;padding:0 0 120px}
+  .post{margin:0 10px 12px;padding:14px 14px 12px;border-radius:16px;
+    background:rgba(18,20,22,.55);border:.5px solid rgba(255,255,255,.1);
+    backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);
+    box-shadow:0 10px 30px rgba(0,0,0,.28)}
+  .post .head{display:flex;gap:10px}
+  .post .av{width:38px;height:38px;border-radius:7px;overflow:hidden;background:var(--c-bg-bubble-in);display:grid;place-items:center;color:var(--c-text);font-size:13px;flex:0 0 auto}
+  .post .av img{width:100%;height:100%;object-fit:cover}
+  .post .pm{flex:1;min-width:0}
+  .post .nm{font-size:13.5px;font-weight:600;color:#a9c9e8}
+  .post .tx{font-size:13px;line-height:1.75;color:var(--c-text-strong);margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .post .imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+  .post .imgs .im{aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--c-bg-panel);display:grid;place-items:center;color:#8b949b;font-size:16px}
+  .post .imgs .im img{width:100%;height:100%;object-fit:cover}
+  .post .meta{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:11.5px;color:var(--c-text-2)}
+  .post .meta .act{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.05)}
+  .post .meta .act.on{color:var(--c-acc-4);background:rgba(159,214,168,.12)}
+  .post .meta .tm{margin-left:auto;font-size:10.5px;color:var(--c-text-2)}
+  .post .cmts{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.28)}
+  .post .cmt{font-size:11.5px;line-height:1.7;color:var(--c-text-2)}
+  .post .cmt b{color:var(--c-acc-4);font-weight:600}
+  .post .cbox{display:none;gap:8px;margin-top:8px}
+  .post .cbox.on{display:flex}
+  .post .cbox input{flex:1;height:34px;border-radius:9px;background:rgba(255,255,255,.07);padding:0 10px;font-size:12px;color:var(--c-text-strong)}
+  .post .cbox button{width:56px;height:34px;border-radius:9px;background:rgba(159,214,168,.18);color:#cfeacf;font-size:12px}
+  .empty{padding:70px 20px;text-align:center;color:var(--c-text-2);font-size:12.5px}
+  .coverIn{position:fixed;inset:0;width:1px;height:1px;opacity:0;pointer-events:none}
+  .composer{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);display:none;align-items:flex-end}
+  .composer.on{display:flex}
+  .composer .box{width:100%;max-width:520px;margin:0 auto;background:var(--c-bg-page);border-radius:18px 18px 0 0;padding:12px 14px calc(14px + var(--safe-b))}
+  .composer textarea{width:100%;min-height:96px;border-radius:10px;background:var(--card2);padding:11px;color:#fff;font-size:13px;line-height:1.65}
+  .composer .acts{display:flex;gap:9px;margin-top:10px}
+  .composer .acts .btn{flex:1}
+  #postImgs{display:flex;gap:6px;margin:8px 0 2px;flex-wrap:wrap}
+  #postImgs .pi{width:60px;height:60px;border-radius:6px;overflow:hidden;position:relative;background:var(--c-bg-panel)}
+  #postImgs .pi img{width:100%;height:100%;object-fit:cover}
+  #postImgs .pi b{position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:16px;text-align:center;font-weight:400}
+  #postPick{background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.1);color:#a9c9b7;font-size:12px;padding:8px 12px;border-radius:8px}
+  .albumPick{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:90;display:none;flex-direction:column}
+  .albumPick.on{display:flex}
+  .albumPick .hd{height:52px;display:flex;align-items:center;padding:0 14px;color:#fff;font-size:15px}
+  .albumPick .hd button{margin-left:auto;background:transparent;border:0;color:#8fe0b2;font-size:13px}
+  .albumPick .body{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px}
+  .albumPick .body img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px}
+  .albumPick .body .sel{outline:2px solid var(--c-brand)}
+
+  /* ===== 第五章 朋友圈毛玻璃专项：日间（浅色）降级 =====
+     规格 5.1：夜间 blur 层 rgba(17,17,17,.38)，日间 rgba(255,255,255,.30)；
+     无图时底图 夜 #111111 / 日 #F7F7F7，模糊层参数同步下调亮度补偿。 */
+  html[data-theme="light"] .bg{background-color:#f7f7f7}
+  html[data-theme="light"] .bg .blur{filter:blur(26px) saturate(1.06) brightness(1.02)}
+  html[data-theme="light"] .bg .veil{background:linear-gradient(180deg,rgba(0,0,0,.20) 0%,rgba(0,0,0,.05) 34%,rgba(247,247,247,.66) 46%,rgba(247,247,247,.90) 100%)}
+  html[data-theme="light"] .bg .grad{background:linear-gradient(180deg,transparent,#f7f7f7 92%)}
+  html[data-theme="light"] .post{background:rgba(255,255,255,.72);border-color:rgba(0,0,0,.06);
+    box-shadow:0 8px 22px rgba(0,0,0,.08)}
+  html[data-theme="light"] .post .nm{color:#576B95}
+  html[data-theme="light"] .post .meta .act{background:rgba(0,0,0,.05)}
+  html[data-theme="light"] .post .meta .act.on{color:#2f8f4e;background:rgba(7,193,96,.12)}
+  html[data-theme="light"] .post .cmts{background:rgba(0,0,0,.04)}
+  html[data-theme="light"] .post .cmt b{color:#2f8f4e}
+  html[data-theme="light"] .post .cbox input{background:rgba(0,0,0,.05);color:var(--c-text-strong)}
+  html[data-theme="light"] .post .cbox button{background:rgba(7,193,96,.14);color:#1f7a44}
+  html[data-theme="light"] .topbar .bk,
+  html[data-theme="light"] .topbar .cam{color:#191919;background:rgba(255,255,255,.72);border:.5px solid rgba(0,0,0,.06)}
+  html[data-theme="light"] .coverzone .hint{color:rgba(0,0,0,.55);background:rgba(255,255,255,.62)}
+  /* 无自定义封面图的浅色态：白字会糊在浅底上，改用深字 + 无阴影 */
+  html[data-theme="light"] .coverzone:not(.has-cover) .who{text-shadow:none}
+  html[data-theme="light"] .coverzone:not(.has-cover) .nm{color:#191919}
+  html[data-theme="light"] .coverzone:not(.has-cover) .av{border-color:rgba(0,0,0,.08)}
+  html[data-theme="light"] .composer textarea{color:var(--c-text-strong);background:var(--c-bg-input)}
+</style>
+</head>
+<body>
+<div class="bg" id="bg">
+  <div class="sharp" id="bgSharp"></div>
+  <div class="blur" id="bgBlur"></div>
+  <div class="veil"></div>
+</div>
+
+<div class="mm" id="scroll">
+  <div class="topbar">
+    <button class="bk" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="cam" id="cam" aria-label="发表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+  </div>
+
+  <div class="coverzone" id="coverzone">
+    <div class="hint" id="coverHint">点这里换背景</div>
+    <div class="who"><span class="nm" id="meName">我</span><span class="av" id="meAv"></span></div>
+  </div>
+
+  <div class="feed" id="posts"></div>
+</div>
+
+<input type="file" accept="image/*" class="coverIn" id="coverIn">
+<input type="file" accept="image/*" multiple class="coverIn" id="postFile">
+
+<div class="composer" id="composer">
+  <div class="box">
+    <h3 style="font-size:15px;margin:2px 0 10px">发表朋友圈</h3>
+    <textarea id="postText" placeholder="这一刻的想法……" maxlength="300"></textarea>
+    <div id="postImgs"></div>
+    <button id="postPick">从设备相册选择配图</button>
+    <div class="acts"><button class="btn ghost" id="cancelPost">取消</button><button class="btn" id="sendPost">发表</button></div>
+  </div>
+</div>
+<div class="albumPick" id="albumPick">
+  <div class="hd"><span>选择配图</span><button id="albumPickDone">完成</button></div>
+  <div class="body" id="albumPickBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="me-store.js"></script>
+<script src="album-store.js?v=9"></script>
+<script src="features.js?v=13"></script>
+<script>
+(function(){
+  'use strict';
+  if(window.WCCFeatures && !WCCFeatures.guard('moments','朋友圈')) return;
+  var $=function(s){return document.querySelector(s);};
+  var KEY='wechat_moments', CKEY='wcc_moments_cover_v1';
+  var toastTimer=null;
+  function toast(t){var el=$('.toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1700);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function dreams(){try{var a=JSON.parse(localStorage.getItem('wechat_dreams')||'[]');return Array.isArray(a)?a.filter(function(x){return x&&!x.isGroup;}):[];}catch(e){return [];}}
+  var me=WCCMe.get();
+  var albumCache=[], pickedImgs=[];
+  function albumById(id){ return albumCache.filter(function(x){return x.id===id;})[0]; }
+  function imgSrc(x){
+    if(/^(data:|http|blob:)/.test(String(x||''))) return String(x);
+    var it=albumById(x); return it?it.url:'';
+  }
+  function imgsHtml(imgs){
+    if(!Array.isArray(imgs) || !imgs.length) return '';
+    return '<div class="imgs">'+imgs.slice(0,9).map(function(x){
+      var s=imgSrc(x);
+      return s?'<span class="im"><img src="'+esc(s)+'" alt="" loading="lazy"></span>':'<span class="im">▧</span>';
+    }).join('')+'</div>';
+  }
+  function paintMe(){
+    var av=$('#meAv'); av.innerHTML = me.avatar ? '<img src="'+esc(me.avatar)+'" alt="">' : esc(String(me.name||'我').slice(-1));
+    $('#meName').textContent=me.name||'我';
+  }
+  function load(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,90)));}catch(e){toast('存储空间不足，先删几条旧动态');}}
+  function relTime(ts){
+    var d=Math.floor((Date.now()-ts)/60000);
+    if(d<1) return '刚刚';
+    if(d<60) return d+'分钟前';
+    if(d<1440) return Math.floor(d/60)+'小时前';
+    return Math.floor(d/1440)+'天前';
+  }
+
+  /* ---------- 背景：清晰上半 + 模糊下半 ---------- */
+  function paintCover(){
+    var url='';
+    try{ url=localStorage.getItem(CKEY)||''; }catch(e){}
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    var g = isLight
+      ? 'radial-gradient(86% 62% at 24% 6%,rgba(7,193,96,.16),transparent 62%),linear-gradient(158deg,#eef7f1 0%,#e6f1ea 44%,#f2f6f3 78%,#f7f7f7 100%)'
+      : 'radial-gradient(86% 62% at 24% 6%,rgba(122,222,172,.34),transparent 62%),linear-gradient(158deg,#20463a 0%,#16302a 44%,#0d1714 78%,#090c0b 100%)';
+    var base = isLight ? '#f7f7f7' : '#0d0f10';
+    var cz = document.getElementById('coverzone');
+    if (cz) cz.classList.toggle('has-cover', !!url);
+    $('#bgSharp').style.background = url ? (base+' center/cover no-repeat url("'+url+'")') : g;
+    $('#bgBlur').style.background = url ? (base+' center/cover no-repeat url("'+url+'")') : g;
+  }
+  function compress(file){
+    return new Promise(function(res){
+      var img=new Image(), fr=new FileReader();
+      fr.onload=function(){ img.src=fr.result; };
+      fr.onerror=function(){ res(''); };
+      img.onload=function(){
+        var w=Math.min(1080,img.width), h=Math.round(img.height*w/img.width);
+        var c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        try{ res(c.toDataURL('image/jpeg',0.72)); }catch(e){ res(''); }
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  $('#coverzone').addEventListener('click',function(e){
+    if(e.target.closest('.who')) return;
+    $('#coverIn').click();
+  });
+  $('#coverIn').addEventListener('change',function(){
+    var f=this.files && this.files[0]; if(!f) return;
+    compress(f).then(function(d){
+      if(!d){ toast('这张图读不出来'); return; }
+      try{ localStorage.setItem(CKEY,d); }catch(err){ toast('图片太大，换一张小点的'); return; }
+      paintCover(); toast('背景已更换');
+    });
+    this.value='';
+  });
+
+  /* ---------- 列表 ---------- */
+  function paint(){
+    var arr=load();
+    if(!arr.length){
+      var ds=dreams();
+      var seeds=[
+        {n:(ds[0]&&ds[0].name)||'梦角', text:'今天把窗开了一会儿，风是往你那边吹的。', ts:Date.now()-2*3600e3, likes:3},
+        {n:(ds[0]&&ds[0].name)||'梦角', text:'路过一家小店，橱窗里的灯刚好是你喜欢的颜色。', ts:Date.now()-5*3600e3, likes:1},
+        {n:me.name, text:'刚把字卡库理了一遍。', ts:Date.now()-7*3600e3, likes:0}
+      ];
+      arr = seeds.map(function(s,i){
+        var d=ds[0]||{};
+        return {id:'seed_'+i, name:s.n, avatar:(i===2?(me.avatar||''):(d.avatar||'')), grad:d.grad==null?3:d.grad, text:s.text, ts:s.ts, likes:s.likes, comments:[]};
+      });
+      save(arr);
+    }
+    arr.sort(function(a,b){ return b.ts-a.ts; });
+    var box=$('#posts'); box.innerHTML='';
+    arr.forEach(function(p,idx){
+      var post=document.createElement('div'); post.className='post';
+      var av = p.avatar ? '<img src="'+esc(p.avatar)+'" alt="">' : esc(String(p.name||'梦').slice(-1));
+      var pcmts = Array.isArray(p.comments) ? p.comments : [];
+      var cmts=pcmts.map(function(c){return '<div class="cmt"><b>'+esc(c.name||'我')+'</b>：'+esc(c.text)+'</div>';}).join('');
+      post.innerHTML =
+        '<div class="head"><div class="av">'+av+'</div><div class="pm">'
+        + '<div class="nm">'+esc(p.name||'我')+'</div>'
+        + '<div class="tx">'+esc(p.text)+'</div>'+imgsHtml(p.imgs)
+        + '</div></div>'
+        + '<div class="meta">'
+        +   '<button class="act'+(p.liked?' on':'')+'" data-like="'+idx+'">♥ <span>'+(p.likes||0)+'</span></button>'
+        +   '<button class="act" data-cmt="'+idx+'">💬 '+(p.comments&&p.comments.length?p.comments.length:'评论')+'</button>'
+        +   '<span class="tm">'+relTime(p.ts)+'</span>'
+        + '</div>'
+        + (cmts?'<div class="cmts">'+cmts+'</div>':'')
+        + '<div class="cbox" id="cbox_'+idx+'"><input maxlength="60" placeholder="写句评论…" data-input="'+idx+'"><button data-send="'+idx+'">发送</button></div>';
+      box.appendChild(post);
+    });
+    box.querySelectorAll('[data-like]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var i=+b.getAttribute('data-like'); var a=load();
+        var t=a.filter(function(x){return x.id===arr[i].id;})[0]||a[i]; if(!t) return;
+        t.liked=!t.liked; t.likes=Math.max(0,(t.likes||0)+(t.liked?1:-1));
+        save(a); paint();
+      });
+    });
+    box.querySelectorAll('[data-cmt]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var i=+b.getAttribute('data-cmt'); var bx=document.getElementById('cbox_'+i);
+        if(bx) bx.classList.toggle('on');
+        if(bx) bx.querySelector('input').focus();
+      });
+    });
+    box.querySelectorAll('[data-send]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var i=+b.getAttribute('data-send');
+        var inp=document.querySelector('[data-input="'+i+'"]');
+        var v=(inp&&inp.value||'').trim(); if(!v){ toast('先写一句'); return; }
+        var a=load(); var t=a.filter(function(x){return x.id===arr[i].id;})[0]||a[i];
+        t.comments=Array.isArray(t.comments)?t.comments:[]; t.comments.push({name:me.name,text:v.slice(0,60)});
+        save(a); paint(); toast('已评论');
+      });
+    });
+  }
+
+  /* ---------- 发表 ---------- */
+  $('#cam').addEventListener('click',function(){ $('#composer').classList.add('on'); setTimeout(function(){$('#postText').focus();},180); });
+  $('#cancelPost').addEventListener('click',function(){ $('#composer').classList.remove('on'); });
+  function paintPicked(){
+    $('#postImgs').innerHTML = pickedImgs.map(function(id,i){
+      var url = imgSrc(id);
+      if(!url) return '';
+      return '<span class="pi"><img src="'+esc(url)+'" alt=""><b data-pickdel="'+i+'">×</b></span>';
+    }).join('');
+  }
+  function openAlbumPick(){
+    if(!albumCache.length){ toast('相册还没有图，先去聊天或我的相册里加'); return; }
+    $('#albumPickBody').innerHTML=albumCache.filter(function(x){return x.type==='image';}).map(function(x){
+      return '<img src="'+esc(x.url)+'" data-pickid="'+x.id+'" class="'+(pickedImgs.indexOf(x.id)>=0?'sel':'')+'" alt="">';
+    }).join('');
+    $('#albumPick').classList.add('on');
+  }
+  /* 第25轮：自己发朋友圈的配图必须来自设备相册（手机本地图片），
+     平台相册里那批图是「梦角收藏的、用户发过去的图」，只给梦角发圈用。 */
+  $('#postPick').addEventListener('click', function(){ $('#postFile').click(); });
+  function shrinkToDataUrl(file, maxSide, quality){
+    return new Promise(function(resolve){
+      try{
+        var fr = new FileReader();
+        fr.onload = function(){
+          var img = new Image();
+          img.onload = function(){
+            try{
+              var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+              var sc = Math.min(1, maxSide / Math.max(w, h));
+              var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+              var cv = document.createElement('canvas');
+              cv.width = cw; cv.height = ch;
+              cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+              resolve(cv.toDataURL('image/jpeg', quality || 0.82));
+            }catch(e){ resolve(String(fr.result || '')); }
+          };
+          img.onerror = function(){ resolve(''); };
+          img.src = String(fr.result || '');
+        };
+        fr.onerror = function(){ resolve(''); };
+        fr.readAsDataURL(file);
+      }catch(e){ resolve(''); }
+    });
+  }
+  $('#postFile').addEventListener('change', function(){
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = '';
+    if(!files.length) return;
+    var room = 3 - pickedImgs.length;
+    if(room <= 0){ toast('最多选 3 张'); return; }
+    files = files.slice(0, room);
+    toast('正在处理图片…');
+    var chain = Promise.resolve();
+    files.forEach(function(f){
+      chain = chain.then(function(){
+        return shrinkToDataUrl(f, 1080, 0.82).then(function(d){
+          if(d) pickedImgs.push(d);
+        });
+      });
+    });
+    chain.then(function(){ paintPicked(); toast('已添加 ' + pickedImgs.length + ' 张'); });
+  });
+  $('#albumPickBody').addEventListener('click',function(e){
+    var im=e.target.closest('[data-pickid]'); if(!im) return;
+    var id=im.getAttribute('data-pickid'); var i=pickedImgs.indexOf(id);
+    if(i>=0) pickedImgs.splice(i,1); else { if(pickedImgs.length>=3){toast('最多选 3 张');return;} pickedImgs.push(id); }
+    im.classList.toggle('sel',pickedImgs.indexOf(id)>=0); paintPicked();
+  });
+  $('#albumPickDone').addEventListener('click',function(){ $('#albumPick').classList.remove('on'); });
+  $('#postImgs').addEventListener('click',function(e){
+    var d=e.target.closest('[data-pickdel]'); if(!d) return;
+    pickedImgs.splice(+d.getAttribute('data-pickdel'),1); paintPicked();
+  });
+  $('#sendPost').addEventListener('click',function(){
+    var t=$('#postText').value.trim(); if(!t){toast('先写点什么');return;}
+    var a=load();
+    a.unshift({id:'m_'+Date.now(),name:me.name,avatar:me.avatar||'',grad:3,text:t,ts:Date.now(),likes:0,comments:[],imgs:pickedImgs.slice()});
+    var __post = a[0];
+    save(a); $('#postText').value=''; pickedImgs=[]; paintPicked(); $('#composer').classList.remove('on'); paint(); toast('已发表');
+    /* 第55轮：我发朋友圈，他有机会来点赞留言（原来发完永远一片安静）。
+       概率走 WCCReact 的 moments 旋钮，语料来自同一套去重池，不会连着两次说一样的话。
+       留言落在朋友圈里，同时往聊天里也补一条，避免用户以为他没看见。 */
+    try{
+      if(window.WCCReact && WCCReact.roll('moments')){
+        var __d = dreams()[0] || {};
+        var __t = WCCReact.line('moments');
+        if(__t){
+          var __all = load();
+          var __hit = __all.filter(function(x){ return x && x.id === __post.id; })[0];
+          if(__hit){
+            __hit.liked = true;
+            __hit.likes = (__hit.likes || 0) + 1;
+            __hit.comments = Array.isArray(__hit.comments) ? __hit.comments : [];
+            __hit.comments.push({ name: __d.name || '梦角', text: __t });
+            save(__all);
+            paint();
+          }
+          if(__d.key || __d.name){
+            setTimeout(function(){
+              try{
+                if(window.WCCMsg && WCCMsg.append){
+                  WCCMsg.append(__d.key || __d.name, [{ type:'text', side:'in', text:__t }]);
+                }
+              }catch(e){}
+            }, 1200 + Math.random() * 2600);
+          }
+        }
+      }
+    }catch(e){}
+  });
+  $('#composer').addEventListener('click',function(e){ if(e.target.id==='composer') $('#composer').classList.remove('on'); });
+  $('#back').addEventListener('click',function(){ if(history.length>1)history.back(); else location.href='discover.html'; });
+
+  /* ---------- 梦角自己发圈 / 点赞评论 ---------- */
+  var POOL=[
+    '今天路过一家店，招牌颜色很像你喜欢的那个。',
+    '把今天的事做完了。剩下的时间想留给你。',
+    '早上醒得比闹钟早，想着你要是也在就好了。',
+    '天气转凉，记得加衣服。别让我说第二遍。',
+    '刚听完一首歌，副歌那句像在说你。'
+  ];
+  var CMTS=['在。','这句我记下了。','好看。','我也这么想。','今天心情不错？','早点睡。'];
+  function autoPost(){
+    var p={}; try{ p=JSON.parse(localStorage.getItem('wcc_prob_v1')||'{}'); }catch(e){}
+    if(Math.random()*100 >= Number(p.moments===undefined?30:p.moments)) return;
+    var d=dreams()[0]||{name:'梦角'};
+    var a=load();
+    a.unshift({id:'d_'+Date.now(),name:d.name||d.key||'梦角',avatar:d.avatar||'',grad:d.grad==null?3:d.grad,text:POOL[Math.floor(Math.random()*POOL.length)],ts:Date.now(),likes:0,comments:[]});
+    save(a); paint();
+    if(window.WCCInteract) WCCInteract.banner('刚发了条朋友圈');
+  }
+  function autoLike(){
+    var p={}; try{ p=JSON.parse(localStorage.getItem('wcc_prob_v1')||'{}'); }catch(e){}
+    if(Math.random()*100 >= Number(p.like===undefined?45:p.like)) return;
+    var a=load(); var mine=a.filter(function(x){return x.name===me.name;})[0];
+    if(!mine) return;
+    mine.liked=true; mine.likes=(mine.likes||0)+1;
+    mine.comments=Array.isArray(mine.comments)?mine.comments:[];
+    mine.comments.push({name:(dreams()[0]||{}).name||'梦角', text:CMTS[Math.floor(Math.random()*CMTS.length)]});
+    save(a); paint();
+    if(window.WCCInteract) WCCInteract.banner('赞了你的朋友圈');
+  }
+  /* 第十八轮：发圈统一由 interact.js 的全局心跳负责（离开朋友圈页也会发），
+     本页不再自己按计时器发，否则会一次发两条、还会互相覆盖。这里只负责刷新画面。 */
+  window.addEventListener('wcc:moments', function(){ try{ paint(); }catch(e){} });
+  window.addEventListener('storage', function(e){
+    if(e && e.key === 'wechat_moments'){ try{ paint(); }catch(e){} }
+  });
+  setTimeout(function(){ autoLike(); setInterval(autoLike, 200000 + Math.random()*260000); }, 50000 + Math.random()*50000);
+
+  paintMe(); paintCover(); paint();
+  document.addEventListener('wcc-theme', function(){ try{ paintCover(); }catch(e){} });
+  if(window.WCCAlbum && WCCAlbum.all){
+    WCCAlbum.all().then(function(list){
+      albumCache=list.sort(function(a,b){return b.ts-a.ts;}).map(function(x){x.url=WCCAlbum.urlOf(x);return x;});
+      var imgs=albumCache.filter(function(x){return x.type==='image';});
+      if(imgs.length){
+        var a=load();
+        a.forEach(function(p,i){ if(!p.imgs && (p.id||'').indexOf('seed_')===0) p.imgs=[imgs[i%imgs.length].id]; });
+        save(a); paint();
+      }
+    });
+  }
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+

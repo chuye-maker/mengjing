@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>概率调节</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M7 21l5-6 4 3 4-6 5 4' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .txt{background:none;border:0;color:var(--c-brand);font-size:12.5px;padding:6px 4px}
+  .scroll{padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+  .hero{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:14px 13px;margin-bottom:12px}
+  .hero b{display:block;font-size:14px;margin-bottom:6px}
+  .hero p{margin:0;font-size:11.5px;color:var(--c-text-2);line-height:1.8}
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:6px 13px 10px;margin-bottom:12px}
+  .sec h3{margin:10px 0 2px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .sec h3 em{font-style:normal;font-size:10.5px;color:var(--c-text-3);font-weight:400}
+  .pr{padding:9px 0;border-top:.5px solid var(--c-line)}
+  .pr:first-of-type{border-top:0}
+  .pr .top{display:flex;align-items:baseline;gap:8px}
+  .pr .nm{font-size:12.5px}
+  .pr .vl{margin-left:auto;font-size:12px;color:var(--c-brand);font-variant-numeric:tabular-nums}
+  .pr .ds{font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.6}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin-top:2px}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--c-line-strong)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--c-brand);margin-top:-7px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--c-line-strong)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--c-brand)}
+  .btnrow{display:flex;gap:9px;margin:10px 0 4px}
+  .btn{flex:1;height:40px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px}
+  .btn.ghost{background:var(--c-bg-panel);color:var(--c-text);border:.5px solid var(--c-line)}
+  .note{font-size:10.5px;color:var(--c-text-3);line-height:1.7;padding:2px 13px 12px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">概率调节</div>
+    <div class="sp"></div>
+    <button class="txt" id="resetBtn">恢复默认</button>
+  </header>
+  <main class="scroll">
+    <div class="hero">
+      <b>这里的数字，决定 TA 有多主动</b>
+      <p>拖动即时生效，松手存盘。未改过的项按默认值跑；金钱类（红包/转账/礼物/外卖…）可以单独改「每日上限」，上限到了当天就不再出，0 = 不限。</p>
+    </div>
+    <section class="sec" id="paceSec">
+      <h3>节奏 <em>不是概率，是时间参数</em></h3>
+      <div class="pr">
+        <div class="top"><span class="nm">多久没回就查岗</span><span class="vl" id="paceCheckV">25 分钟</span></div>
+        <div class="ds">超过这么久没动静，按「查岗」概率弹报备窗 · 0 = 不主动查岗</div>
+        <input type="range" min="0" max="120" step="5" value="25" id="paceCheck">
+      </div>
+      <div class="pr">
+        <div class="top"><span class="nm">提醒喝水间隔</span><span class="vl" id="paceWaterV">2 小时</span></div>
+        <div class="ds">多久来一句「该喝水了」 · 0 = 不提醒</div>
+        <input type="range" min="0" max="300" step="15" value="120" id="paceWater">
+      </div>
+    </section>
+    <div id="probBox"></div>
+    <!-- 第55轮新增：互动回应分组。数据源是 react-core.js（WCCReact.KINDS），
+         刻意不并进 prob-defaults.js，避免同一套旋钮出现两份默认值。 -->
+    <div id="reactBox"></div>
+    <div class="note">概率是「每次心跳独立掷一次骰子」，不是「一百次里必出几次」。数值越高，出现得越勤。</div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="prob-defaults.js?v=1"></script>
+<!-- 第二十轮：这里要能「立刻试一次」，所以必须真加载事件引擎。
+     加 NO_TICK 只关掉自动心跳，避免在设置页里被随机事件刷屏。 -->
+<script>window.WCC_NO_TICK = 1;</script>
+<script src="msg-core.js?v=1"></script>
+<script src="react-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="interact.js?v=20"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var tTimer = null;
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(tTimer); tTimer = setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+  function build(){
+    var box = $('#probBox');
+    if(!window.WCCProb){ box.innerHTML = '<div class="sec">概率模块没加载成功，刷新一下试试。</div>'; return; }
+    var P = WCCProb, rows = P.ROWS, cur = P.all();
+    var html = '', open = false;
+    function close(){ if(open) html += '</section>'; open = false; }
+    rows.forEach(function(r){
+      if(r[0] === 'grp'){
+        close();
+        html += '<section class="sec"><h3>' + r[1] + '</h3>';
+        open = true;
+        return;
+      }
+      var k = r[0], n = r[1], d = r[2], def = r[3];
+      var v = cur[k] == null ? def : cur[k];
+      var capsMap = P.caps ? P.caps() : (P.DAILY || {});
+      var cap = capsMap[k];
+      /* burst / moment_n 是「条数」，其余都是百分比 */
+      var isCnt = !!(P.COUNTS && P.COUNTS[k]);
+      var max = isCnt ? P.COUNTS[k][1] : 100, unit = isCnt ? ' 条' : '%';
+      var minV = isCnt ? P.COUNTS[k][0] : 0;
+      var capRow = (P.CAP_KEYS && P.CAP_KEYS.indexOf(k) >= 0)
+        ? '<div class="ds" style="display:flex;align-items:center;gap:6px;margin-top:6px">'
+          + '每日上限 <input type="number" min="0" max="99" value="' + cap + '" data-cap="' + k + '" '
+          + 'style="width:62px;height:28px;border-radius:7px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text);padding:0 8px;font-size:12px"> 次'
+          + ' <span style="color:var(--c-text-3)">今日已 ' + P.dailyUsed(k) + '</span>'
+          + ' <span style="color:var(--c-text-3)">· 0 = 不限</span></div>'
+        : '';
+      html += '<div class="pr" data-k="' + k + '">'
+        + '<div class="top"><span class="nm">' + n + '</span>'
+        + '<span class="vl" id="v_' + k + '">' + v + unit + '</span></div>'
+        + '<div class="ds">' + d + (cap && !capRow ? (' · 每日上限 ' + cap + ' 次') : '') + (v !== def ? (' · 默认 ' + def + unit) : '') + '</div>'
+        + capRow
+        + '<input type="range" min="' + minV + '" max="' + max + '" step="1" value="' + v + '" data-r="' + k + '" data-unit="' + unit + '">'
+        /* 第39轮：burst / moment_n 是「一次发几条」的数量旋钮，本身不产生事件，
+           给它们配「立刻试一次」只会永远显示「没触发」，误导用户以为坏了。 */
+        + (isCnt ? '<div class="ds" style="margin-top:4px;color:var(--c-text-3)">数量旋钮，随事件一起生效</div>'
+                 : ('<div class="ds" style="margin-top:4px"><button data-test="' + k + '" style="border:0;background:var(--c-bg-panel);color:var(--c-text);font-size:11px;padding:5px 9px;border-radius:7px">立刻试一次</button>'
+                    + '<span data-res="' + k + '" style="margin-left:8px;color:var(--c-text-3)"></span></div>'))
+        + '</div>';
+    });
+    close();
+    box.innerHTML = html;
+    box.querySelectorAll('input[data-r]').forEach(function(el){
+      var k = el.getAttribute('data-r');
+      var unit = el.getAttribute('data-unit') || '%';
+      var out = document.getElementById('v_' + k);
+      el.addEventListener('input', function(){
+        out.textContent = el.value + unit;
+        P.set(k, el.value);
+      });
+      el.addEventListener('change', function(){
+        P.set(k, el.value);
+      });
+    });
+    /* 每日上限数字框 */
+    box.querySelectorAll('input[data-cap]').forEach(function(el){
+      el.addEventListener('change', function(){
+        var k2 = el.getAttribute('data-cap');
+        if(P.setCap) P.setCap(k2, el.value);
+        toast('「' + k2 + '」每日上限已改为 ' + (Number(el.value) || 0) + ' 次');
+      });
+    });
+    /* 立刻试一次：真的事件跑一遍，告诉你有没有落到消息/卡片里 */
+    box.querySelectorAll('[data-test]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var k3 = btn.getAttribute('data-test');
+        var out = box.querySelector('[data-res="' + k3 + '"]');
+        if(!window.WCCInteract || !WCCInteract.test){ if(out) out.textContent = '事件引擎没加载'; return; }
+        var r = WCCInteract.test(k3);
+        if(out){
+          /* 第39轮：区分「落在聊天里」和「在别处生效」（点赞/朋友圈/感知等不进聊天记录） */
+          out.textContent = r.ok
+            ? (r.external ? '已生效 · 在对应页面可见'
+                          : ('已触发 · ' + (r.type ? ('落地为 ' + r.type) : '弹窗') + (r.added > 1 ? ('，+' + r.added + ' 条') : '')))
+            : ('没触发 · ' + (r.reason || '这次掷骰子没中'));
+        }
+      });
+    });
+  }
+  /* ---------- 第55轮：互动回应概率（react-core.js） ----------
+     和上面 WCCProb 那套完全独立：那边的旋钮控制「他主动搞事情」的节奏，
+     这里的旋钮控制「我做完一个互动之后，他会不会给一句反应」。 */
+  function buildReact(){
+    var box = $('#reactBox');
+    if(!box) return;
+    if(!window.WCCReact){
+      box.innerHTML = '<section class="sec"><h3>互动回应</h3>'
+        + '<div class="ds" style="padding:0 2px 8px">回应模块没加载成功，刷新一下试试。</div></section>';
+      return;
+    }
+    var R = WCCReact, cur = R.probs();
+    var html = '<section class="sec"><h3>互动回应</h3>'
+      + '<div class="ds" style="padding:0 2px 10px">你做完下面这些动作之后，他有多少机会给一句话。'
+      + '不是必定回，调到 0 就是彻底不回。</div>';
+    R.KINDS.forEach(function(x){
+      html += '<div class="pr" data-rk="' + x.k + '">'
+        + '<div class="top"><span class="nm">' + x.n + '</span>'
+        + '<span class="vl" id="rv_' + x.k + '">' + cur[x.k] + '%</span></div>'
+        + '<div class="ds">' + x.d + '</div>'
+        + '<input type="range" min="0" max="100" step="1" value="' + cur[x.k] + '" data-rr="' + x.k + '">'
+        + '</div>';
+    });
+    html += '</section>';
+    box.innerHTML = html;
+    box.querySelectorAll('input[data-rr]').forEach(function(el){
+      var k = el.getAttribute('data-rr');
+      var out = document.getElementById('rv_' + k);
+      el.addEventListener('input', function(){
+        out.textContent = el.value + '%';
+        R.set(k, el.value);
+      });
+      el.addEventListener('change', function(){ R.set(k, el.value); });
+    });
+  }
+  /* ---------- 节奏：查岗 / 喝水（与设置页共用 wcc_interact_v1） ---------- */
+  (function pace(){
+    var IK = 'wcc_interact_v1';
+    function rd(){ try{ return JSON.parse(localStorage.getItem(IK) || '{}') || {}; }catch(e){ return {}; } }
+    function wr(o){ try{ localStorage.setItem(IK, JSON.stringify(o)); }catch(e){} }
+    function waterLabel(m){
+      if(!m) return '关闭';
+      if(m < 60) return m + ' 分钟';
+      var h = Math.floor(m / 60), r = m % 60;
+      return h + ' 小时' + (r ? (' ' + r + ' 分') : '');
+    }
+    var ck = $('#paceCheck'), wt = $('#paceWater');
+    if(!ck || !wt) return;
+    var c = rd();
+    var cEvery = c.checkEvery === undefined ? 25 : Number(c.checkEvery);
+    var wEvery = c.waterEvery === undefined ? 120 : Number(c.waterEvery);
+    ck.value = cEvery; wt.value = wEvery;
+    $('#paceCheckV').textContent = cEvery ? (cEvery + ' 分钟') : '不主动查岗';
+    $('#paceWaterV').textContent = wEvery ? waterLabel(wEvery) : '不提醒';
+    ck.addEventListener('input', function(){
+      var v = Number(this.value); $('#paceCheckV').textContent = v ? (v + ' 分钟') : '不主动查岗';
+      var o = rd(); o.checkEvery = v; wr(o);
+    });
+    wt.addEventListener('input', function(){
+      var v = Number(this.value); $('#paceWaterV').textContent = v ? waterLabel(v) : '不提醒';
+      var o = rd(); o.waterEvery = v; wr(o);
+    });
+  })();
+
+  $('#resetBtn').addEventListener('click', function(){
+    if(!confirm('把所有概率恢复成默认值？')) return;
+    if(window.WCCProb) WCCProb.reset();
+    if(window.WCCReact) WCCReact.reset();
+    build(); buildReact(); toast('已恢复默认');
+  });
+  $('#backBtn').addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.back('settings.html'); else location.href = 'settings.html';
+  });
+  build();
+  buildReact();
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

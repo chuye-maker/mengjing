@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>相册 · 梦境字卡</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{--bg:var(--c-bg-page);--card:var(--c-bg-card);--line:var(--c-line);--txt:var(--c-text);--sub:var(--c-text-2);--green:var(--c-brand)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif}
+.app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.hd{height:calc(50px + env(safe-area-inset-top,0px));flex:0 0 auto;display:flex;align-items:center;padding:env(safe-area-inset-top,0px) 12px 0;border-bottom:.5px solid var(--line);position:sticky;top:0;background:var(--c-bg-nav);backdrop-filter:blur(16px);z-index:5}
+.hd .back,.hd .add{width:36px;height:36px;border:0;background:transparent;color:var(--c-text);display:grid;place-items:center;border-radius:50%}
+.hd .back svg,.hd .add svg{width:20px;height:20px}
+.hd .t{flex:1;text-align:center;font-size:16px;font-weight:600}
+.chars{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 6px;scrollbar-width:none}
+.chars::-webkit-scrollbar{display:none}
+.chars button{flex:0 0 auto;border:.5px solid var(--line);background:var(--c-bg-page);color:var(--sub);border-radius:16px;padding:7px 14px;font-size:12px;display:flex;align-items:center;gap:6px}
+.chars button.on{background:rgba(7,193,96,.13);border-color:rgba(7,193,96,.5);color:var(--c-acc-1)}
+.chars .av{width:19px;height:19px;border-radius:50%;background:#2b3a31;display:grid;place-items:center;font-size:10px;overflow:hidden}
+.chars .av img{width:100%;height:100%;object-fit:cover}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 10px;color:var(--c-text-3);font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 10px 24px}
+.cell{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--c-bg-card);display:grid;place-items:center;color:var(--c-text-3);font-size:18px}
+.cell img{width:100%;height:100%;object-fit:cover}
+.cell .tag{position:absolute;left:5px;bottom:5px;font-size:9px;background:rgba(0,0,0,.5);color:var(--c-text);border-radius:4px;padding:1px 4px}
+.cell .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 1px 8px #000}
+.empty{padding:56px 24px;text-align:center;color:var(--c-text-3);font-size:13px;line-height:1.7}
+.empty b{display:block;color:var(--c-text);font-size:15px;margin-bottom:6px;font-weight:500}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:100;display:none;flex-direction:column}
+.viewer.on{display:flex}
+.viewer .top{height:50px;display:flex;align-items:center;padding:0 14px;color:#fff;gap:10px}
+.viewer .top .x{margin-left:auto;background:transparent;border:0;color:#fff;font-size:14px;padding:10px}
+.viewer .body{flex:1;display:grid;place-items:center;padding:8px 10px;min-height:0}
+.viewer .body img,.viewer .body video{max-width:100%;max-height:100%;border-radius:6px;object-fit:contain}
+.viewer .bot{padding:12px 16px calc(18px + env(safe-area-inset-bottom));text-align:center}
+.viewer .del{background:rgba(250,81,81,.14);border:.5px solid rgba(250,81,81,.4);color:#ff9a9a;padding:10px 22px;border-radius:9px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(10px);background:rgba(45,47,46,.96);color:#eee;font-size:13px;padding:9px 15px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s;z-index:120;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hd">
+    <button class="back" id="back" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="t">相册</div>
+    <button class="add" id="add" aria-label="添加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div class="chars" id="chars"></div>
+  <div class="bar"><span id="hint">TA 收下的照片和视频都在这里</span><span id="cnt"></span></div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="viewer" id="viewer">
+  <div class="top"><span id="vName"></span><button class="x" id="vClose">关闭</button></div>
+  <div class="body" id="vBody"></div>
+  <div class="bot"><button class="del" id="vDel">从相册删除</button></div>
+</div>
+<input type="file" id="pick" accept="image/*,video/*" multiple style="display:none">
+<div class="toast" id="toast"></div>
+<script src="me-store.js"></script>
+<script src="album-store.js?v=9"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+  var chars=[], cur='', items=[], viewId='';
+  var tint='toastTimer';
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tint);tint=setTimeout(function(){el.classList.remove('on');},1700);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function dreams(){try{var a=JSON.parse(localStorage.getItem('wechat_dreams')||'[]');return Array.isArray(a)?a.filter(function(x){return x&&!x.isGroup;}):[];}catch(e){return [];}}
+  var ds=dreams(); var me=WCCMe.get();
+  var allChars=ds.map(function(d){return {key:d.key||d.name,name:d.name||d.key,avatar:d.avatar||'',grad:d.grad==null?3:d.grad};});
+  if(!allChars.length) allChars=[{key:'c_jiangzhao',name:'梦角',avatar:'',grad:1}];
+  if(allChars.length>1) allChars.unshift({key:'__all',name:'全部',avatar:'',grad:0});
+  function paintChars(){
+    $('chars').innerHTML=allChars.map(function(c){
+      var on=(cur===c.key)?' on':'';
+      return '<button data-k="'+esc(c.key)+'" class="'+on+'"><span class="av">'+(c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':esc(String(c.name).slice(-1)))+'</span>'+esc(c.name)+'</button>';
+    }).join('');
+  }
+  function paintGrid(){
+    var list=(cur==='__all')?items:items.filter(function(x){return x.char===cur;});
+    $('cnt').textContent=list.length?list.length+' 项':'';
+    $('hint').textContent=(cur==='__all'||allChars.length<2)?'TA 收下的照片和视频都在这里':'「'+(allChars.filter(function(x){return x.key===cur;})[0]||{}).name+'」收藏的影像';
+    if(!list.length){
+      $('grid').style.display='block';
+      $('grid').innerHTML='<div class="empty"><b>还没有影像</b>聊天里发给 TA 的照片、视频会自动归档到这里；<br>也可以点右上角 + 从本机添加。</div>';
+      return;
+    }
+    $('grid').style.display='grid';
+    $('grid').innerHTML=list.map(function(x){
+      var src=x.url||'';
+      if(x.type==='video'){
+        return '<div class="cell" data-id="'+x.id+'"><img src="'+esc(x.poster||'')+'" alt="" onerror="this.style.display=\'none\'"><span class="play">▶</span><span class="tag">视频</span></div>';
+      }
+      return '<div class="cell" data-id="'+x.id+'"><img src="'+esc(src)+'" alt="" loading="lazy"><span class="tag">照片</span></div>';
+    }).join('');
+  }
+  function load(){
+    WCCAlbum.all().then(function(list){
+      items=list.sort(function(a,b){return b.ts-a.ts;}).map(function(x){x.url=WCCAlbum.urlOf(x);return x;});
+      paintGrid();
+    });
+  }
+  function addFiles(files){
+    var fs=Array.prototype.slice.call(files||[]).filter(function(f){return f&&/^(image|video)/.test(f.type||'');});
+    if(!fs.length) return;
+    var char=(cur&&cur!=='__all')?cur:(allChars[0].key==='__all'?allChars[1].key:allChars[0].key);
+    Promise.all(fs.map(function(f){
+      return new Promise(function(resolve){
+        var fr=new FileReader();
+        fr.onload=function(){
+          var type=/^video/.test(f.type)?'video':'image';
+          WCCAlbum.add(char,{type:type,src:fr.result,name:f.name,source:'pick'}).then(function(it){resolve(it);}).catch(function(){resolve(null);});
+        };
+        fr.onerror=function(){resolve(null);};
+        fr.readAsDataURL(f);
+      });
+    })).then(function(res){ load(); toast('已添加到相册'); });
+  }
+  $('chars').addEventListener('click',function(e){
+    var b=e.target.closest('[data-k]'); if(!b) return;
+    cur=b.getAttribute('data-k'); paintChars(); paintGrid();
+  });
+  $('grid').addEventListener('click',function(e){
+    var c=e.target.closest('[data-id]'); if(!c) return;
+    var id=c.getAttribute('data-id'); var it=items.filter(function(x){return x.id===id;})[0];
+    if(!it) return;
+    viewId=id; $('vName').textContent=it.name||(it.type==='video'?'视频':'照片')+' · '+new Date(it.ts).toLocaleString('zh-CN',{month:'numeric',day:'numeric'});
+    $('vBody').innerHTML=(it.type==='video')
+      ? '<video src="'+esc(it.url)+'" controls autoplay playsinline'+(it.poster?' poster="'+esc(it.poster)+'"':'')+'></video>'
+      : '<img src="'+esc(it.url)+'" alt="">';
+    $('viewer').classList.add('on');
+  });
+  $('vClose').addEventListener('click',function(){ $('viewer').classList.remove('on'); $('vBody').innerHTML=''; });
+  $('vDel').addEventListener('click',function(){
+    if(!viewId) return;
+    if(!confirm('从相册删除这张影像？聊天里的原消息不会删除。')) return;
+    WCCAlbum.remove(viewId).then(function(){ $('viewer').classList.remove('on'); $('vBody').innerHTML=''; viewId=''; load(); toast('已删除'); });
+  });
+  $('add').addEventListener('click',function(){ $('pick').click(); });
+  $('pick').addEventListener('change',function(){ addFiles(this.files); this.value=''; });
+  $('back').addEventListener('click',function(){ if(history.length>1) history.back(); else location.href='me.html'; });
+  cur=(allChars.length>1?'__all':allChars[0].key); paintChars(); paintGrid(); load();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

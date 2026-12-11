@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>火车票 · 机票</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<link rel="stylesheet" href="travel.css">
+<style>
+  html,body{background:var(--c-bg-seam)}
+  .tv{padding:0 0 26px}
+  .tv-hero{padding:14px 12px 16px;background:
+    radial-gradient(120% 90% at 88% -10%,rgba(242,196,119,.13),transparent 55%),
+    radial-gradient(100% 80% at 0% 0%,rgba(7,193,96,.12),transparent 58%),
+    var(--grad-hero2);border-bottom:.5px solid rgba(255,255,255,.06)}
+  .tv-titlerow{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px 12px}
+  .tv-titlerow h2{font-size:19px;font-weight:650;letter-spacing:.3px;color:var(--c-text-strong)}
+  .tv-titlerow span{font-size:10px;color:var(--c-text-2);letter-spacing:.5px}
+  .tv-seg{display:flex;gap:4px;background:rgba(255,255,255,.055);border:.5px solid rgba(255,255,255,.07);border-radius:12px;padding:4px;margin-bottom:12px}
+  .tv-seg button{flex:1;height:38px;border-radius:9px;font-size:14px;color:var(--c-text-2);font-weight:550;transition:.18s}
+  .tv-seg button.on{background:linear-gradient(180deg,#1f8f5c,#157a4b);color:#fff;box-shadow:0 4px 14px rgba(7,193,96,.22)}
+  .tv-routebox{display:flex;align-items:center;gap:8px}
+  .tv-city{flex:1;min-width:0;text-align:left;padding:11px 12px 10px;border-radius:13px;background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.075);position:relative}
+  .tv-city b{display:block;font-size:22px;font-weight:650;line-height:1.15;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tv-city span{display:block;font-size:11px;color:var(--c-text-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tv-city i{position:absolute;right:10px;top:10px;font-style:normal;font-size:9px;color:var(--c-text-3);letter-spacing:.5px}
+  .tv-city.to b{color:var(--c-acc-2)}
+  .tv-city:active{background:rgba(255,255,255,.08)}
+  .tv-swap{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.1);display:grid;place-items:center;color:var(--c-text-2);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .tv-swap svg{width:18px;height:18px}
+  .tv-swap:active{transform:rotate(180deg)}
+  .tv-meta{display:flex;align-items:center;gap:0;padding:11px 4px 0;font-size:10.5px;color:var(--c-text-2)}
+  .tv-meta span{padding:0 1px}
+  .tv-meta i{width:1px;height:9px;background:rgba(255,255,255,.13);margin:0 9px}
+  .tv-datesec{padding:14px 12px 0}
+  .tv-sech{display:flex;align-items:baseline;justify-content:space-between;padding:0 3px 8px}
+  .tv-sech b{font-size:14px;font-weight:600}
+  .tv-sech span{font-size:10.5px;color:var(--c-text-2)}
+  .t-datebar{padding-bottom:2px}
+  .t-date{flex:0 0 55px;height:60px}
+  .t-date b{font-size:15px}
+  .tv-filter{display:flex;gap:7px;overflow-x:auto;padding:13px 12px 2px;scrollbar-width:none}
+  .tv-filter::-webkit-scrollbar{height:0}
+  .tv-filter .t-chip{flex:0 0 auto}
+  .tv-listh{display:flex;align-items:baseline;justify-content:space-between;padding:14px 15px 9px}
+  .tv-listh b{font-size:12.5px;font-weight:550;color:var(--c-text);letter-spacing:.2px}
+  .tv-listh span{font-size:10px;color:var(--c-text-3)}
+  .tk-list{padding:0 10px}
+  .tk{width:100%;text-align:left;display:block;background:var(--c-bg-page);border:.5px solid rgba(255,255,255,.065);border-radius:14px;padding:13px 13px 12px;margin-bottom:9px;position:relative;overflow:hidden}
+  .tk:active{background:var(--c-bg-card)}
+  .tk-row{display:flex;align-items:flex-end;gap:6px}
+  .tk-t{flex:0 0 auto;width:68px}
+  .tk-t b{display:block;font-size:21px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  .tk-t span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tk-t.ar{text-align:right}
+  .tk-c{flex:1;min-width:0;text-align:center;padding-bottom:2px}
+  .tk-c span{display:block;font-size:9.5px;color:var(--c-text-2);font-variant-numeric:tabular-nums}
+  .tk-line{position:relative;height:1px;background:rgba(255,255,255,.15);margin:7px 2px 5px}
+  .tk-line::before,.tk-line::after{content:"";position:absolute;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--c-bg-card)}
+  .tk-line::before{left:-1px}.tk-line::after{right:-1px;background:#8a7043}
+  .tk-line i{position:absolute;left:50%;top:-2.5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#7fe0a8;box-shadow:0 0 8px rgba(127,224,168,.5)}
+  .tk-c em{font-style:normal;font-size:9px;color:#7e858d}
+  .tk-c em.gold{color:var(--c-acc-3)}
+  .tk-foot{display:flex;align-items:center;gap:7px;margin-top:11px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.055)}
+  .tk-no{font-size:10.5px;color:var(--c-text-2);font-variant-numeric:tabular-nums}
+  .tk-type{font-size:9.5px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--c-text-2)}
+  .tk-type.h{background:rgba(127,178,240,.12);color:var(--c-acc-5)}
+  .tk-type.d{background:rgba(127,224,168,.1);color:var(--c-acc-4)}
+  .tk-seat{flex:1;min-width:0;font-size:9.5px;color:var(--c-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tk-price{flex:0 0 auto;text-align:right;font-size:18px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums;line-height:1}
+  .tk-price small{font-size:9px;font-weight:500;color:#9c8157;margin-left:1px}
+  .tk-buy{display:none}
+  .tk-foot{padding-right:0}
+  .tk-empty{padding:38px 24px;text-align:center;color:var(--c-text-2);font-size:12px;line-height:1.8}
+  .tv-orders{padding:18px 10px 0}
+  .tv-ordh{display:flex;align-items:center;justify-content:space-between;padding:0 5px 9px}
+  .tv-ordh b{font-size:14px;font-weight:600}
+  .tv-ordh span{font-size:10px;color:var(--c-text-3)}
+  .ord{display:flex;align-items:center;gap:11px;background:var(--c-bg-page);border:.5px solid rgba(255,255,255,.06);border-radius:13px;padding:12px 12px;margin-bottom:8px}
+  .ord .oi{flex:1;min-width:0}
+  .ord .oi b{display:block;font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ord .oi span{display:block;font-size:10px;color:var(--c-text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ord .ost{flex:0 0 auto;text-align:right}
+  .ord .ost em{display:inline-block;font-style:normal;font-size:9.5px;padding:2px 7px;border-radius:6px;background:rgba(7,193,96,.12);color:var(--c-acc-1)}
+  .ord .ost em.wait{background:rgba(250,81,81,.12);color:#ffa0a0}
+  .ord .ost em.done{background:rgba(255,255,255,.06);color:var(--c-text-2)}
+  .ord .ost b{display:block;font-size:10px;color:var(--c-text-2);margin-top:7px;font-weight:400}
+  .ord-act{display:flex;gap:6px;justify-content:flex-end;margin:-2px 0 10px}
+  .ord-act button{height:28px;padding:0 11px;border-radius:7px;font-size:10.5px;background:var(--c-bg-elev);border:.5px solid rgba(255,255,255,.08);color:var(--c-text-2)}
+  .ord-act button.main{background:rgba(7,193,96,.14);border-color:rgba(7,193,96,.32);color:var(--c-acc-1)}
+  /* 班次详情 */
+  .tkd-top{padding:2px 18px 12px}
+  .tkd-top .td-no{display:flex;align-items:center;gap:8px}
+  .td-no b{font-size:20px;font-weight:650;letter-spacing:.3px}
+  .td-no .t-pill{height:20px}
+  .tkd-top h4{font-size:13px;font-weight:550;color:var(--c-text);margin-top:10px;line-height:1.5}
+  .tkd-top p{font-size:10.5px;color:var(--c-text-2);margin-top:4px}
+  .tkd-classes{padding:2px 14px 4px;display:grid;gap:7px}
+  .clsbtn{display:flex;align-items:center;gap:10px;width:100%;padding:12px 12px;border-radius:11px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07);text-align:left}
+  .clsbtn.on{border-color:rgba(7,193,96,.5);background:rgba(7,193,96,.09)}
+  .clsbtn .cn{flex:1;min-width:0}
+  .clsbtn .cn b{display:block;font-size:13.5px;font-weight:550}
+  .clsbtn .cn span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:2px}
+  .clsbtn .cp{font-size:15px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .clsbtn .cl{font-size:9px;color:var(--c-text-2);flex:0 0 auto}
+  .clsbtn.on .cl{color:var(--c-acc-1)}
+  .td-block{margin:12px 16px 0;border-radius:11px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.06);overflow:hidden}
+  .td-row{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 13px;position:relative}
+  .td-row + .td-row::before{content:"";position:absolute;left:13px;right:0;top:0;height:.5px;background:rgba(255,255,255,.06)}
+  .td-row .lab{flex:0 0 68px;font-size:11.5px;color:var(--c-text-2)}
+  .td-row .val{flex:1;min-width:0;font-size:13px;display:flex;align-items:center;gap:7px}
+  .td-row .val small{font-size:9.5px;color:var(--c-text-2)}
+  .comp-scroll{display:flex;gap:6px;overflow-x:auto;padding:1px;scrollbar-width:none;flex:1}
+  .comp-scroll::-webkit-scrollbar{height:0}
+  .comp{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 5px;border-radius:8px;border:.5px solid transparent}
+  .comp .t-av{width:32px;height:32px;border-radius:8px;font-size:12px}
+  .comp span{font-size:8.5px;color:var(--c-text-2);max-width:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .comp.on{border-color:rgba(7,193,96,.45);background:rgba(7,193,96,.08)}
+  .comp.on span{color:var(--c-acc-1)}
+  .td-fee{display:flex;justify-content:space-between;font-size:10.5px;color:var(--c-text-2);padding:9px 16px 0}
+  .td-total{display:flex;align-items:baseline;gap:7px;padding:12px 18px 2px}
+  .td-total span{font-size:11px;color:var(--c-text-2)}
+  .td-total b{flex:1;font-size:24px;font-weight:650;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .td-total em{font-style:normal;font-size:10px;color:var(--c-text-2)}
+  .td-note{font-size:9.5px;color:var(--c-text-3);line-height:1.6;padding:8px 18px 0;text-align:center}
+  /* 电子票 */
+  .eticket{margin:6px 16px 0;border-radius:15px;overflow:hidden;position:relative;background:
+    radial-gradient(120% 70% at 100% 0%,rgba(242,196,119,.14),transparent 55%),var(--grad-ticket);border:.5px solid rgba(255,255,255,.1)}
+  .et-head{padding:16px 16px 12px;border-bottom:1px dashed rgba(255,255,255,.13);position:relative}
+  .et-head::before,.et-head::after{content:"";position:absolute;bottom:-7px;width:14px;height:14px;border-radius:50%;background:var(--c-bg-page)}
+  .et-head::before{left:-7px}.et-head::after{right:-7px}
+  .et-kicker{font-size:9px;letter-spacing:2px;color:#8f959e}
+  .et-head h3{font-size:23px;font-weight:650;margin-top:7px;letter-spacing:.4px}
+  .et-head p{font-size:10.5px;color:var(--c-text-2);margin-top:5px}
+  .et-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px;padding:14px 16px}
+  .et-grid label{display:block;font-size:9px;color:var(--c-text-3);letter-spacing:.6px}
+  .et-grid b{display:block;font-size:13px;font-weight:550;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .et-code{display:flex;align-items:center;gap:12px;padding:12px 16px 15px;border-top:.5px solid rgba(255,255,255,.08)}
+  .et-qr{width:62px;height:62px;flex:0 0 auto;border-radius:8px;background:var(--c-bg-card);padding:4px}
+  .et-qr svg{width:100%;height:100%;display:block}
+  .et-code .ec{flex:1;min-width:0}
+  .et-code b{display:block;font-size:17px;font-weight:650;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .et-code span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:3px;line-height:1.5}
+  .et-stamp{position:absolute;right:14px;top:45px;font-size:8.5px;letter-spacing:1px;color:var(--c-acc-1);border:1px solid rgba(7,193,96,.35);border-radius:4px;padding:2px 5px;transform:rotate(-8deg)}
+  /* 选城市 */
+  .city-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 16px 10px}
+  .city-cell{padding:12px 12px;border-radius:11px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.07);text-align:left}
+  .city-cell.on{border-color:rgba(7,193,96,.45);background:rgba(7,193,96,.08)}
+  .city-cell b{display:block;font-size:15px;font-weight:600}
+  .city-cell span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:4px}
+  .city-cell i{font-style:normal;font-size:8px;color:#c9a8e0;background:rgba(160,120,200,.12);padding:1px 4px;border-radius:4px;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" onclick="location.href='services.html'" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title" id="navTitle">火车票 · 机票</div>
+    <div class="right">
+      <button id="btnOrders" aria-label="我的行程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 8.5a2 2 0 012-2h12a2 2 0 012 2v1.5a2 2 0 000 4V16a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M12 7v10" stroke-dasharray="2 2"/></svg></button>
+    </div>
+  </header>
+
+  <div class="view tv">
+    <section class="tv-hero">
+      <div class="tv-titlerow">
+        <h2>去梦里，也回人间</h2>
+        <span>REALITY ⇄ DREAM</span>
+      </div>
+      <div class="tv-seg" id="kindSeg">
+        <button data-kind="train" class="on">火车票</button>
+        <button data-kind="flight">机票</button>
+      </div>
+      <div class="tv-routebox">
+        <button class="tv-city" id="fromCityBtn">
+          <b id="fromCityName">北京</b>
+          <span id="fromStationName">北京南</span>
+          <i>出发</i>
+        </button>
+        <button class="tv-swap" id="swapBtn" aria-label="交换"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 6h11l-3-3M17 18H6l3 3"/></svg></button>
+        <button class="tv-city to" id="toCityBtn">
+          <b id="toCityName">云梦泽</b>
+          <span id="toStationName">天枢站</span>
+          <i>到达</i>
+        </button>
+      </div>
+      <div class="tv-meta">
+        <span id="metaDate">12月5日 周五</span><i></i>
+        <span>1 位乘客</span><i></i>
+        <span id="metaDir">现实 → 梦境</span>
+      </div>
+    </section>
+
+    <div class="tv-datesec">
+      <div class="tv-sech"><b>出发日期</b><span id="monthLabel">2026年12月</span></div>
+      <div class="t-datebar" id="dateBar"></div>
+    </div>
+
+    <div class="tv-filter" id="filterBar"></div>
+    <div class="tv-listh"><b id="listTitle">北京 → 云梦泽</b><span id="listCount"></span></div>
+    <div class="tk-list" id="ticketList"></div>
+
+    <div class="tv-orders" id="ordersSec">
+      <div class="tv-ordh"><b>我的行程</b><span id="ordCount"></span></div>
+      <div id="orderList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="wallet.js?v=15"></script>
+<script src="travel-store.js?v=16"></script>
+<script src="react-core.js?v=1"></script>
+<script src="travel-ui.js?v=16"></script>
+<script>
+(function(){
+  'use strict';
+  var T = window.WCCTravel, U = window.WCCTravelUI;
+  if (!T || !U) return;
+
+  var base = T.lastCity();
+  if (base.id === 'yunmeng') base = T.city('beijing');
+
+  var state = {
+    kind: 'train',
+    dir: 'go',
+    realId: base.id,
+    date: T.today(),
+    filter: 'all',
+    sort: 'time',
+    lastTicket: null
+  };
+
+  function $(s){ return document.querySelector(s); }
+  function yuan(n){ n=Number(n)||0; return Math.abs(n-Math.round(n))<1e-6 ? String(Math.round(n)) : T.fmt(n); }
+  function el(tag, cls, html){ var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+  function pad(n){ return (n<10?'0':'')+n; }
+
+  function dreamFor(realId){ return T.worldFor(realId); }
+  function pair(){
+    var real = T.city(state.realId);
+    var w = dreamFor(state.realId);
+    var d = new Date(state.date + 'T12:00:00');
+    return {
+      real: real, w: w,
+      fromCity: state.dir==='go' ? real.name : w.dream,
+      fromStation: state.dir==='go' ? w.station : w.dreamStation,
+      toCity: state.dir==='go' ? w.dream : real.name,
+      toStation: state.dir==='go' ? w.dreamStation : w.station
+    };
+  }
+
+  function paintHeader(){
+    var p = pair();
+    $('#fromCityName').textContent = p.fromCity;
+    $('#fromStationName').textContent = p.fromStation;
+    $('#toCityName').textContent = p.toCity;
+    $('#toStationName').textContent = p.toStation;
+    $('#metaDate').textContent = T.dateCN(state.date) + ' ' + T.weekdayCN(state.date);
+    $('#metaDir').textContent = state.dir==='go' ? '现实 → 梦境' : '梦境 → 现实';
+    $('#monthLabel').textContent = state.date.slice(0,4) + '年' + Number(state.date.slice(5,7)) + '月';
+  }
+
+  function paintDates(){
+    var box = $('#dateBar'); box.innerHTML='';
+    for (var i=0;i<7;i++){
+      var ds = T.addDays(T.today(), i);
+      var d = new Date(ds + 'T12:00:00');
+      var tag = i===0?'今天':(i===1?'明天':'');
+      var b = el('button','t-date'+(ds===state.date?' on':''));
+      b.innerHTML = '<b>'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'</b><span>'+T.weekdayCN(ds)+'</span><em>'+(tag||'&nbsp;')+'</em>';
+      b.setAttribute('data-date', ds);
+      b.addEventListener('click', function(){
+        state.date = this.getAttribute('data-date');
+        paintDates(); paintHeader(); search();
+      });
+      box.appendChild(b);
+    }
+  }
+
+  function filters(){
+    if (state.kind==='train') return [
+      {id:'all', label:'全部'}, {id:'高铁', label:'高铁'}, {id:'动车', label:'动车'},
+      {id:'直达', label:'直达/普速'}, {id:'sleep', label:'有卧铺'}
+    ];
+    return [{id:'all',label:'全部'}, {id:'direct',label:'直飞'}, {id:'stop',label:'经停'}, {id:'business',label:'有商务舱'}];
+  }
+
+  function paintFilters(){
+    var bar = $('#filterBar'); bar.innerHTML='';
+    filters().forEach(function(f){
+      var b = el('button','t-chip'+(state.filter===f.id?' on':''), f.label);
+      b.addEventListener('click', function(){ state.filter=f.id; paintFilters(); search(); });
+      bar.appendChild(b);
+    });
+    var s = el('button','t-chip'+(state.sort==='price'?' on':''), state.sort==='price'?'价格优先':'时间优先');
+    s.addEventListener('click', function(){ state.sort = state.sort==='price'?'time':'price'; paintFilters(); search(); });
+    bar.appendChild(s);
+  }
+
+  function filtered(list){
+    return list.filter(function(t){
+      if (state.kind==='train'){
+        if (state.filter==='高铁') return t.type==='高铁';
+        if (state.filter==='动车') return t.type==='动车';
+        if (state.filter==='直达') return t.type==='直达'||t.type==='普速';
+        if (state.filter==='sleep') return t.classes.some(function(c){ return c.name.indexOf('卧')>=0; });
+      } else {
+        if (state.filter==='direct') return t.stop==='直飞';
+        if (state.filter==='stop') return t.stop!=='直飞';
+        if (state.filter==='business') return t.classes.some(function(c){ return c.name==='商务舱'||c.name==='头等舱'; });
+      }
+      return true;
+    }).sort(function(a,b){
+      if (state.sort==='price') return a.priceFrom-b.priceFrom;
+      return a.dep.localeCompare(b.dep);
+    });
+  }
+
+  function typeCls(t){
+    if (t.type==='高铁') return 'h';
+    if (t.type==='动车') return 'd';
+    return '';
+  }
+
+  function search(){
+    var list = filtered(T.searchRidesTpl(state.kind, state.realId, state.dir, state.date));
+    var p = pair();
+    $('#listTitle').textContent = p.fromCity + ' → ' + p.toCity;
+    $('#listCount').textContent = list.length + ' 个班次 · ' + (state.kind==='train'?'火车':'航班');
+    $('#navTitle').textContent = state.kind==='train'?'火车票 · 机票':'机票';
+    var box = $('#ticketList'); box.innerHTML='';
+
+    if (!list.length){
+      box.innerHTML = '<div class="tk-empty">今天这个方向没有符合条件的班次。<br>换个筛选，或者换一天试试。</div>';
+      return;
+    }
+
+    list.forEach(function(t){
+      var card = el('button','tk');
+      var next = t.next ? '<sup style="font-size:9px;color:var(--c-text-2);margin-left:1px">+1</sup>' : '';
+      var best = t.classes.slice().sort(function(a,b){return a.price-b.price;})[0];
+      var cheap = t.classes.filter(function(c){ return c.name==='二等座'||c.name==='硬座'||c.name==='经济舱'; })[0] || best;
+      card.innerHTML =
+        '<div class="tk-row">'+
+          '<div class="tk-t"><b>'+T.esc(t.dep)+'</b><span>'+T.esc(t.from)+'</span></div>'+
+          '<div class="tk-c"><span>'+T.durationCN(t.dur)+'</span><div class="tk-line"><i></i></div><em'+(t.stop==='直飞'||t.stop==='直达'?' class="gold"':'')+'>'+T.esc(t.stop)+'</em></div>'+
+          '<div class="tk-t ar"><b>'+T.esc(t.arr)+next+'</b><span>'+T.esc(t.to)+'</span></div>'+
+        '</div>'+
+        '<div class="tk-foot">'+
+          '<span class="tk-no">'+T.esc(t.no)+'</span>'+
+          '<span class="tk-type '+typeCls(t)+'">'+T.esc(t.type)+'</span>'+
+          '<span class="tk-seat">'+T.esc(cheap.name)+' ¥'+yuan(cheap.price)+' · '+(cheap.left>10?'有票':'仅剩 '+cheap.left+' 张')+'</span>'+
+          '<span class="tk-price">¥'+yuan(t.priceFrom)+'<small>起</small></span>'+
+        '</div>'+
+        '<span class="tk-buy">选座购票</span>';
+      card.addEventListener('click', function(){ openDetail(t); });
+      box.appendChild(card);
+    });
+  }
+
+  function openDetail(t){
+    var p = pair();
+    var chosen = t.classes.filter(function(c){ return c.name==='二等座'||c.name==='经济舱'; })[0] || t.classes.slice().sort(function(a,b){return a.price-b.price;})[0];
+    var companions = T.dreams();
+    var compKey = companions[0] ? companions[0].key : '';
+    var mask = U.sheet(
+      '<div class="t-sheet-h"><h3>班次详情</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<div class="tkd-top">'+
+        '<div class="td-no"><b>'+T.esc(t.no)+'</b><span class="t-pill '+(state.kind==='train'?'green':'gold')+'">'+T.esc(t.type)+'</span><span class="t-pill">'+T.esc(t.stop)+'</span></div>'+
+        '<h4>'+T.esc(t.dep)+' '+T.esc(t.from)+' → '+T.esc(t.arr)+' '+T.esc(t.to)+'</h4>'+
+        '<p>'+T.esc(t.date) + ' ' + T.weekdayCN(t.date)+' · '+T.durationCN(t.dur)+(t.aircraft?' · '+T.esc(t.aircraft):'')+(t.airline?' · '+T.esc(t.airline):'')+'</p>'+
+      '</div>'+
+      '<div class="tkd-classes" id="clsList"></div>'+
+      '<div class="td-block">'+
+        '<div class="td-row"><span class="lab">乘车人</span><div class="val"><b>'+T.esc(T.me().name)+'</b><small>成人票 · 1 位</small></div></div>'+
+        '<div class="td-row"><span class="lab">同行梦角</span><div class="comp-scroll" id="compRow"></div></div>'+
+      '</div>'+
+      '<div class="td-fee"><span id="feeLabel">票价</span><span id="feeVal"></span></div>'+
+      '<div class="td-total"><span>合计</span><b id="payTotal">¥0.00</b><em>钱包支付</em></div>'+
+      '<div class="t-sheet-acts"><button class="t-btn" id="goPay">支付并出票</button></div>'+
+      '<div class="td-note">出票后可在「我的行程」查看电子票；临近出发会提醒你。</div>',
+      { onOpen: function(mask){
+          var clsBox = mask.querySelector('#clsList');
+          function paintClasses(){
+            clsBox.innerHTML='';
+            t.classes.forEach(function(c){
+              var b = el('button','clsbtn'+(c.name===chosen.name?' on':''));
+              b.innerHTML = '<div class="cn"><b>'+T.esc(c.name)+'</b><span>'+(c.left>10?'余票充足':'仅剩 '+c.left+' 张')+' · '+(state.kind==='train'?'电子客票':'电子登机牌')+'</span></div>'+
+                '<span class="cl">'+(c.name===chosen.name?'已选':'')+'</span><b class="cp">¥'+yuan(c.price)+'</b>';
+              b.addEventListener('click', function(){ chosen=c; paintClasses(); paintTotal(); });
+              clsBox.appendChild(b);
+            });
+          }
+          function fee(){ return state.kind==='flight'?50:0; }
+          function paintTotal(){
+            mask.querySelector('#payTotal').textContent = '¥'+yuan(chosen.price+fee());
+            mask.querySelector('#feeLabel').textContent = fee()?'票价 + 机建燃油':'票价';
+            mask.querySelector('#feeVal').textContent = '¥'+yuan(chosen.price)+(fee()?' + ¥50.00':'');
+          }
+          paintClasses(); paintTotal();
+
+          var compBox = mask.querySelector('#compRow');
+          function compItem(key,name,grad,avatar){
+            var b=el('button','comp'+(compKey===key?' on':''));
+            b.innerHTML=U.avatar({name:name,avatar:avatar||'',grad:grad==null?3:grad})+'<span>'+T.esc(name)+'</span>';
+            b.addEventListener('click', function(){ compKey=key; paintComps(); });
+            return b;
+          }
+          function paintComps(){
+            compBox.innerHTML='';
+            compBox.appendChild(compItem('','独自出行',3,''));
+            companions.forEach(function(d){ compBox.appendChild(compItem(d.key,d.name,d.grad,d.avatar)); });
+          }
+          paintComps();
+
+          mask.querySelector('#goPay').addEventListener('click', function(){
+            var btn=this; if(btn.disabled) return; btn.disabled=true; btn.textContent='出票中…';
+            var comp = companions.filter(function(d){return d.key===compKey;})[0];
+            var dep = new Date(t.date+'T'+t.dep+':00').getTime() + (t.next?86400000:0);
+            var arr = new Date(t.date+'T'+t.arr+':00').getTime() + (t.next?86400000:0);
+            var o = T.createTicket({
+              kind: state.kind, no: t.no, from: t.from, to: t.to, date: t.date, dep: t.dep, arr: t.arr,
+              cls: chosen.name, price: chosen.price + (state.kind==='flight'?50:0),
+              passenger: T.me().name, companion: comp?comp.name:'', qty: 1,
+              seat: '', coach: '', fromCity: t.fromCity, toCity: t.toCity,
+              depAt: dep, arrAt: arr
+            });
+            o.seat = T.seatFor(o);
+            T.updateTicket(o.id, { seat: o.seat });
+            var r = T.payTicket(o.id);
+            U.closeMask(mask);
+            if (!r.ok){
+              U.payFail(r, function(){ retryPay(o.id); });
+              paintOrders();
+              return;
+            }
+            setTimeout(function(){
+              U.toast('出票成功，已加入我的行程');
+              if (comp) T.pushDreamMsg(comp.key, '我把去'+t.to+'的票买好了，'+T.dateCN(t.date)+' '+t.dep+'，到时候一起走。', 'ticket');
+              showEticket(o);
+              paintOrders();
+            }, 220);
+          });
+        }
+      });
+  }
+
+  function retryPay(id){
+    var r = T.payTicket(id);
+    if (!r.ok){ U.payFail(r, function(){ retryPay(id); }); return; }
+    var t = T.tickets().filter(function(x){return x.id===id;})[0];
+    U.toast('支付成功，已出票');
+    if (t) showEticket(t);
+    paintOrders();
+  }
+
+  function qrSvg(seed){
+    var n=0, s=''; function h(sd){ n=(n*31+sd.charCodeAt(0))>>>0; return n; }
+    for (var y=0;y<11;y++) for (var x=0;x<11;x++){
+      var on = (h(String(seed)+x+'-'+y)%3===0) || (x<3&&y<3) || (x>7&&y<3) || (x<3&&y>7);
+      if (on) s += '<rect x="'+x*5+'" y="'+y*5+'" width="5" height="5" fill="#111"/>';
+    }
+    return '<svg viewBox="0 0 55 55">'+s+'</svg>';
+  }
+
+  function showEticket(t){
+    state.lastTicket = t;
+    var kindCN = t.kind==='train'?'火车票':'机票';
+    var mask = U.sheet(
+      '<div class="t-sheet-h"><h3>电子'+kindCN.replace('票','')+'票</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<div class="eticket">'+
+        '<div class="et-head"><div class="et-kicker">WCC · DREAM TRANSIT</div>'+
+          '<h3>'+T.esc(t.from)+' <span style="color:#6f757d;font-size:14px">→</span> '+T.esc(t.to)+'</h3>'+
+          '<p>'+T.esc(t.date)+' · '+T.esc(t.dep)+' 出发 · '+T.esc(t.no)+'</p>'+
+          '<span class="et-stamp">已出票</span>'+
+        '</div>'+
+        '<div class="et-grid">'+
+          '<div><label>乘车人</label><b>'+T.esc(t.passenger)+'</b></div>'+
+          '<div><label>席别 / 舱位</label><b>'+T.esc(t.cls)+'</b></div>'+
+          '<div><label>座位</label><b>'+T.esc(t.seat||T.seatFor(t))+'</b></div>'+
+          '<div><label>同行</label><b>'+T.esc(t.companion||'独自出行')+'</b></div>'+
+        '</div>'+
+        '<div class="et-code"><div class="et-qr">'+qrSvg(t.code)+'</div>'+
+          '<div class="ec"><b>'+T.esc(t.code)+'</b><span>检票码 · 出发前 30 分钟打开本页<br>订单号 '+T.esc(t.id)+'</span></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="t-sheet-acts"><button class="t-btn ghost" data-t-close>完成</button><button class="t-btn" id="previewRemind">出发提醒预览</button></div>'+
+      '<div class="td-note">演示票券，不作为真实乘车凭证。</div>',
+      { onOpen:function(mask){
+          mask.querySelector('#previewRemind').addEventListener('click', function(){ U.closeMask(mask); setTimeout(function(){ remind(t, true); }, 260); });
+        } }
+    );
+  }
+
+  function remind(t, preview){
+    var placeCN = t.kind==='train'?'车站':'机场';
+    var doText = t.kind==='train'?'确认上车':'确认登机';
+    var mask = document.createElement('div');
+    mask.className='t-mask';
+    mask.innerHTML='<div class="t-dialog">'+
+      '<div class="t-dialog-kicker">'+(preview?'DEPARTURE PREVIEW':'DEPARTURE SOON')+'</div>'+
+      '<h3>'+(t.kind==='train'?'该上车了':'该登机了')+'</h3>'+
+      '<p>'+T.esc(t.no)+' · '+T.esc(t.from)+' → '+T.esc(t.to)+'<br>'+T.esc(t.date)+' '+T.esc(t.dep)+' 出发，座位 '+T.esc(t.seat||T.seatFor(t))+'。<br>现在出发去'+placeCN+'还来得及。</p>'+
+      '<div class="t-dialog-acts"><button class="t-btn ghost" data-later>稍后提醒</button><button class="t-btn" data-go>'+doText+'</button></div></div>';
+    document.body.appendChild(mask);
+    requestAnimationFrame(function(){ mask.classList.add('on'); });
+    function close(){ mask.classList.remove('on'); setTimeout(function(){ if(mask.parentNode) mask.parentNode.removeChild(mask); },220); }
+    mask.querySelector('[data-later]').addEventListener('click', function(){ T.snoozeTicket(t.id, 10); close(); U.toast('10 分钟后再提醒你'); });
+    mask.querySelector('[data-go]').addEventListener('click', function(){
+      T.updateTicket(t.id, { status: t.kind==='train'?'boarded':'checkedin', boardedAt: Date.now() });
+      close(); U.toast(t.kind==='train'?'已确认上车，一路顺利':'已确认登机，旅途愉快'); paintOrders();
+    });
+  }
+
+  function statusOf(t){
+    if (t.status==='boarded') return {txt:'已上车', cls:'done'};
+    if (t.status==='checkedin') return {txt:'已登机', cls:'done'};
+    if (!t.paid) return {txt:'待支付', cls:'wait'};
+    return {txt:'待出行', cls:''};
+  }
+
+  function paintOrders(){
+    var list = T.tickets();
+    $('#ordCount').textContent = list.length ? list.length+' 张票' : '';
+    var box = $('#orderList'); box.innerHTML='';
+    if (!list.length){
+      box.innerHTML = '<div class="t-empty" style="padding:30px 20px 34px"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8.5a2 2 0 012-2h12a2 2 0 012 2v1.5a2 2 0 000 4V16a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4z"/></svg></div><h3>还没有行程</h3><p>挑一个班次，买一张去梦里的票。</p></div>';
+      return;
+    }
+    list.slice(0,8).forEach(function(t){
+      var st = statusOf(t);
+      var item = el('div','ord');
+      item.innerHTML='<div class="oi"><b>'+T.esc(t.from)+' → '+T.esc(t.to)+'</b><span>'+T.esc(t.no)+' · '+T.dateCN(t.date)+' '+T.esc(t.dep)+' · '+T.esc(t.cls)+'</span></div>'+
+        '<div class="ost"><em class="'+st.cls+'">'+st.txt+'</em><b>¥'+yuan(t.price)+'</b></div>';
+      box.appendChild(item);
+      var acts = el('div','ord-act');
+      if (!t.paid){
+        var pay = el('button','main','去支付');
+        pay.addEventListener('click', function(){ retryPay(t.id); });
+        acts.appendChild(pay);
+      } else if (t.status==='upcoming'){
+        var tk = el('button','','电子票');
+        tk.addEventListener('click', function(){ showEticket(t); });
+        var rm = el('button','main', t.kind==='train'?'上车提醒':'登机提醒');
+        rm.addEventListener('click', function(){ remind(t, true); });
+        acts.appendChild(tk); acts.appendChild(rm);
+      } else {
+        var tk2 = el('button','','查看票券');
+        tk2.addEventListener('click', function(){ showEticket(t); });
+        acts.appendChild(tk2);
+      }
+      box.appendChild(acts);
+    });
+  }
+
+  function openCity(){
+    var real = T.city(state.realId);
+    var mask = U.sheet(
+      '<div class="t-sheet-h"><h3>选择现实城市</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<p class="t-sheet-p">每个城市都有一条通往自己梦境世界的线路。地图上的地名可以在出行服务里改。</p>'+
+      '<div class="city-list" id="cityList"></div>',
+      { onOpen:function(mask){
+          var box=mask.querySelector('#cityList');
+          T.CITIES.filter(function(c){return !c.dream;}).forEach(function(c){
+            var b=el('button','city-cell'+(c.id===state.realId?' on':''));
+            b.innerHTML='<b>'+T.esc(c.name)+'<i>'+T.esc(c.en)+'</i></b><span>'+T.esc(T.worldFor(c.id).station)+' → '+T.esc(T.worldFor(c.id).dreamStation)+'</span>';
+            b.addEventListener('click', function(){
+              state.realId=c.id; T.setCity(c.id);
+              U.closeMask(mask); paintHeader(); search();
+            });
+            box.appendChild(b);
+          });
+        } }
+    );
+  }
+
+  /* ---------- 事件 ---------- */
+  $('#kindSeg').addEventListener('click', function(e){
+    var b=e.target.closest('button[data-kind]'); if(!b) return;
+    state.kind=b.getAttribute('data-kind'); state.filter='all';
+    this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===b); });
+    paintFilters(); search();
+  });
+  $('#swapBtn').addEventListener('click', function(){
+    state.dir = state.dir==='go'?'back':'go';
+    paintHeader(); search(); U.toast(state.dir==='go'?'已切换：现实 → 梦境':'已切换：梦境 → 现实');
+  });
+  $('#fromCityBtn').addEventListener('click', openCity);
+  $('#toCityBtn').addEventListener('click', openCity);
+  $('#btnOrders').addEventListener('click', function(){ $('#ordersSec').scrollIntoView({behavior:'smooth',block:'start'}); });
+
+  paintDates(); paintHeader(); paintFilters(); search(); paintOrders();
+
+  /* 临近出发自动提醒（本页 30 分钟内） */
+  var lastRemindAt = 0;
+  setInterval(function(){
+    if (Date.now()-lastRemindAt < 60000) return;
+    var t = T.nextTicket();
+    if (!t) return;
+    var dep = Number(t.depAt) || 0;
+    if (!dep) return;
+    var sn = T.snoozeUntil()[t.id] || 0;
+    if (Date.now() > sn && dep - Date.now() <= 30*60000 && dep - Date.now() > -10*60000){
+      lastRemindAt = Date.now(); remind(t,false);
+    }
+  }, 15000);
+  setTimeout(function(){
+    var t=T.nextTicket();
+    if (t && t.paid && (Number(t.depAt)-Date.now())<=30*60000 && (Number(t.depAt)-Date.now())>=-10*60000) remind(t,false);
+  }, 900);
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<link rel="stylesheet" href="night-force.css">
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+

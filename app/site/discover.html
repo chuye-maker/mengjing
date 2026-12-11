@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>发现</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .sec{margin:0 0 8px;border-radius:0;background:var(--c-bg-page);box-shadow:none}
+  .sec + .sec{margin-top:8px}
+  .row{min-height:55px;padding:0 16px;gap:14px}
+  .row + .row::before{left:56px;right:16px}
+  .row .di{width:26px;height:26px;flex:0 0 auto;display:grid;place-items:center;border-radius:0;background:transparent}
+  .row .di svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+  .row .rt{font-size:16px;font-weight:500}
+  .row .rd{font-size:11px;color:var(--c-text-2);margin-top:2px}
+  .row .rv{font-size:12px;color:var(--c-text-2)}
+  .row .dot{width:7px;height:7px;border-radius:50%;background:#fa5151;margin-right:4px}
+  .moments .di{color:#e8a33c}
+  .listen .di{color:#25b97a}
+  .watch .di{color:var(--c-acc-5)}
+  .game .di{color:#9b7ce0}
+  .mall .di{color:#ef6b5a}
+  .takeout .di{color:#f0a23c}
+  .tarot .di{color:#6d7fe0}
+  .gift .di{color:#e36b8f}
+  .cards .di{color:var(--c-brand)}
+  .sec-title{font-size:12px;color:var(--c-text-3);padding:16px 18px 7px}
+  .tabbar{background:var(--c-bg-seam)}
+  #unreadBadge{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <div class="title" style="padding:0 0 0 16px;text-align:left">发现</div>
+    <div class="right">
+      <button id="searchBtn" aria-label="搜索">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 21 21"/></svg>
+      </button>
+      <button id="plusBtn" aria-label="更多">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7.6v8.8M7.6 12h8.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="view">
+    <div class="sec">
+      <div class="row moments" data-act="moments">
+        <span class="di"><svg viewBox="0 0 24 24"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.6"/><circle cx="8.4" cy="9.6" r="1.7"/><path d="M3.8 17.2l4.6-4.1 3.1 2.7 3.5-3.2 5 4.6"/></svg></span>
+        <span class="rm"><span class="rt">朋友圈</span></span>
+        <span class="rv" id="momentsHint"></span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+      <div class="row listen" data-act="listen">
+        <span class="di"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg></span>
+        <span class="rm"><span class="rt">一起听</span><span class="rd">和 TA 听同一首歌，退出去也会继续放</span></span>
+        <span class="rv" id="listenHint">本地 / 在线</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+      <div class="row watch" data-act="watch">
+        <span class="di"><svg viewBox="0 0 24 24"><rect x="3.2" y="4.8" width="17.6" height="14.4" rx="2.6"/><path d="M9.6 9l5.2 3-5.2 3z"/></svg></span>
+        <span class="rm"><span class="rt">一起看</span><span class="rd">开一个房间，边看边聊</span></span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="row tarot" data-act="tarot">
+        <span class="di"><svg viewBox="0 0 24 24"><path d="M12 3.2l1.8 4.6 4.6 1.8-4.6 1.8L12 16l-1.8-4.6L5.6 9.6l4.6-1.8z"/><path d="M18.6 15.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></span>
+        <span class="rm"><span class="rt">塔罗牌</span><span class="rd">问一件正在发生的事</span></span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+    </div>
+
+    <div class="sec-title">生活服务</div>
+    <div class="sec">
+      <div class="row mall" data-act="mall">
+        <span class="di"><svg viewBox="0 0 24 24"><path d="M5 8.8h14l-1 11.6H6z"/><path d="M8.6 8.8V7.2a3.4 3.4 0 016.8 0v1.6"/></svg></span>
+        <span class="rm"><span class="rt">商城</span><span class="rd">周边与好物</span></span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+      <div class="row gift" data-act="gift">
+        <span class="di"><svg viewBox="0 0 24 24"><rect x="3.4" y="8.8" width="17.2" height="11.2" rx="1.8"/><path d="M3.4 12.8h17.2M12 8.8v11.2M8.2 8.8c-2 0-3.2-1-3.2-2.3C5 5 6.6 4 8 4c2.6 0 4 2.7 4 4.8M15.8 8.8c2 0 3.2-1 3.2-2.3C19 5 17.4 4 16 4c-2.6 0-4 2.7-4 4.8"/></svg></span>
+        <span class="rm"><span class="rt">梦境礼物</span><span class="rd">送 TA 一份心意</span></span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+      <div class="row takeout" data-act="takeout">
+        <span class="di"><svg viewBox="0 0 24 24"><path d="M4.2 10.5h15.6a7.8 7.8 0 01-15.6 0z"/><path d="M8 10.5c0-3 1.6-5 4-5s4 2 4 5M4.8 18.6h14.4"/></svg></span>
+        <span class="rm"><span class="rt">外卖</span><span class="rd">点一份一起吃的</span></span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+    </div>
+
+    <div class="sec-title">字卡与工作台</div>
+    <div class="sec">
+      <div class="row cards" data-act="cards">
+        <span class="di"><svg viewBox="0 0 24 24"><rect x="4" y="5.6" width="12" height="14" rx="2.2"/><path d="M8 3.2h9.2a1.8 1.8 0 011.8 1.8v12"/></svg></span>
+        <span class="rm"><span class="rt">字卡库</span><span class="rd">分类、导入、触发词测试台</span></span>
+        <span class="rv" id="cardHint"></span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+    </div>
+    <div style="height:16px"></div>
+  </main>
+
+  <nav class="tabbar">
+    <a href="wechat-page1-v7.html">
+      <span class="bdg" id="unreadBadge">0</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 11.4c0 3.7-3.6 6.7-8 6.7-1 0-2-.2-2.9-.5L4.6 19l1.4-3.5A6.4 6.4 0 014 11.4c0-3.7 3.6-6.7 8-6.7s8 3 8 6.7z"/></svg>
+      <span>微信</span>
+    </a>
+    <a href="contacts.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9.4" cy="8" r="3.4"/><path d="M3.4 19c0-2.9 2.7-4.6 6-4.6s6 1.7 6 4.6M16.6 5.2a3.4 3.4 0 010 6.6M17.4 14.8c2.1.4 3.6 1.9 3.6 4.2"/></svg>
+      <span>通讯录</span>
+    </a>
+    <a class="on" href="discover.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.8"/><path d="M15.4 8.6l-2.2 4.6-4.6 2.2 2.2-4.6z"/></svg>
+      <span>发现</span>
+    </a>
+    <a href="me.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 19.4c0-3.4 3.2-5.7 7.2-5.7s7.2 2.3 7.2 5.7"/></svg>
+      <span>我</span>
+    </a>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="mask" id="moreMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>发现页管理</h3>
+    <p>只保留你正在用的入口；关闭后仍可从「我 · 服务」重新打开。</p>
+    <div id="switchList"></div>
+    <div class="acts"><button class="btn ghost" data-close>完成</button></div>
+  </div>
+</div>
+
+<script src="migrate-old.js?v=7"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+  var toastTimer=null;
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1800);}
+  var SW_KEY='wcc_discover_switches_v1';
+  function sw(){try{var v=JSON.parse(localStorage.getItem(SW_KEY)||'null');return v&&typeof v==='object'?v:{};}catch(e){return {};}}
+  function on(id){return sw()[id]!==false;}
+  function setOn(id,v){var s=sw();s[id]=!!v;try{localStorage.setItem(SW_KEY,JSON.stringify(s));}catch(e){}paintVisible();}
+  var NAMES={moments:'朋友圈',listen:'一起听',watch:'一起看',tarot:'塔罗牌',mall:'商城',gift:'梦境礼物',takeout:'外卖',cards:'字卡库'};
+  var CLEAR_KEYS={moments:['wechat_moments','wcc_moments_cleared'],listen:['wcc_player_state_v1','wcc_float_lyrics'],watch:['wcc_watch_state_v1'],tarot:['wcc_tarot_v1','wcc_tarot_pref_v1'],mall:['wcc_orders_v1'],gift:['wcc_orders_v1'],takeout:['wcc_orders_v1'],cards:['wcc_card_trans_v1']};
+  var CLEAR_FLAGS={moments:['wcc_moments_cleared']};
+  var CLEAR_DB={tarot:['wcc_tarot_db']};
+  function paintVisible(){
+    document.querySelectorAll('[data-act]').forEach(function(el){
+      var a=el.getAttribute('data-act');
+      el.style.display=on(a)?'':'none';
+    });
+    document.querySelectorAll('.sec-title').forEach(function(title){
+      var sec=title.nextElementSibling;
+      if(!sec) return;
+      var any=false;
+      sec.querySelectorAll('[data-act]').forEach(function(el){ if(on(el.getAttribute('data-act'))) any=true; });
+      title.style.display=any?'':'none';
+      sec.style.display=any?'':'none';
+    });
+  }
+  function paintHints(){
+    try{
+      var st=JSON.parse(localStorage.getItem('wcc_cards_v2')||'null');
+      var n=st&&Array.isArray(st.cards)?st.cards.length:0;
+      $('cardHint').textContent=n?n+' 张':'去整理';
+    }catch(e){}
+    try{
+      var dr=JSON.parse(localStorage.getItem('wechat_dreams')||'[]');
+      $('momentsHint').textContent=(Array.isArray(dr)&&dr.length)?dr.length+' 个朋友':'';
+    }catch(e){}
+    try{
+      var ps=JSON.parse(localStorage.getItem('wcc_player_state_v1')||'null');
+      $('listenHint').textContent=ps&&ps.playing?'正在播放':'本地 / 在线';
+    }catch(e){}
+  }
+  var routes={moments:'moments.html',listen:'music.html',watch:'watch.html',tarot:'tarot.html',mall:'shop.html?mode=mall',gift:'gift.html',takeout:'takeout.html',cards:'contacts.html'};
+  document.querySelectorAll('[data-act]').forEach(function(el){
+    el.addEventListener('click',function(){var a=el.getAttribute('data-act');if(routes[a])location.href=routes[a];});
+  });
+  $('searchBtn').addEventListener('click',function(){location.href='contacts.html';});
+  $('plusBtn').addEventListener('click',openManage);
+  function openManage(){
+    var box=$('switchList');box.innerHTML='';
+    Object.keys(NAMES).forEach(function(id){
+      var row=document.createElement('div');row.className='switch-row';row.style.cssText='display:flex;align-items:center;min-height:52px;padding:0 18px;gap:12px;border-bottom:.5px solid rgba(255,255,255,.06)';
+      var t=document.createElement('span');t.style.cssText='flex:1;font-size:14px';t.textContent=NAMES[id];
+      var clr=document.createElement('button');clr.textContent='清除';clr.style.cssText='border:0;background:transparent;color:var(--c-text-2);font-size:11px;padding:8px 2px';
+      clr.addEventListener('click',function(){
+        if(!confirm('清除「'+NAMES[id]+'」在本机保存的数据？此操作不可恢复。')) return;
+        (CLEAR_KEYS[id]||[]).forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+        (CLEAR_FLAGS[id]||[]).forEach(function(k){ try{ localStorage.setItem(k,'1'); }catch(e){} });
+        (CLEAR_DB[id]||[]).forEach(function(db){ try{ indexedDB.deleteDatabase(db); }catch(e){} });
+        toast('已清除：'+NAMES[id]);paintHints();
+      });
+      var s=document.createElement('button');s.className='sw'+(on(id)?' on':'');s.setAttribute('aria-label',NAMES[id]);
+      s.addEventListener('click',function(){var v=!on(id);setOn(id,v);s.classList.toggle('on',v);toast((v?'已开启：':'已关闭：')+NAMES[id]);});
+      row.appendChild(t);row.appendChild(clr);row.appendChild(s);box.appendChild(row);
+    });
+    $('moreMask').classList.add('on');
+  }
+  document.querySelectorAll('.mask').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on');});});
+  document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('.mask').classList.remove('on');});});
+  try{
+    var sum=JSON.parse(localStorage.getItem('wechat_home_summary')||'{}');var total=0;
+    Object.keys(sum).forEach(function(k){total+=parseInt(sum[k],10)||0;});
+    if(total>0){var b=$('unreadBadge');b.style.display='';b.textContent=total>99?'99+':total;}
+  }catch(e){}
+  paintVisible();paintHints();
+})();
+</script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+
+

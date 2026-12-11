@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>他的作息与时间感知</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Ccircle cx='16' cy='16' r='9' stroke='%23fff' stroke-width='2.2' fill='none'/%3E%3Cpath d='M16 7c4 3 4 15 0 18M7 16h18' stroke='%23fff' stroke-width='1.8' fill='none'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .scroll{padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+  .hero{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:14px 13px;margin-bottom:12px}
+  .hero b{display:block;font-size:14px;margin-bottom:6px}
+  .hero p{margin:0;font-size:11.5px;color:var(--c-text-2);line-height:1.8}
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:6px 13px 10px;margin-bottom:12px}
+  .sec h3{margin:10px 0 2px;font-size:13px;font-weight:600}
+  .clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+  .clk{background:var(--c-bg-panel);border-radius:12px;padding:11px 12px}
+  .clk small{display:block;font-size:10px;color:var(--c-text-3);margin-bottom:5px}
+  .clk b{display:block;font-size:23px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .clk i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-2);margin-top:5px;line-height:1.5}
+  .rw{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:.5px solid var(--c-line)}
+  .rw:first-of-type{border-top:0}
+  .rw .tx{flex:1;min-width:0}
+  .rw .tx b{display:block;font-size:13px;font-weight:500}
+  .rw .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.55}
+  .sw{width:44px;height:26px;border-radius:14px;background:var(--c-bg-press);position:relative;flex:0 0 auto;transition:.16s}
+  .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.16s}
+  .sw.on{background:var(--c-brand)}
+  .sw.on::after{transform:translateX(18px)}
+  .field{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:.5px solid var(--c-line)}
+  .field label{font-size:12.5px;color:var(--c-text-2);width:86px;flex:0 0 auto}
+  .field input[type=time]{flex:1;min-width:0;height:38px;border-radius:9px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text);padding:0 10px;font-size:13px;font-family:inherit}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+  .quick button{flex:1 1 auto;min-width:96px;height:34px;border-radius:9px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text-2);font-size:11.5px;font-family:inherit}
+  .quick button:active{background:var(--c-bg-press)}
+  .hintbar{font-size:10.5px;color:var(--c-text-3);line-height:1.75;padding:6px 2px 4px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">他的作息与时间感知</div>
+    <div class="sp"></div>
+  </header>
+  <main class="scroll">
+    <div class="hero">
+      <b>两套时间同时在跑</b>
+      <p>他的时间和作息按「地区与时区」里设的那个时区走（12 点吃午饭、傍晚吃饭、23:30 睡觉都在他那边算）；同时他知道你这边现在几点、这个点你大概在做什么，所以深夜会催你睡，饭点会问你吃没吃。</p>
+    </div>
+
+    <section class="sec">
+      <h3>此刻</h3>
+      <div class="clocks">
+        <div class="clk"><small id="myLabel">你这边</small><b id="myClock">--:--</b><i id="myDoing">—</i></div>
+        <div class="clk"><small id="hisLabel">他那边</small><b id="hisClock">--:--</b><i id="hisDoing">—</i></div>
+      </div>
+      <div class="hintbar" id="tzHint"></div>
+    </section>
+
+    <section class="sec">
+      <h3>睡觉时间</h3>
+      <div class="rw">
+        <span class="tx"><b>睡着时不回消息</b><i>这段时间他既不回复，也不会主动发消息；你发的消息会留着，他醒来补一句。</i></span>
+        <span class="sw" id="swSleep"></span>
+      </div>
+      <div class="field"><label>开始睡</label><input type="time" id="fromTime" step="300"></div>
+      <div class="field"><label>起床</label><input type="time" id="toTime" step="300"></div>
+      <div class="quick">
+        <button data-q="23:30|07:00">23:30 – 07:00</button>
+        <button data-q="22:00|06:00">22:00 – 06:00</button>
+        <button data-q="01:00|09:00">01:00 – 09:00</button>
+      </div>
+      <div class="hintbar">时间都按他那边算。设置会立刻生效，回到聊天就能看到。</div>
+    </section>
+
+    <section class="sec">
+      <h3>他的作息</h3>
+      <div class="rw"><span class="tx"><b>固定节奏</b><i>09:00 开始忙 · 12:00 午饭 · 13:00 午休 · 18:00 晚饭 · 22:00 之后准备睡</i></span></div>
+      <div class="rw"><span class="tx"><b>他知道你这边</b><i>你这边深夜、清早、饭点时，他的话会带上一句提醒，不是固定脚本。</i></span></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="region-data.js?v=1"></script>
+<script src="time-sense.js?v=1"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var KEY = '';
+  try{
+    KEY = decodeURIComponent((location.search.match(/[?&]name=([^&]*)/)||[])[1] || '');
+  }catch(e){ KEY = ''; }
+  if(!KEY){
+    try{ KEY = JSON.parse(localStorage.getItem('wcc_region_active') || '""') || ''; }catch(e){ KEY = ''; }
+  }
+  if(!KEY){
+    try{
+      var a = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+      KEY = (a[0] && (a[0].key || a[0].name)) || '梦角';
+    }catch(e){ KEY = '梦角'; }
+  }
+
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+  var T = window.WCCTimeSense;
+  var R = window.WCCRegion;
+
+  function paint(){
+    if(!T) return;
+    var c = T.cfg(KEY);
+    $('#myLabel').textContent = '你这边 · ' + (T.myTz() || '');
+    $('#hisLabel').textContent = '他那边 · ' + (T.hisTz(KEY) || '');
+    $('#myClock').textContent = T.myClock();
+    $('#hisClock').textContent = T.hisClock(KEY);
+    $('#myDoing').textContent = '这个点你' + T.myDoing();
+    $('#hisDoing').textContent = (T.isSleeping(KEY) ? '睡觉中' : '这个点他' + T.hisDoing(KEY));
+    $('#swSleep').classList.toggle('on', !!c.on);
+    $('#fromTime').value = c.from;
+    $('#toTime').value = c.to;
+    var label = '';
+    try{ label = R ? R.regionOfDream(KEY).label : ''; }catch(e){ label = ''; }
+    $('#tzHint').textContent = '他那边按「' + (label || '未设置地区') + '」算时间' + (T.hisTz(KEY) === T.myTz() ? '（和你同时区）' : '（和你不是同一个时区）') + '。要改地区去「朋友资料 → 地区与时区」。';
+  }
+
+  $('#swSleep').addEventListener('click', function(){
+    var c = T.cfg(KEY);
+    var next = T.save(KEY, { on: !c.on });
+    paint();
+    toast(next.on ? '已开启：睡觉时间不回消息' : '已关闭：任何时间都会回');
+  });
+  $('#fromTime').addEventListener('change', function(){
+    if(!this.value) return;
+    T.save(KEY, { from: this.value }); paint(); toast('睡觉时间已改为 ' + this.value + ' 开始');
+  });
+  $('#toTime').addEventListener('change', function(){
+    if(!this.value) return;
+    T.save(KEY, { to: this.value }); paint(); toast('起床时间已改为 ' + this.value);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-q]'), function(b){
+    b.addEventListener('click', function(){
+      var p = b.getAttribute('data-q').split('|');
+      T.save(KEY, { from: p[0], to: p[1], on: true });
+      paint(); toast('已设为 ' + p[0] + ' – ' + p[1]);
+    });
+  });
+  $('#backBtn').addEventListener('click', function(){
+    var back = 'profile.html?name=' + encodeURIComponent(KEY);
+    if(window.WCCNav) WCCNav.back(back); else location.href = back;
+  });
+
+  paint();
+  setInterval(paint, 20000);
+  window.__schedule = { key: KEY, cfg: function(){ return T.cfg(KEY); }, sleeping: function(){ return T.isSleeping(KEY); } };
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

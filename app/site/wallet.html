@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>钱包</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:8px 0 12px}
+  .q{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 2px;border-radius:10px}
+  .q:active{background:rgba(255,255,255,.05)}
+  .q .i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff}
+  .q .i svg{width:23px;height:23px}
+  .q .l{font-size:11px;color:var(--c-text)}
+  .filters{display:flex;gap:7px;padding:12px 14px 4px}
+  .tx{display:flex;align-items:center;gap:12px;padding:13px 14px;position:relative}
+  .tx + .tx::before{content:"";position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--line)}
+  .tx .ti{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto}
+  .tx .ti svg{width:18px;height:18px}
+  .tx .tm{flex:1;min-width:0}
+  .tx .t1{font-size:13.5px;color:var(--c-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tx .t2{font-size:10.5px;color:var(--fg3);margin-top:4px}
+  .tx .amt{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .tx .amt.in{color:var(--c-acc-1)}
+  .tx .amt.out{color:var(--c-text-strong)}
+  .mode-tabs{display:flex;gap:8px;padding:8px 16px 0}
+  .mode-tabs button{flex:1;height:37px;border-radius:9px;background:rgba(255,255,255,.055);font-size:12.5px;color:var(--c-text-2);border:.5px solid transparent}
+  .mode-tabs button.on{background:rgba(7,193,96,.13);border-color:rgba(7,193,96,.35);color:var(--c-acc-1)}
+  .amtbox{display:flex;align-items:center;gap:6px;padding:13px 16px 4px}
+  .amtbox .cur{font-size:23px;font-weight:600}
+  .amtbox input{flex:1;font-size:29px;font-weight:650;font-variant-numeric:tabular-nums;padding:2px 0}
+  .presets{display:flex;gap:8px;padding:8px 16px 6px}
+  .presets button{flex:1;height:34px;border-radius:8px;background:var(--card2);font-size:12px}
+  .presets button:active{background:rgba(7,193,96,.15)}
+  .warn{color:var(--c-acc-6);font-size:11.5px;line-height:1.6;padding:2px 16px 6px;min-height:20px}
+  .payrow{display:flex;align-items:center;gap:11px;padding:12px 16px}
+  .payrow .avatar{width:34px;height:34px}
+  .payrow .nm{flex:1;font-size:13.5px}
+  .payrow select{background:var(--card2);border:.5px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">钱包</div>
+    <div class="right"><button class="txt" id="btnLedger">账单</button></div>
+  </header>
+  <div class="view" id="ledgerAnchor">
+    <div class="hero" style="margin-top:12px">
+      <div class="lb">零钱余额</div>
+      <div class="bal" id="bal">¥0.00</div>
+      <div class="acts"><button id="btnRecharge">充值</button><button id="btnWithdraw">提现</button></div>
+    </div>
+
+    <div class="sec" style="margin-top:10px">
+      <div class="quick">
+        <button class="q" data-quick="pay"><span class="i" style="background:linear-gradient(145deg,#25c26a,#079a4b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM14 14h2v2M18 14v4M14 19.5h5"/></svg></span><span class="l">收付款</span></button>
+        <button class="q" data-quick="transfer"><span class="i" style="background:linear-gradient(145deg,#5bb6f0,#2e7ec9)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 7h11l-2.6-2.6M17 17H6l2.6 2.6"/><path d="M7 7l-2.6 2.6M17 17l2.6-2.6"/></svg></span><span class="l">转账</span></button>
+        <button class="q" data-quick="red"><span class="i" style="background:linear-gradient(145deg,#f06a73,#c62f43)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10c2.5 2 5 2.8 8 2.8s5.5-.8 8-2.8M12 12.6v3.2"/></svg></span><span class="l">红包</span></button>
+        <button class="q" data-go="shop.html?mode=mall"><span class="i" style="background:linear-gradient(145deg,#f78b6d,#db4a41)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 9h14l-1.2 11H6.2z"/><path d="M8.4 9V7.4a3.6 3.6 0 017.2 0V9"/></svg></span><span class="l">商城</span></button>
+        <button class="q" data-go="takeout.html"><span class="i" style="background:linear-gradient(145deg,#ffb35c,#e07a20)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 10h14l-1.2 9H6.2zM8 10V8a4 4 0 018 0v2"/><path d="M9.5 14h5"/></svg></span><span class="l">外卖</span></button>
+        <button class="q" data-quick="in"><span class="i" style="background:linear-gradient(145deg,#7dc7a4,#2c8d61)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v12M7.6 11.6L12 16l4.4-4.4M5 20h14"/></svg></span><span class="l">收款</span></button>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 16px 2px">
+      <span style="font-size:12px;color:#8b8f96">收支记录</span>
+      <button id="btnClearFilter" style="font-size:11px;color:#6f737a">全部</button>
+    </div>
+    <div class="filters">
+      <button class="chip on" data-filter="all">全部</button>
+      <button class="chip" data-filter="in">收入</button>
+      <button class="chip" data-filter="out">支出</button>
+    </div>
+    <div class="sec" id="ledger" style="margin-top:8px"></div>
+    <div style="height:24px"></div>
+  </div>
+</div>
+
+<div class="mask" id="amtMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="amtTitle">充值</h3>
+    <p id="amtTip">金额只保存在本机浏览器，用于站内消费演示。</p>
+    <div class="amtbox"><span class="cur">¥</span><input id="amtInput" inputmode="decimal" placeholder="0.00"></div>
+    <div class="presets" id="presets"></div>
+    <div class="warn" id="amtWarn"></div>
+    <div class="acts"><button class="btn ghost" data-close>取消</button><button class="btn" id="amtOk">确认</button></div>
+  </div>
+</div>
+
+<div class="mask" id="payMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="payTitle">转账</h3>
+    <div class="mode-tabs" id="dirTabs"><button class="on" data-dir="out">我发出</button><button data-dir="in">我收到</button></div>
+    <div class="payrow"><span class="avatar sm" id="payAv">梦</span><span class="nm">对象</span><select id="payPeer"></select></div>
+    <div class="amtbox"><span class="cur">¥</span><input id="payAmt" inputmode="decimal" placeholder="0.00"></div>
+    <div class="presets" id="payPresets"></div>
+    <div class="warn" id="payWarn"></div>
+    <div class="acts"><button class="btn ghost" data-close>取消</button><button class="btn" id="payOk">确认</button></div>
+  </div>
+</div>
+
+<div class="mask" id="qrMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>收付款</h3>
+    <p>本站演示二维码，不连接真实支付账户。</p>
+    <div style="display:grid;place-items:center;padding:4px 0 10px"><div id="qrBox" style="width:196px;height:196px;border-radius:14px;background:#fff;display:grid;place-items:center"></div></div>
+    <div class="acts"><button class="btn ghost" data-close>关闭</button></div>
+  </div>
+</div>
+
+<div class="mask" id="emptyMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>余额不足</h3>
+    <p id="emptyTip">这次消费还差一点，先充值再继续。</p>
+    <div class="acts"><button class="btn ghost" data-close>再想想</button><button class="btn" id="emptyGo">去充值</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="wallet.js"></script>
+<script src="me-store.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(s){return document.querySelector(s);};
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+  var Q=new URLSearchParams(location.search);
+  var filter='all', mode='recharge', payMode='transfer', payDir='out';
+  var toastTimer=null;
+  function toast(t){var el=$('.toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on');},1800);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function fmtTime(ts){ var d=new Date(ts||Date.now()); function p(n){return String(n).padStart(2,'0');} return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function dreams(){ try{var a=JSON.parse(localStorage.getItem('wechat_dreams')||'[]'); return Array.isArray(a)?a.filter(function(x){return x&&!x.isGroup;}):[];}catch(e){return [];} }
+  function paint(){
+    $('#bal').textContent='¥'+WCCWallet.format(WCCWallet.balance());
+    var led=WCCWallet.get().ledger||[];
+    var rows=led.filter(function(x){ if(filter==='in') return x.amount>0; if(filter==='out') return x.amount<0; return true; });
+    var box=$('#ledger'); box.innerHTML='';
+    if(!rows.length){ box.innerHTML='<div class="empty">还没有记录。<br>充值或用钱包消费后，会在这里留下明细。</div>'; return; }
+    rows.forEach(function(x){
+      var row=document.createElement('div'); row.className='tx';
+      var cls=x.amount>0?'in':'out';
+      var iconBg=x.amount>0?'linear-gradient(145deg,#4fc98b,#1f8c5b)':'linear-gradient(145deg,#8d939e,#5b616c)';
+      var icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 4v13M7.8 12.2L12 16.4l4.2-4.2M5 20h14"/></svg>';
+      if(x.type==='red_out'||x.type==='red_in') icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10c2.5 2 5 2.8 8 2.8s5.5-.8 8-2.8"/></svg>';
+      if(x.type==='transfer_out'||x.type==='transfer_in') icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 7h11l-2.6-2.6M17 17H6l2.6 2.6"/></svg>';
+      if(x.type==='mall'||x.type==='takeout') icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 9h14l-1.2 11H6.2z"/><path d="M8.4 9V7.4a3.6 3.6 0 017.2 0V9"/></svg>';
+      row.innerHTML='<span class="ti" style="background:'+iconBg+';color:#fff">'+icon+'</span><span class="tm"><span class="t1">'+esc(x.title||WCCWallet.label(x.type))+'</span><span class="t2">'+WCCWallet.label(x.type)+' · '+fmtTime(x.ts)+'</span></span><span class="amt '+cls+'">'+(x.amount>0?'+':'')+WCCWallet.format(x.amount)+'</span>';
+      box.appendChild(row);
+    });
+  }
+  function openAmt(m, title, tip){
+    mode=m; $('#amtTitle').textContent=title; $('#amtTip').textContent=tip;
+    $('#amtInput').value=''; $('#amtWarn').textContent='';
+    var ps=$('#presets'); ps.innerHTML='';
+    var vals=m==='withdraw'?[10,20,50]:[10,30,50,100];
+    vals.forEach(function(v){ var b=document.createElement('button'); b.textContent='¥'+v; b.addEventListener('click',function(){ $('#amtInput').value=v; }); ps.appendChild(b); });
+    $('#amtMask').classList.add('on'); setTimeout(function(){$('#amtInput').focus();},180);
+  }
+  $('#btnRecharge').addEventListener('click',function(){ openAmt('recharge','充值','金额只保存在本机浏览器，用于站内消费演示。'); });
+  $('#btnWithdraw').addEventListener('click',function(){ openAmt('withdraw','提现','从零钱余额中取出，减少可用余额。'); });
+  $('#amtOk').addEventListener('click',function(){
+    var n=Number($('#amtInput').value); if(!(n>0)){ $('#amtWarn').textContent='请输入大于 0 的金额'; return; }
+    if(mode==='recharge'){ var r=WCCWallet.recharge(n,'充值到零钱'); if(!r.ok){$('#amtWarn').textContent=r.message;return;} toast('已充值 ¥'+WCCWallet.format(n)); }
+    else { var r2=WCCWallet.spend(n,'提现到银行卡','spend'); if(!r2.ok){ if(r2.insufficient){ $('#amtMask').classList.remove('on'); showEmpty(r2); return; } $('#amtWarn').textContent=r2.message; return;} toast('已提现 ¥'+WCCWallet.format(n)); }
+    $('#amtMask').classList.remove('on'); paint();
+  });
+  function showEmpty(r){ $('#emptyTip').textContent='当前余额 ¥'+WCCWallet.format(r.balance)+'，还差 ¥'+WCCWallet.format(r.need)+'。先充值再继续。'; $('#emptyMask').classList.add('on'); }
+  $('#emptyGo').addEventListener('click',function(){ $('#emptyMask').classList.remove('on'); openAmt('recharge','充值','先补上差额，再继续这次消费。'); });
+
+  function fillPeers(){
+    var ds=dreams(); var sel=$('#payPeer'); sel.innerHTML='';
+    if(!ds.length){ var o=document.createElement('option'); o.value=''; o.textContent='还没有梦角，先去创建'; sel.appendChild(o); }
+    ds.forEach(function(d){ var o=document.createElement('option'); o.value=d.key||d.name; o.textContent=d.name||d.key; sel.appendChild(o); });
+    paintPeerAv();
+  }
+  function paintPeerAv(){
+    var v=$('#payPeer').value; var ds=dreams(); var d=ds.filter(function(x){return (x.key||x.name)===v;})[0];
+    var el=$('#payAv'); el.className='avatar sm';
+    if(d&&d.avatar){ el.innerHTML='<img src="'+esc(d.avatar)+'" alt="">'; el.style.background=''; }
+    else { el.textContent=String(v||'梦角').slice(-1); el.style.background=WCCMe.avatarStyle({grad:d&&d.grad!=null?d.grad:3}); }
+  }
+  function openPay(m){
+    payMode=m; payDir='out'; $('#payTitle').textContent=m==='red'?'发红包':'转账';
+    $$('#dirTabs button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-dir')==='out'); });
+    fillPeers(); $('#payAmt').value=''; $('#payWarn').textContent='';
+    var ps=$('#payPresets'); ps.innerHTML='';
+    [5.2,13.14,52,88].forEach(function(v){ var b=document.createElement('button'); b.textContent='¥'+v; b.addEventListener('click',function(){$('#payAmt').value=v;}); ps.appendChild(b); });
+    $('#payMask').classList.add('on');
+  }
+  $$('[data-quick]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=b.getAttribute('data-quick');
+      if(k==='pay'){ buildQr(); $('#qrMask').classList.add('on'); }
+      else if(k==='in'){ payMode='transfer'; payDir='in'; openPay('transfer'); $$('#dirTabs button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-dir')==='in');}); }
+      else openPay(k);
+    });
+  });
+  $$('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ location.href=b.getAttribute('data-go'); }); });
+  $$('#dirTabs button').forEach(function(b){ b.addEventListener('click',function(){ payDir=b.getAttribute('data-dir'); $$('#dirTabs button').forEach(function(x){x.classList.toggle('on',x===b);}); }); });
+  $('#payPeer').addEventListener('change',paintPeerAv);
+  $('#payOk').addEventListener('click',function(){
+    var n=Number($('#payAmt').value); if(!(n>0)){ $('#payWarn').textContent='请输入大于 0 的金额'; return; }
+    var peer=$('#payPeer').value;
+    if(!peer){ $('#payWarn').textContent='还没有梦角，先去创建梦角'; return; }
+    var r=payMode==='red'?WCCWallet.redPacket(n,peer,payDir):WCCWallet.transfer(n,peer,payDir);
+    if(!r.ok){
+      if(r.insufficient){ $('#payMask').classList.remove('on'); showEmpty(r); return; }
+      $('#payWarn').textContent=r.message; return;
+    }
+    $('#payMask').classList.remove('on'); toast((payMode==='red'?'红包':'转账')+'已记录 ¥'+WCCWallet.format(n)); paint();
+  });
+  $$('.filters [data-filter]').forEach(function(b){ b.addEventListener('click',function(){ filter=b.getAttribute('data-filter'); $$('.filters [data-filter]').forEach(function(x){x.classList.toggle('on',x===b);}); paint(); }); });
+  $('#btnLedger').addEventListener('click',function(){ $('#ledger').scrollIntoView({behavior:'smooth'}); });
+  $('#btnClearFilter').addEventListener('click',function(){ filter='all'; $$('.filters [data-filter]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-filter')==='all');}); paint(); toast('已显示全部记录'); });
+  $$('.mask').forEach(function(m){ m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on');}); });
+  $$('[data-close]').forEach(function(b){ b.addEventListener('click',function(){b.closest('.mask').classList.remove('on');}); });
+  $('#back').addEventListener('click',function(){ if(history.length>1)history.back(); else location.href='me.html'; });
+  function buildQr(){
+    var box=$('#qrBox'); box.innerHTML=''; var c=document.createElement('canvas'); c.width=c.height=380; var ctx=c.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,380,380); var n=25, cell=12, pad=28;
+    for(var y=0;y<n;y++)for(var x=0;x<n;x++){ var h=(x*67+y*149+x*y*5)%13; if(h<6){ctx.fillStyle='#111';ctx.fillRect(pad+x*cell,pad+y*cell,cell,cell);} }
+    ctx.fillStyle='#07c160'; ctx.fillRect(148,148,84,84); c.style.width='100%'; c.style.height='100%'; box.appendChild(c);
+  }
+  WCCWallet.onChange(function(){ paint(); });
+  paint();
+  if(Q.get('mode')==='red') setTimeout(function(){ openPay('red'); },350);
+  if(Q.get('mode')==='transfer') setTimeout(function(){ openPay('transfer'); },350);
+  if(location.hash==='#ledger') setTimeout(function(){ $('#ledger').scrollIntoView(); },200);
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

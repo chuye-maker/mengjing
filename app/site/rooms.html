@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>梦境房间</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<link rel="stylesheet" href="travel.css">
+<style>
+  html,body{background:var(--c-bg-seam)}
+  .rm-page{padding:0 0 28px}
+  .rm-hero{padding:18px 16px 20px;background:
+    radial-gradient(120% 100% at 90% -10%,rgba(180,142,214,.2),transparent 58%),
+    radial-gradient(90% 80% at 0% 0%,rgba(242,196,119,.1),transparent 55%),
+    var(--grad-hero2);border-bottom:.5px solid rgba(255,255,255,.06);position:relative;overflow:hidden}
+  .rm-hero::after{content:"";position:absolute;right:-40px;top:-30px;width:180px;height:180px;border-radius:50%;border:1px solid rgba(255,255,255,.06)}
+  .rm-hero .kick{font-size:9px;letter-spacing:2.4px;color:#918b9d}
+  .rm-hero h2{font-size:22px;font-weight:650;letter-spacing:.4px;line-height:1.32;margin-top:8px}
+  .rm-hero h2 em{font-style:normal;color:var(--c-acc-7)}
+  .rm-hero p{font-size:10.5px;color:var(--c-text-2);line-height:1.7;margin-top:7px;max-width:290px}
+  .rm-sec{padding:15px 12px 0}
+  .rm-sech{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 9px}
+  .rm-sech h3{font-size:14.5px;font-weight:600}
+  .rm-sech span{font-size:10px;color:var(--c-text-2)}
+  .rm-card{background:var(--c-bg-page);border:.5px solid rgba(255,255,255,.065);border-radius:16px;overflow:hidden;margin-bottom:11px}
+  .rm-cover{height:172px;position:relative;overflow:hidden;background:var(--c-bg-seam)}
+  .rm-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,10,.08) 0%,rgba(9,11,13,.2) 40%,rgba(13,15,18,.96) 100%)}
+  .rm-cover .cv{position:absolute;inset:0}
+  .rmc-top{position:absolute;left:12px;right:12px;top:11px;z-index:2;display:flex;align-items:center;justify-content:space-between}
+  .rmc-top span{font-size:9px;padding:3px 7px;border-radius:5px;background:rgba(10,12,14,.6);border:.5px solid rgba(255,255,255,.13);color:var(--c-text);backdrop-filter:blur(6px)}
+  .rmc-top span.live{color:var(--c-acc-1);border-color:rgba(7,193,96,.32)}
+  .rmc-name{position:absolute;left:14px;right:14px;bottom:12px;z-index:2}
+  .rmc-name h3{font-size:20px;font-weight:650;letter-spacing:.3px}
+  .rmc-name p{font-size:10px;color:var(--c-text);margin-top:4px}
+  .rm-body{padding:11px 13px 13px}
+  .rm-stats{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;padding-bottom:11px;border-bottom:.5px solid rgba(255,255,255,.055)}
+  .rm-stats div{min-width:0}
+  .rm-stats label{display:block;font-size:8.5px;color:var(--c-text-3);letter-spacing:.4px}
+  .rm-stats b{display:block;font-size:13px;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm-stats b.gold{color:var(--c-acc-2)}
+  .rm-stats b.green{color:var(--c-acc-1)}
+  .rm-foot{display:flex;align-items:center;gap:8px;padding-top:10px}
+  .rm-foot .who{flex:1;display:flex;align-items:center;gap:7px;min-width:0}
+  .rm-foot .who .t-av{width:28px;height:28px;border-radius:7px;font-size:11px}
+  .rm-foot .who span{font-size:10px;color:var(--c-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm-foot button{height:34px;padding:0 15px;border-radius:9px;font-size:12px;font-weight:550;background:linear-gradient(180deg,var(--c-brand),var(--c-brand-d));color:#fff;box-shadow:0 6px 16px rgba(7,193,96,.2)}
+  .rm-foot button.lock{background:var(--c-bg-panel);color:var(--c-text-2);box-shadow:none}
+  .rm-foot button.pay{background:linear-gradient(180deg,#e0a85a,#c98a3c);color:#1a1308;box-shadow:0 6px 16px rgba(201,138,60,.2)}
+  /* 空态 */
+  .rm-lock{padding:34px 26px 12px;text-align:center}
+  .lockdoor{width:100px;height:112px;margin:0 auto 18px;position:relative}
+  .lockdoor svg{width:100%;height:100%;display:block}
+  .rm-lock h3{font-size:17px;font-weight:600;letter-spacing:.3px}
+  .rm-lock p{font-size:11.5px;color:var(--c-text-2);line-height:1.8;margin-top:7px}
+  .rm-lock .go{width:calc(100% - 30px);max-width:260px;height:46px;border-radius:12px;margin:18px auto 0;background:linear-gradient(180deg,var(--c-brand),var(--c-brand-d));color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px}
+  .rm-lock .go svg{width:18px;height:18px}
+  .rm-tips{margin:22px 12px 0;padding:14px 14px;border-radius:13px;background:rgba(255,255,255,.035);border:.5px solid rgba(255,255,255,.06)}
+  .rm-tips b{display:block;font-size:12px;font-weight:600;margin-bottom:8px}
+  .rm-tips li{list-style:none;font-size:10.5px;color:var(--c-text-2);line-height:1.9;padding-left:13px;position:relative}
+  .rm-tips li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:var(--c-bg-card)}
+  /* 回忆 */
+  .mem{display:flex;gap:10px;padding:11px 12px;background:var(--c-bg-page);border:.5px solid rgba(255,255,255,.06);border-radius:12px;margin-bottom:7px}
+  .mem .mi{width:31px;height:31px;border-radius:8px;flex:0 0 auto;background:rgba(180,142,214,.12);display:grid;place-items:center;color:#c3a6df}
+  .mem .mi svg{width:16px;height:16px}
+  .mem .mt{flex:1;min-width:0}
+  .mem .mt b{display:block;font-size:12px;font-weight:550}
+  .mem .mt span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:3px;line-height:1.55}
+  .mem .mtime{flex:0 0 auto;font-size:8.5px;color:var(--c-text-3)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" onclick="WCCGo('services.html')" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">梦境房间</div>
+    <div class="right">
+      <button id="btnHotel" aria-label="酒店"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16v14H4z"/><path d="M8 7V5a4 4 0 018 0v2M4 12h16"/></svg></button>
+    </div>
+  </header>
+
+  <div class="view rm-page">
+    <section class="rm-hero">
+      <div class="kick">ROOMS THAT ONLY OPEN AT NIGHT</div>
+      <h2>只对<em>住客</em>开放的门</h2>
+      <p>先拥有一张房卡，房间才会为你亮灯。不同的房型，是不同的夜晚。</p>
+    </section>
+
+    <div id="stayArea"></div>
+
+    <div class="rm-sec" id="memorySec">
+      <div class="rm-sech"><h3>房间回忆</h3><span id="memCount"></span></div>
+      <div id="memList"></div>
+    </div>
+
+    <div class="rm-tips">
+      <b>房间怎么玩</b>
+      <li>订房并付款后，房卡才会生效，房间入口也才会解锁。</li>
+      <li>进入房间后，可以点床、浴缸、沙发、阳台这些家具，和同住的梦角互动。</li>
+      <li>每次互动都会留一条回忆；退房后房间收回，回忆保留。</li>
+    </div>
+  </div>
+</div>
+
+<script src="wallet.js?v=15"></script>
+<script src="travel-store.js?v=16"></script>
+<script src="react-core.js?v=1"></script>
+<script src="travel-ui.js?v=16"></script>
+<script>
+(function(){
+  'use strict';
+  var T=window.WCCTravel,U=window.WCCTravelUI;
+  if(!T||!U) return;
+
+  function $(s){return document.querySelector(s);}
+  function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+  function yuan(n){n=Number(n)||0;return Math.abs(n-Math.round(n))<1e-6?String(Math.round(n)):T.fmt(n);}
+
+  function statusOf(b){
+    if(!b.paid) return {txt:'待支付',cls:''};
+    if(b.status==='checkedout') return {txt:'已退房',cls:''};
+    if(b.status==='active') return {txt:'可入住',cls:'live'};
+    return {txt:'待入住',cls:''};
+  }
+
+  function doorSvg(){
+    return '<svg viewBox="0 0 100 112" fill="none">'+
+      '<defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3147"/><stop offset="1" stop-color="#1b1822"/></linearGradient></defs>'+
+      '<path d="M16 110V38a34 34 0 0168 0v72" stroke="rgba(255,255,255,.12)" stroke-width="1.2"/>'+
+      '<path d="M27 110V40a23 23 0 0146 0v70" fill="url(#dg)"/>'+
+      '<path d="M27 110V40a23 23 0 0146 0v70" stroke="#c3a6df" stroke-opacity=".3" stroke-width="1"/>'+
+      '<circle cx="64" cy="76" r="3.2" fill="#d9c3f0" opacity=".8"/>'+
+      '<path d="M50 35v18M44 44l6 6 6-6" stroke="#d9c3f0" stroke-opacity=".45" stroke-width="1.2"/>'+
+      '<path d="M8 110h84" stroke="rgba(255,255,255,.18)"/>'+
+      '<circle cx="50" cy="20" r="1.4" fill="#fff" opacity=".65"/><circle cx="76" cy="12" r="1" fill="#fff" opacity=".5"/><circle cx="24" cy="14" r="1" fill="#fff" opacity=".4"/></svg>';
+  }
+
+  function paintStays(){
+    var list=T.bookings();
+    var area=$('#stayArea'); area.innerHTML='';
+    if(!list.length){
+      area.innerHTML='<div class="rm-lock"><div class="lockdoor">'+doorSvg()+'</div>'+
+        '<h3>这扇门还没有为你打开</h3><p>先订一间房。付款成功之后，房卡会出现在这里，<br>对应的房间也才会亮灯。</p>'+
+        '<button class="go" id="goHotel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16v14H4z"/><path d="M8 7V5a4 4 0 018 0v2"/></svg>去订一间房</button></div>';
+      area.querySelector('#goHotel').addEventListener('click',function(){WCCGo('hotel.html');});
+      return;
+    }
+
+    var sec=el('div','rm-sec');
+    sec.appendChild(el('div','rm-sech','<h3>我的房卡</h3><span>'+list.length+' 张 · 仅住客可见</span>'));
+
+    list.slice(0,6).forEach(function(b){
+      var h=T.hotel(b.hotelId);
+      var st=statusOf(b);
+      var left=T.stayLeft(b);
+      var card=el('div','rm-card');
+      card.innerHTML='<div class="rm-cover"><span class="cv">'+(h?U.cover(h,{h:180,k:'room'}):'')+'</span>'+
+        '<div class="rmc-top"><span class="'+(st.cls?'live':'')+'">'+st.txt+'</span><span>'+T.esc(b.cityName)+' · '+T.esc(b.roomNo)+' 房</span></div>'+
+        '<div class="rmc-name"><h3>'+T.esc(b.roomName)+'</h3><p>'+T.esc(b.hotelName)+' · '+T.esc(b.floor)+' 层</p></div></div>'+
+        '<div class="rm-body"><div class="rm-stats">'+
+          '<div><label>居住</label><b>'+b.nights+' 晚 · '+(b.guests||1)+' 位</b></div>'+
+          '<div><label>剩余</label><b class="'+(b.paid&&b.status==='active'?'green':'')+'">'+(b.paid?(b.status==='active'?T.fmtLeft(left):'已结束'):'未付款')+'</b></div>'+
+          '<div><label>已付</label><b class="gold">¥'+yuan(b.total)+'</b></div>'+
+        '</div><div class="rm-foot"><div class="who">'+
+          U.avatar({name:T.me().name,avatar:T.me().avatar,grad:T.me().grad})+
+          (b.dreamName?U.avatar({name:b.dreamName,grad:3})+'<span>与 '+T.esc(b.dreamName)+' 同住</span>':'<span>独自入住</span>')+
+        '</div>'+ (b.status==='checkedout'?'<button class="pay" disabled>已退房</button>':(b.paid?'<button data-enter="'+b.id+'">进入房间</button>':'<button class="pay" data-pay="'+b.id+'">去支付</button>'))+'</div></div>';
+      sec.appendChild(card);
+    });
+    area.appendChild(sec);
+
+    area.querySelectorAll('[data-enter]').forEach(function(btn){
+      btn.addEventListener('click',function(){WCCGo('room.html?booking='+btn.getAttribute('data-enter'));});
+    });
+    area.querySelectorAll('[data-pay]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var id=btn.getAttribute('data-pay');
+        function attempt(){
+          var r=T.payBooking(id);
+          if(!r.ok){ U.payFail(r,attempt); return; }
+          U.toast('支付成功，房卡已生效'); paintStays();
+        }
+        attempt();
+      });
+    });
+  }
+
+  function paintMemories(){
+    var list=T.memories();
+    $('#memCount').textContent=list.length?list.length+' 条':'';
+    var box=$('#memList'); box.innerHTML='';
+    if(!list.length){
+      box.innerHTML='<div class="t-empty" style="padding:24px 20px 20px"><div class="ico" style="width:52px;height:52px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 5h14v14H5z"/><path d="M9 9h6M9 13h4"/></svg></div><h3>房间里还没有故事</h3><p>住进去，点一点床、浴缸或者阳台。</p></div>';
+      return;
+    }
+    list.slice(0,12).forEach(function(m){
+      var item=el('div','mem');
+      var ds=new Date(m.ts); var dateStr=(ds.getMonth()+1)+'月'+ds.getDate()+'日';
+      item.innerHTML='<div class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 18V9l8-4 8 4v9"/><path d="M9 18v-5h6v5"/></svg></div>'+
+        '<div class="mt"><b>'+T.esc(m.title)+'</b><span>'+T.esc(m.text||'')+'</span></div>'+
+        '<div class="mtime">'+dateStr+'</div>';
+      box.appendChild(item);
+    });
+  }
+
+  $('#btnHotel').addEventListener('click',function(){WCCGo('hotel.html');});
+  paintStays(); paintMemories();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<link rel="stylesheet" href="night-force.css">
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

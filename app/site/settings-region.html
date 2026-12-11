@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>梦角地区与时区</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Ccircle cx='16' cy='16' r='9' stroke='%23fff' stroke-width='2.2' fill='none'/%3E%3Cpath d='M16 7c4 3 4 15 0 18M7 16h18' stroke='%23fff' stroke-width='1.8' fill='none'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .scroll{padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+  .hero{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:14px 13px;margin-bottom:12px}
+  .hero b{display:block;font-size:14px;margin-bottom:6px}
+  .hero p{margin:0;font-size:11.5px;color:var(--c-text-2);line-height:1.8}
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:6px 13px 8px;margin-bottom:12px}
+  .sec h3{margin:10px 0 2px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .sec h3 em{font-style:normal;font-size:10.5px;color:var(--c-text-3);font-weight:400}
+  .rw{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:.5px solid var(--c-line)}
+  .rw:first-of-type{border-top:0}
+  .rw .tx{flex:1;min-width:0}
+  .rw .tx b{display:block;font-size:13px;font-weight:500}
+  .rw .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.55}
+  .rw .val{font-size:12px;color:var(--c-text-2);max-width:46%;text-align:right;line-height:1.5}
+  .rw .val b{display:block;color:var(--c-brand);font-size:12.5px}
+  .sec .rw.sel{background:rgba(7,193,96,.08);border-radius:10px;padding-left:8px;padding-right:8px;margin:2px -8px}
+  .cty{display:flex;align-items:center;gap:9px;padding:12px 0;border-top:.5px solid var(--c-line);cursor:pointer}
+  .cty:first-of-type{border-top:0}
+  .cty .fl{width:26px;text-align:center;font-size:16px;flex:0 0 auto}
+  .cty .nm{flex:1;font-size:13px}
+  .cty .ck{font-size:12px;color:var(--c-brand)}
+  .regs{display:none;padding:2px 0 8px 35px}
+  .regs.on{display:block}
+  .reg{display:flex;align-items:center;gap:8px;padding:9px 0;font-size:12.5px;color:var(--c-text-2)}
+  .reg .t{flex:1;min-width:0}
+  .reg .t b{color:var(--c-text);font-weight:500;font-size:12.5px}
+  .reg .t i{display:block;font-style:normal;font-size:10px;color:var(--c-text-3);margin-top:2px}
+  .reg .pick{border:0;background:var(--c-bg-panel);color:var(--c-text);font-size:11px;padding:6px 10px;border-radius:8px}
+  .reg .pick.on{background:var(--c-brand);color:#fff}
+  .reg .del{border:0;background:none;color:#d9534f;font-size:11px}
+  .field{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:.5px solid var(--c-line)}
+  .field:first-of-type{border-top:0}
+  .field label{font-size:12.5px;color:var(--c-text-2);width:78px;flex:0 0 auto}
+  .field input,.field select{flex:1;min-width:0;height:36px;border-radius:9px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text);padding:0 10px;font-size:12.5px}
+  .btnrow{display:flex;gap:9px;margin:10px 0 4px}
+  .btn{flex:1;height:40px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px}
+  .btn.ghost{background:var(--c-bg-panel);color:var(--c-text);border:.5px solid var(--c-line)}
+  .hintbar{font-size:10.5px;color:var(--c-text-3);line-height:1.7;padding:4px 13px 10px}
+  .clock{font-variant-numeric:tabular-nums}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">梦角地区与时区</div>
+    <div class="sp"></div>
+    <button class="icon" id="refreshBtn" aria-label="刷新">⟳</button>
+  </header>
+  <main class="scroll">
+    <div class="hero">
+      <b>他在哪个国家，就按哪里的时间说话</b>
+      <p>选了地区之后：他那边的时间、白天黑夜、早睡提醒、方位感应都按那个时区走；聊天里的时间戳会同时显示你和他两边的时间。</p>
+    </div>
+
+    <section class="sec">
+      <h3>给谁设置 <em>点一行选中，再去下面挑国家</em></h3>
+      <div id="dreamList"></div>
+    </section>
+
+    <section class="sec">
+      <h3>国家与地区 <em>点国家展开</em></h3>
+      <div id="countryList"></div>
+      <div class="hintbar" id="tzHint"></div>
+    </section>
+
+    <section class="sec">
+      <h3>自建地区 <em>自己编一个地名，归属到某个国家</em></h3>
+      <div class="field"><label>名称</label><input id="cName" placeholder="例如：他住的港口小镇" maxlength="16"></div>
+      <div class="field"><label>归属国家</label>
+        <select id="cCountry"></select>
+      </div>
+      <div class="field"><label>使用时区</label>
+        <select id="cTz"></select>
+      </div>
+      <div class="btnrow"><button class="btn" id="addCustom">添加并选中</button></div>
+      <div id="customList"></div>
+    </section>
+
+    <section class="sec">
+      <h3>说明</h3>
+      <div class="rw"><span class="tx"><b>时区数据</b><i>内置了常见国家与地区，换算用设备自带的时区库，不联网也能算；联网只用于生成/补充这张表。</i></span></div>
+      <div class="rw"><span class="tx"><b>夏令时</b><i>美国、英国、澳洲等地的夏令时由系统时区库自动处理，不用手改。</i></span></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="region-data.js?v=1"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var R = window.WCCRegion;
+  var SK = 'wcc_region_active';
+  var curKey = '';
+  var openCountry = '';
+  /* 第二十一轮：支持从「朋友资料」带 name= 进来，直接锁定这个梦角 */
+  var FIXED_KEY = (function(){
+    try{ return decodeURIComponent((location.search.match(/[?&]name=([^&]*)/)||[])[1]||''); }catch(e){ return ''; }
+  })();
+
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function rd(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } }
+  function wr(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function dreams(){ var a = rd('wechat_dreams', []); return Array.isArray(a) ? a : []; }
+
+  function pad(n){ n=Number(n)||0; return (n<10?'0':'')+n; }
+  function clock(tz){
+    var p = R.parts(tz, Date.now());
+    return pad(p.hh) + ':' + pad(p.mm);
+  }
+  function dayWord(tz){
+    var p = R.parts(tz, Date.now());
+    var now = R.parts(R.myTz(), Date.now());
+    var a = Date.UTC(p.y,p.m-1,p.d), b = Date.UTC(now.y,now.m-1,now.d);
+    var gap = Math.round((b-a)/86400000);
+    if(gap === 0) return '今天';
+    if(gap === 1) return '他那边还是昨天';
+    if(gap === -1) return '他那边已经明天';
+    return '';
+  }
+
+  function paintDreams(){
+    var list = dreams();
+    var box = $('#dreamList');
+    if(!list.length){ box.innerHTML = '<div class="hintbar">还没有梦角，先去通讯录加一个。</div>'; return; }
+    if(FIXED_KEY) curKey = FIXED_KEY;
+    if(!curKey){
+      var saved = rd(SK, '');
+      curKey = (saved && list.some(function(x){ return x.key===saved || x.name===saved; })) ? saved : (list[0].key || list[0].name);
+    }
+    box.innerHTML = list.map(function(d){
+      var k = d.key || d.name;
+      var r = R.regionOfDream(k);
+      var hasTz = !!(d.tz || d.region);
+      var t = clock(r.tz);
+      var diff = R.diffHours(R.myTz(), r.tz, Date.now());
+      var diffTxt = diff === 0 ? '同时区' : ((diff > 0 ? '比你快 ' : '比你慢 ') + Math.abs(diff) + ' 小时');
+      return '<div class="rw'+(k===curKey?' sel':'')+'" data-dream="'+esc(k)+'">'
+        + '<span class="tx"><b>' + esc(d.name || k) + '</b><i>' + (hasTz ? esc(r.label) : '未设置 · 按本地时间') + '</i></span>'
+        + '<span class="val"><b class="clock">' + t + '</b>' + esc(hasTz ? diffTxt : '') + '</span></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-dream]'), function(el){
+      el.addEventListener('click', function(){ curKey = el.getAttribute('data-dream'); wr(SK, curKey); paintAll(); });
+    });
+  }
+
+  function paintCountries(){
+    var list = R.countries();
+    var cur = R.regionOfDream(curKey);
+    var box = $('#countryList');
+    box.innerHTML = list.map(function(c){
+      var isOpen = openCountry === c.id || c.id === cur.country;
+      var ck = (c.id === cur.country) ? '<span class="ck">已选</span>' : '';
+      var regs = c.regions.map(function(r){
+        var on = (c.id === cur.country && r.id === cur.region);
+        var t = clock(r.tz);
+        return '<div class="reg">'
+          + '<span class="t"><b>' + esc(r.name) + (r.custom ? ' · 自建' : '') + '</b>'
+          + '<i>' + esc(r.tz) + ' · ' + t + ' · ' + esc(R.offsetLabel(r.tz)) + '</i></span>'
+          + (r.custom ? '<button class="del" data-del="'+esc(r.id)+'">删除</button>' : '')
+          + '<button class="pick'+(on?' on':'')+'" data-cty="'+esc(c.id)+'" data-reg="'+esc(r.id)+'">'+(on?'已选':'选它')+'</button>'
+          + '</div>';
+      }).join('');
+      return '<div class="cty" data-open="'+esc(c.id)+'">'
+        + '<span class="fl">' + (c.flag || '📍') + '</span>'
+        + '<span class="nm">' + esc(c.name) + '</span>' + ck
+        + '<span style="font-size:12px;color:var(--c-text-3)">' + (isOpen ? '▾' : '▸') + '</span></div>'
+        + '<div class="regs'+(isOpen?' on':'')+'">' + regs + '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call(box.querySelectorAll('[data-open]'), function(el){
+      el.addEventListener('click', function(){
+        var id = el.getAttribute('data-open');
+        openCountry = (openCountry === id) ? '' : id;
+        paintCountries();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-cty]'), function(el){
+      el.addEventListener('click', function(e){
+        e.stopPropagation();
+        var cty = el.getAttribute('data-cty'), reg = el.getAttribute('data-reg');
+        var r = R.regionById(cty, reg);
+        if(!r) return;
+        var ok = R.setDreamRegion(curKey, { country:cty, region:reg, tz:r.tz, label:R.labelOf(r.tz, cty, reg) });
+        if(!ok){ toast('没找到这个梦角，先刷新一下'); return; }
+        toast('已设为 ' + R.labelOf(r.tz, cty, reg));
+        paintAll();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function(el){
+      el.addEventListener('click', function(e){
+        e.stopPropagation();
+        R.delCustom(el.getAttribute('data-del'));
+        toast('已删除自建地区');
+        paintAll();
+      });
+    });
+    var cur2 = R.regionOfDream(curKey);
+    $('#tzHint').textContent = '当前：' + cur2.label + ' · ' + cur2.tz + ' · ' + R.offsetLabel(cur2.tz)
+      + ' · 他那边现在 ' + clock(cur2.tz) + (dayWord(cur2.tz) ? '（' + dayWord(cur2.tz) + '）' : '');
+  }
+
+  function paintForm(){
+    var cs = R.countries();
+    $('#cCountry').innerHTML = cs.map(function(c){
+      return '<option value="'+esc(c.id)+'">'+(c.flag||'')+' '+esc(c.name)+'</option>';
+    }).join('');
+    var tzs = [];
+    cs.forEach(function(c){ c.regions.forEach(function(r){ if(tzs.indexOf(r.tz)<0) tzs.push(r.tz); }); });
+    tzs.sort();
+    $('#cTz').innerHTML = tzs.map(function(tz){
+      return '<option value="'+esc(tz)+'">'+esc(tz)+' · '+esc(R.offsetLabel(tz))+'</option>';
+    }).join('');
+    var customs = R.customList();
+    $('#customList').innerHTML = customs.length ? customs.map(function(r){
+      return '<div class="rw"><span class="tx"><b>'+esc(r.name)+'</b><i>'+esc(r.tz)+'</i></span>'
+        + '<button class="pick" data-pickcustom="'+esc(r.id)+'">选它</button></div>';
+    }).join('') : '';
+    Array.prototype.forEach.call($('#customList').querySelectorAll('[data-pickcustom]'), function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-pickcustom');
+        var one = R.customList().filter(function(x){ return x.id===id; })[0];
+        if(!one) return;
+        R.setDreamRegion(curKey, { country:one.country, region:one.id, tz:one.tz, label:R.labelOf(one.tz, one.country, one.id) });
+        toast('已设为 ' + R.labelOf(one.tz, one.country, one.id));
+        paintAll();
+      });
+    });
+    /* 换国家时自动跳到那个国家的第一个时区，省得用户再挑一遍 */
+    $('#cCountry').addEventListener('change', function(){
+      var c = R.countryById($('#cCountry').value);
+      if(c && c.regions[0]) $('#cTz').value = c.regions[0].tz;
+    });
+  }
+
+  function paintAll(){ paintDreams(); paintCountries(); paintForm(); }
+
+  $('#addCustom').addEventListener('click', function(){
+    var name = ($('#cName').value || '').trim();
+    if(!name){ toast('先写个地名'); return; }
+    var one = R.addCustom({ name:name, country:$('#cCountry').value, tz:$('#cTz').value });
+    R.setDreamRegion(curKey, { country:one.country, region:one.id, tz:one.tz, label:R.labelOf(one.tz, one.country, one.id) });
+    $('#cName').value = '';
+    toast('已添加并选中：' + name);
+    paintAll();
+  });
+  $('#refreshBtn').addEventListener('click', function(){ paintAll(); toast('已刷新'); });
+  $('#backBtn').addEventListener('click', function(){
+    var back = FIXED_KEY ? ('profile.html?name=' + encodeURIComponent(FIXED_KEY)) : 'settings.html';
+    if(window.WCCNav) WCCNav.back(back); else location.href = back;
+  });
+
+  /* 每 20 秒刷新一次他那边的时间 */
+  setInterval(function(){
+    try{
+      var r = R.regionOfDream(curKey);
+      var el = document.querySelector('#tzHint');
+      if(el) el.textContent = '当前：' + r.label + ' · ' + r.tz + ' · ' + R.offsetLabel(r.tz)
+        + ' · 他那边现在 ' + clock(r.tz) + (dayWord(r.tz) ? '（' + dayWord(r.tz) + '）' : '');
+    }catch(e){}
+  }, 20000);
+
+  if(!R){ document.querySelector('.scroll').innerHTML = '<div class="hintbar">region-data.js 没加载成功，检查一下文件是不是漏了。</div>'; return; }
+  paintAll();
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

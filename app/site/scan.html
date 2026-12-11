@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>扫一扫</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 9h4M9 9v4M23 9h-4M23 9v4M9 23h4M9 23v-4M23 23h-4M23 23v-4M12 16h8' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<script src="media-guard.js?v=1"></script>
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column;background:var(--c-bg-page)}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .txt{background:none;border:0;color:var(--c-brand);font-size:12.5px;padding:6px 4px}
+  .scroll{padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+  /* 取景框 */
+  .cam{position:relative;width:100%;aspect-ratio:3/4;max-height:56vh;border-radius:16px;overflow:hidden;background:#0c0e11}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cam .mask{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.55) 72%)}
+  .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74%;height:34%;border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+  .frame i{position:absolute;width:22px;height:22px;border:3px solid var(--c-brand);border-radius:4px}
+  .frame i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0}
+  .frame i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0}
+  .frame i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0}
+  .frame i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0}
+  .scanline{position:absolute;left:13%;right:13%;height:2px;background:linear-gradient(90deg,transparent,#3ff0a0,transparent);box-shadow:0 0 12px #3ff0a0;animation:sl 2.4s ease-in-out infinite}
+  @keyframes sl{0%{top:34%}50%{top:64%}100%{top:34%}}
+  .cam .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .cam .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#cfd6dd;font-size:12.5px;text-align:center;padding:0 24px}
+  .ops{display:flex;gap:9px;margin:12px 0}
+  .ops .btn{flex:1;height:42px;border-radius:11px;border:.5px solid var(--c-line);background:var(--c-bg-card);color:var(--c-text);font-size:13px}
+  .ops .btn.pri{background:var(--c-brand);border-color:transparent;color:#fff}
+  /* 结果卡 */
+  .card{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:16px;padding:12px;margin-bottom:12px;display:none}
+  .card.on{display:block}
+  .pd{display:flex;gap:11px}
+  .pd .th{width:78px;height:78px;border-radius:10px;background:var(--c-bg-panel);object-fit:cover;flex:0 0 auto}
+  .pd .info{flex:1;min-width:0}
+  .pd .info b{display:block;font-size:14px;line-height:1.4;margin-bottom:4px;word-break:break-word}
+  .pd .info span{display:block;font-size:11px;color:var(--c-text-3);line-height:1.7}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4px}
+  .frm{margin-top:12px}
+  .fl{font-size:11px;color:var(--c-text-3);margin:10px 0 5px}
+  .fld{width:100%;background:var(--c-bg-panel);border:.5px solid var(--c-line);border-radius:10px;color:var(--c-text);font-size:13px;padding:10px 11px;font-family:inherit;outline:none}
+  textarea.fld{min-height:64px;resize:vertical;line-height:1.6}
+  .chs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .chs button{height:36px;padding:0 14px;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-panel);color:var(--c-text-2);font-size:12.5px}
+  .chs button.on{background:var(--c-brand);border-color:transparent;color:#fff}
+  .sub{width:100%;height:44px;border-radius:12px;border:0;background:var(--c-brand);color:#fff;font-size:14px;margin-top:14px}
+  .sub:disabled{opacity:.5}
+  .note{font-size:10.5px;color:var(--c-text-3);line-height:1.75;margin:8px 2px 0}
+  .hist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .hist .h{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:11px}
+  .hist .h img{width:38px;height:38px;border-radius:7px;object-fit:cover;background:var(--c-bg-panel)}
+  .hist .h .t{flex:1;min-width:0;font-size:12px}
+  .hist .h .t i{display:block;font-style:normal;font-size:10px;color:var(--c-text-3);margin-top:2px}
+  .manual{display:none;gap:8px;margin-top:10px}
+  .manual.on{display:flex}
+  .manual input{flex:1}
+  .manual button{height:42px;padding:0 16px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.84);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:84%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">扫一扫</div>
+    <div class="sp"></div>
+    <button class="txt" id="torchBtn">补光</button>
+  </header>
+  <main class="scroll">
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="mask"></div>
+      <div class="frame"><i></i><i></i><i></i><i></i></div>
+      <div class="scanline"></div>
+      <div class="hint" id="camHint">把商品包装上的条形码放进框里</div>
+      <div class="off" id="camOff" style="display:none"></div>
+    </div>
+
+    <div class="ops">
+      <button class="btn" id="albumBtn">从相册识别</button>
+      <button class="btn pri" id="manualBtn">手动输入条码</button>
+    </div>
+    <input type="file" id="albumFile" accept="image/*" style="display:none">
+    <div class="manual" id="manual">
+      <input class="fld" id="manualCode" inputmode="numeric" placeholder="输入 8～14 位条形码">
+      <button id="manualGo">查一下</button>
+    </div>
+
+    <section class="card" id="result">
+      <div class="pd">
+        <img class="th" id="rImg" alt="">
+        <div class="info">
+          <b id="rName">—</b>
+          <span id="rBrand">—</span>
+          <span id="rCode" class="code">—</span>
+        </div>
+      </div>
+      <div class="frm">
+        <div class="fl">商品名（可改）</div>
+        <input class="fld" id="fName" placeholder="例如：燕麦拿铁挂耳 12 袋">
+        <div class="fl">价格（元）</div>
+        <input class="fld" id="fPrice" inputmode="decimal" placeholder="99">
+        <div class="fl">一句话卖点（可改）</div>
+        <input class="fld" id="fShort" placeholder="扫码上架 · 自填">
+        <div class="fl">详情</div>
+        <textarea class="fld" id="fDesc" placeholder="写点介绍，上架后会显示在商品详情里。"></textarea>
+        <div class="fl">上架到</div>
+        <div class="chs" id="chSeg">
+          <button data-ch="mall" class="on">商城</button>
+          <button data-ch="takeout">外卖</button>
+          <button data-ch="gift">礼物</button>
+        </div>
+        <button class="sub" id="putBtn">上架到所选渠道</button>
+      </div>
+    </section>
+
+    <div class="note">识别走公开条码库（Open Food Facts），酒水零食日化命中率高，非食品类会返回空，此时直接手填即可。上架只写本地货架，不上传任何信息。</div>
+
+    <div class="fl" style="margin-top:18px">最近扫过</div>
+    <div class="hist" id="hist"></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="mall-store.js?v=15"></script>
+<script src="react-core.js?v=1"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var video = $('#video'), camBox = $('#cam'), camOff = $('#camOff'), camHint = $('#camHint');
+  var stream = null, detector = null, timer = null, scanning = false, track = null;
+  var current = null;
+  var tTimer = null;
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(tTimer); tTimer = setTimeout(function(){ el.classList.remove('on'); }, 2000);
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+  /* ---------- 相机 ---------- */
+  function camFail(msg){
+    camOff.style.display = 'flex';
+    camOff.innerHTML = '<b style="font-size:13px;color:#fff;font-weight:500">' + esc(msg) + '</b>' +
+      '<span style="font-size:11px;line-height:1.7">电脑上没有摄像头、或浏览器拒绝授权时，用下面的「从相册识别」或「手动输入条码」一样能查。</span>';
+    camBox.style.background = '#14171c';
+  }
+  function startCam(){
+    /* 第37轮：统一取流入口（ideal 失败会降级到 {video:true}） */
+    if(!(window.WCCMedia && WCCMedia.getStream) && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)){
+      camFail('这个浏览器不给用摄像头'); return;
+    }
+    var _sP = (window.WCCMedia && WCCMedia.getStream)
+      ? WCCMedia.getStream({ video:{ facingMode:{ ideal:'environment' } }, audio:false }, 'video')
+      : navigator.mediaDevices.getUserMedia({ video:true });
+    _sP
+      .then(function(s){
+        stream = s; video.srcObject = s;
+        track = s.getVideoTracks()[0];
+        video.play().catch(function(){});
+        camOff.style.display = 'none';
+      })
+      .catch(function(err){
+        var t = (window.WCCMedia && WCCMedia.text) ? WCCMedia.text(err, 'video') : '没能打开摄像头';
+        camFail(t || '没能打开摄像头');
+      });
+  }
+  function stopCam(){
+    scanning = false;
+    if(timer){ clearInterval(timer); timer = null; }
+    if(stream){ stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); stream = null; }
+  }
+  $('#torchBtn').addEventListener('click', function(){
+    if(!track || !track.getCapabilities) return toast('这台设备不支持补光');
+    var cap = track.getCapabilities ? track.getCapabilities() : {};
+    if(!cap.torch) return toast('这台设备不支持补光');
+    var on = !track.__torch;
+    track.applyConstraints({ advanced:[{ torch: on }] }).then(function(){
+      track.__torch = on; toast(on ? '补光已开' : '补光已关');
+    }).catch(function(){ toast('补光切换失败'); });
+  });
+
+  /* ---------- 识别 ---------- */
+  function initDetector(){
+    if('BarcodeDetector' in window){
+      try{
+        var want = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'];
+        var ok = [];
+        if(window.BarcodeDetector.getSupportedFormats){
+          var sup = null;
+          /* getSupportedFormats 在部分版本是异步的，拿不到就退回全量列表 */
+          try{
+            var r = window.BarcodeDetector.getSupportedFormats();
+            if(r && typeof r.then === 'function'){ r.then(function(list){ ok = want.filter(function(f){ return list.indexOf(f) >= 0; }); }).catch(function(){}); }
+            else sup = r;
+          }catch(e){}
+          if(sup && sup.length) ok = want.filter(function(f){ return sup.indexOf(f) >= 0; });
+        }
+        detector = new window.BarcodeDetector(ok.length ? { formats: ok } : {});
+      }catch(e){ detector = null; }
+    }
+    return !!detector;
+  }
+  function scanLoop(){
+    if(!detector || !video.videoWidth){ return; }
+    scanning = true;
+    timer = setInterval(function(){
+      if(!scanning || video.readyState < 2) return;
+      detector.detect(video).then(function(codes){
+        if(!codes || !codes.length) return;
+        var c = codes[0];
+        scanning = false;
+        if(timer){ clearInterval(timer); timer = null; }
+        if(navigator.vibrate) try{ navigator.vibrate(40); }catch(e){}
+        lookup(c.rawValue, c.format);
+      }).catch(function(){});
+    }, 420);
+  }
+  if(!initDetector()){
+    camHint.textContent = '当前浏览器不支持实时识别，用下面的相册或手输';
+  }
+
+  $('#albumBtn').addEventListener('click', function(){ $('#albumFile').click(); });
+  $('#albumFile').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var img = new Image();
+    img.onload = function(){
+      if(!detector){ toast('这个浏览器不支持图片识别，请手动输入条码'); return; }
+      detector.detect(img).then(function(codes){
+        if(!codes || !codes.length){ toast('这张图里没读出条码，换一张清晰的'); return; }
+        lookup(codes[0].rawValue, codes[0].format);
+      }).catch(function(){ toast('识别失败，试着手动输入'); });
+    };
+    img.src = URL.createObjectURL(f);
+    e.target.value = '';
+  });
+  $('#manualBtn').addEventListener('click', function(){
+    $('#manual').classList.toggle('on');
+    var el = $('#manualCode'); if($('#manual').classList.contains('on')) el.focus();
+  });
+  $('#manualGo').addEventListener('click', function(){
+    var v = $('#manualCode').value.replace(/\D/g, '');
+    if(v.length < 6){ toast('至少 6 位数字'); return; }
+    lookup(v, 'manual');
+  });
+
+  /* ---------- 查商品 ---------- */
+  function lookup(code, format){
+    toast('正在查这个条码…');
+    var off = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) +
+      '.json?fields=product_name,product_name_zh,generic_name,brands,quantity,image_front_url,image_url,categories';
+    fetch(off, { mode:'cors' }).then(function(r){ return r.json(); }).then(function(j){
+      if(j && j.status === 1 && j.product){
+        var p = j.product;
+        show({
+          code: code, format: format,
+          name: p.product_name_zh || p.product_name || p.generic_name || ('商品 ' + code),
+          brand: [p.brands, p.quantity].filter(Boolean).join(' · ') || '条码库匹配',
+          img: p.image_front_url || p.image_url || '',
+          cat: guessCat((p.categories || '') + ' ' + (p.product_name || '')),
+          from: 'Open Food Facts'
+        });
+        return;
+      }
+      fallback(code, format);
+    }).catch(function(){ fallback(code, format); });
+  }
+  function fallback(code, format){
+    /* 非食品 / 网络不通：先试 UPCitemdb 公共试用接口，再退回手填 */
+    fetch('https://api.upcitemdb.com/prod/trial/lookup?upc=' + encodeURIComponent(code), { mode:'cors' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var it = j && j.items && j.items[0];
+        if(it){
+          show({
+            code: code, format: format, name: it.title || ('商品 ' + code),
+            brand: [it.brand, it.category].filter(Boolean).join(' · ') || '条码库匹配（试用库）',
+            img: (it.images && it.images[0]) || '', cat: guessCat((it.category || '') + ' ' + (it.title || '')),
+            from: 'UPCitemdb 试用库'
+          });
+        }else{
+          show({ code: code, format: format, name: '商品 ' + code, brand: '没查到资料 · 手动填一下', img:'', cat: '我的上架', from: '未命中' });
+        }
+      })
+      .catch(function(){
+        show({ code: code, format: format, name: '商品 ' + code, brand: '网络没通或有跨域限制 · 手动填一下', img:'', cat: '我的上架', from: '未命中' });
+      });
+  }
+  function guessCat(s){
+    s = String(s).toLowerCase();
+    if(/咖啡|coffee|tea|茶|drink|饮料|water|juice|奶|milk/.test(s)) return '食品';
+    if(/snack|饼干|糖|candy|chocolate|巧克力|薯|面|noodle|rice|米/.test(s)) return '食品';
+    if(/cosmetic|shampoo|洗|soap|香|perfume|cream|护肤/.test(s)) return '香氛';
+    if(/flower|花/.test(s)) return '礼品';
+    if(/home|household|居家|clean|纸/.test(s)) return '居家';
+    if(/bag|包|cloth|衣|shoe|鞋/.test(s)) return '配饰';
+    return '食品';
+  }
+  function show(p){
+    current = p;
+    $('#rImg').src = p.img || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#e9edf1"/><text x="40" y="46" font-size="11" text-anchor="middle" fill="#9aa4ae">no image</text></svg>');
+    $('#rName').textContent = p.name;
+    $('#rBrand').textContent = p.brand + ' · ' + p.from;
+    $('#rCode').textContent = '条码 ' + p.code + (p.format && p.format !== 'manual' ? ' · ' + p.format : '');
+    $('#fName').value = p.name;
+    $('#fPrice').value = '';
+    $('#fShort').value = '扫码上架 · ' + p.cat;
+    $('#fDesc').value = '';
+    $('#result').classList.add('on');
+    $('#result').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  /* ---------- 上架 ---------- */
+  var channels = { mall:true, takeout:false, gift:false };
+  $('#chSeg').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ch]'); if(!b) return;
+    var k = b.getAttribute('data-ch');
+    channels[k] = !channels[k];
+    b.classList.toggle('on', channels[k]);
+  });
+
+  var MKEY = 'wcc_mall_v12';
+  function mallState(){
+    var s = null;
+    try{ s = JSON.parse(localStorage.getItem(MKEY) || 'null'); }catch(e){}
+    if(!s || typeof s !== 'object') s = {};
+    if(!Array.isArray(s.custom)) s.custom = [];
+    if(!Array.isArray(s.online)) s.online = [];
+    if(!Array.isArray(s.cart)) s.cart = [];
+    if(!Array.isArray(s.orders)) s.orders = [];
+    if(!s.auto || typeof s.auto !== 'object') s.auto = {};
+    return s;
+  }
+  function put(){
+    if(!current){ toast('先扫一个条码'); return; }
+    var name = $('#fName').value.trim();
+    if(!name){ toast('给它起个名字'); return; }
+    var price = Number(String($('#fPrice').value).replace(/[^\d.]/g, ''));
+    if(!price || price <= 0){ toast('填个价格，比如 99'); return; }
+    var list = Object.keys(channels).filter(function(k){ return channels[k]; });
+    if(!list.length){ toast('至少选一个上架渠道'); return; }
+
+    var s = mallState();
+    var short = $('#fShort').value.trim() || '扫码上架';
+    var desc = $('#fDesc').value.trim() || (name + '，扫码录入。');
+    var mer = null;
+    try{ if(window.WCCMall && WCCMall.merchants && WCCMall.merchants()[0]) mer = WCCMall.merchants()[0].id; }catch(e){}
+    var added = 0;
+    list.forEach(function(ch){
+      var dup = s.custom.some(function(x){ return x.kind === ch && x.barcode === current.code; });
+      if(dup) return;
+      s.custom.unshift({
+        id: 'sc_' + ch + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        kind: ch, name: name, short: short, cat: current.cat || '我的上架',
+        price: price, was: Math.round(price * 1.2), img: current.img || '',
+        sold: '0', rating: '5.0', reviews: 0, desc: desc,
+        tags: ['扫码上架'], custom: true, barcode: current.code,
+        merchant: ch === 'takeout' ? mer : null, ts: Date.now()
+      });
+      added++;
+    });
+    if(!added){ toast('这几个渠道已经上架过这件了'); return; }
+    if(s.custom.length > 60) s.custom.length = 60;
+    try{ localStorage.setItem(MKEY, JSON.stringify(s)); }catch(e){ toast('本地存储满了，先删几件旧商品'); return; }
+    try{ window.dispatchEvent(new CustomEvent('wcc-mall-change')); }catch(e){}
+
+    saveHist(current, name, price, list);
+    $('#putBtn').disabled = true;
+    toast('已上架 ' + added + ' 个渠道');
+    setTimeout(function(){ $('#putBtn').disabled = false; }, 900);
+  }
+  $('#putBtn').addEventListener('click', put);
+
+  /* ---------- 历史 ---------- */
+  var HKEY = 'wcc_scan_hist';
+  function histRead(){
+    try{ var a = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+  }
+  function saveHist(p, name, price, chs){
+    var a = histRead().filter(function(x){ return x.code !== p.code; });
+    a.unshift({ code:p.code, name:name, price:price, img:p.img || '', chs:chs, ts:Date.now() });
+    try{ localStorage.setItem(HKEY, JSON.stringify(a.slice(0, 12))); }catch(e){}
+    paintHist();
+  }
+  function paintHist(){
+    var box = $('#hist'), a = histRead();
+    if(!a.length){ box.innerHTML = '<div class="note" style="margin:0">还没有记录。</div>'; return; }
+    box.innerHTML = a.map(function(x){
+      return '<div class="h" data-code="' + esc(x.code) + '">' +
+        '<img src="' + esc(x.img || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%23e9edf1"/></svg>')) + '" alt="">' +
+        '<div class="t">' + esc(x.name) + '<i>' + esc(x.code) + ' · ¥' + esc(x.price) + ' · ' + (x.chs || []).join('/') + '</i></div>' +
+        '<button class="txt" data-again="' + esc(x.code) + '">再查</button></div>';
+    }).join('');
+    box.querySelectorAll('[data-again]').forEach(function(b){
+      b.onclick = function(){ lookup(b.getAttribute('data-again'), 'manual'); };
+    });
+  }
+  paintHist();
+
+  /* ---------- 生命周期 ---------- */
+  $('#backBtn').addEventListener('click', function(){
+    stopCam();
+    if(window.WCCNav) WCCNav.back('wechat-page1-v7.html'); else location.href = 'wechat-page1-v7.html';
+  });
+  window.addEventListener('pagehide', stopCam);
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) stopCam(); });
+
+  startCam();
+  setTimeout(function(){ scanLoop(); }, 700);
+  window.addEventListener('load', function(){ setTimeout(function(){ scanLoop(); }, 600); });
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

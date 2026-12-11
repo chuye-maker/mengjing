@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>梦境礼物</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  body{background:radial-gradient(120% 60% at 50% -8%,rgba(84,66,38,.34),rgba(11,11,13,0) 55%),var(--grad-giftbg)}
+  .view{padding-bottom:calc(102px + var(--safe-b))}
+  .g-nav{background:rgba(11,11,13,.82)}
+  .g-nav .title{padding-right:56px;letter-spacing:3px;font-family:"Songti SC","Noto Serif SC",serif;font-weight:500}
+  .g-nav .right .ic{width:38px;height:38px;display:grid;place-items:center;color:#d8c9a8;border-radius:10px}
+  .g-nav .right .ic svg{width:20px;height:20px}
+  .hero-g{padding:22px 20px 6px;text-align:center;position:relative}
+  .hero-g .k{font-size:10px;letter-spacing:4px;color:#8d7b57}
+  .hero-g h1{font-family:"Songti SC","Noto Serif SC",serif;font-size:25px;font-weight:500;letter-spacing:2px;color:#f2e6cc;margin-top:12px;line-height:1.5}
+  .hero-g p{font-size:11px;color:var(--c-text-2);line-height:1.85;margin-top:9px;letter-spacing:.4px}
+  .hero-g .line{width:46px;height:.5px;background:linear-gradient(90deg,transparent,#c8a86a,transparent);margin:14px auto 0}
+  .recip{display:flex;align-items:center;gap:10px;margin:14px 16px 0;padding:12px 13px;border-radius:13px;background:linear-gradient(135deg,rgba(200,168,106,.09),rgba(200,168,106,.02));border:.5px solid rgba(200,168,106,.24)}
+  .recip .av{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#7f7fd5,#86a8e7);display:grid;place-items:center;color:#fff;font-size:14px;flex:0 0 auto;overflow:hidden;border:.5px solid rgba(255,255,255,.14)}
+  .recip .t{flex:1;min-width:0}
+  .recip .t small{font-size:9.5px;letter-spacing:2px;color:#9b8862;display:block}
+  .recip .t b{font-size:14.5px;font-weight:600;color:#f2e6cc;display:block;margin-top:4px}
+  .recip button{height:29px;padding:0 11px;border-radius:14px;background:rgba(200,168,106,.14);border:.5px solid rgba(200,168,106,.35);color:var(--c-acc-3);font-size:10.5px;flex:0 0 auto}
+  .gsrch{display:flex;align-items:center;gap:9px;margin:12px 16px 0;height:38px;padding:0 13px;border-radius:19px;background:rgba(255,255,255,.035);border:.5px solid rgba(255,255,255,.07)}
+  .gsrch svg{width:15px;height:15px;color:var(--c-text-2)}
+  .gsrch input{flex:1;min-width:0;font-size:12.5px;color:var(--c-text-strong);background:none;border:0;outline:none}
+  .gsrch input::placeholder{color:var(--c-text-3)}
+  .gsrch .net-in{flex:0 0 auto;height:26px;padding:0 9px;border-radius:13px;background:rgba(200,168,106,.1);border:.5px solid rgba(200,168,106,.3);color:var(--c-acc-3);font-size:10.5px;display:flex;align-items:center;gap:4px}
+  .blocks{display:flex;align-items:center;gap:7px;padding:12px 16px 2px;overflow-x:auto}
+  .blocks::-webkit-scrollbar{display:none}
+  .blocks button{flex:0 0 auto;height:29px;padding:0 11px;border-radius:8px;background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07);font-size:11.5px;color:var(--c-text)}
+  .blocks button.on{background:rgba(200,168,106,.14);border-color:rgba(200,168,106,.42);color:#ecd8a8}
+  .blocks .up{margin-left:auto;background:rgba(7,193,96,.09);border-color:rgba(7,193,96,.3);color:var(--c-acc-1)}
+  .cats{display:flex;align-items:center;gap:18px;padding:14px 18px 2px;overflow-x:auto}
+  .cats::-webkit-scrollbar{display:none}
+  .cats button{flex:0 0 auto;font-size:12.5px;color:var(--c-text-2);padding-bottom:7px;position:relative;letter-spacing:.5px}
+  .cats button.on{color:#f0e2c4}
+  .cats button.on::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:14px;height:1.5px;background:#c8a86a}
+  .cats .net{margin-left:auto;height:26px;padding:0 9px;border-radius:13px;background:rgba(200,168,106,.1);border:.5px solid rgba(200,168,106,.3);color:var(--c-acc-3);font-size:10.5px;display:flex;align-items:center;gap:4px}
+  .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:13px 14px 0}
+  .lg{background:var(--grad-panel);border:.5px solid rgba(200,168,106,.16);border-radius:14px;overflow:hidden;position:relative}
+  .lg .im{width:100%;aspect-ratio:4/5;background:var(--c-bg-card);position:relative;overflow:hidden}
+  .lg .im img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+  .lg:active .im img{transform:scale(1.03)}
+  .lg .im .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 40%,rgba(0,0,0,.32))}
+  .lg .im .bd{position:absolute;left:8px;top:8px;font-size:8.5px;letter-spacing:1px;color:#f0dcb4;border:.5px solid rgba(200,168,106,.45);background:rgba(0,0,0,.35);padding:2px 5px;border-radius:4px}
+  .lg .im .cust{position:absolute;right:8px;top:8px;font-size:8.5px;color:#fff;background:rgba(7,193,96,.6);padding:2px 5px;border-radius:4px}
+  .lg .tx{padding:9px 9px 10px}
+  .lg .nm{font-size:12.5px;font-weight:600;line-height:1.45;color:#efe9dd;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+  .lg .sub{font-size:9.5px;color:var(--c-text-2);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lg .pt{display:flex;align-items:baseline;gap:5px;margin-top:7px}
+  .lg .pt b{font-size:16px;color:var(--c-acc-3);font-weight:700;font-variant-numeric:tabular-nums}
+  .lg .pt b small{font-size:9.5px;font-weight:500;margin-right:1px}
+  .lg .pt .sold{font-size:9px;color:var(--c-text-3);margin-left:auto}
+  .lg .pt .gift{font-size:8.5px;color:var(--c-acc-3);border:.5px solid rgba(200,168,106,.3);border-radius:3px;padding:0 3px}
+  .tips{margin:16px 16px 0;padding:12px 13px;border-radius:12px;border:.5px dashed rgba(200,168,106,.25);background:rgba(200,168,106,.04)}
+  .tips .t{font-size:10.5px;color:var(--c-acc-3);letter-spacing:1px}
+  .tips .d{font-size:10.5px;color:var(--c-text-2);line-height:1.9;margin-top:6px}
+  .tips .d b{color:var(--c-acc-3);font-weight:600}
+  .tbar{display:flex;align-items:center;gap:8px;padding:10px 16px calc(12px + var(--safe-b));background:rgba(12,12,14,.9);border-top:.5px solid rgba(200,168,106,.16)}
+  .tbar .tx{flex:1;font-size:10.5px;color:var(--c-text-2);line-height:1.6}
+  .tbar .tx b{display:block;font-size:12.5px;color:var(--c-acc-3);font-weight:600;margin-bottom:2px;letter-spacing:.5px}
+  .tbar button{height:38px;padding:0 16px;border-radius:10px;background:linear-gradient(135deg,#d8b878,#b08d4e);color:#221a0c;font-size:12.5px;font-weight:700;letter-spacing:.5px}
+  .ta-g{margin:12px 16px 0;padding:11px 12px;border-radius:12px;background:rgba(7,193,96,.07);border:.5px solid rgba(7,193,96,.2);display:flex;gap:9px;align-items:center}
+  .ta-g .av{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#7f7fd5,#86a8e7);display:grid;place-items:center;color:#fff;font-size:12px;flex:0 0 auto;overflow:hidden}
+  .ta-g .tx{flex:1;font-size:10.5px;line-height:1.6;color:var(--c-acc-1)}
+  .ta-g .tx b{display:block;font-size:9.5px;color:var(--c-acc-1);font-weight:600;margin-bottom:2px}
+  .ta-g button{height:25px;padding:0 9px;border-radius:13px;background:rgba(7,193,96,.16);color:var(--c-acc-1);font-size:10px;flex:0 0 auto}
+  .empty{grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--c-text-3);font-size:12px;line-height:2}
+  .net-mask{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:none;place-items:center}
+  .net-mask.on{display:grid}
+  .net-box{width:220px;padding:22px 18px;border-radius:15px;background:var(--c-bg-page);border:.5px solid rgba(200,168,106,.25);text-align:center}
+  .net-box .sp{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:2px solid rgba(200,168,106,.22);border-top-color:#c8a86a;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .net-box .t{font-size:13px;font-weight:600;color:#efe4cd}
+  .net-box .s{font-size:10.5px;color:var(--c-text-2);margin-top:6px;line-height:1.6}
+
+  /* —— 梦境礼物改成一列画册式，与商城双列彻底分开 —— */
+  .gcount{padding:16px 18px 4px;font-size:10px;letter-spacing:2px;color:#9d8a62;display:flex;align-items:center;gap:8px}
+  .gcount b{font-size:13px;color:var(--c-acc-3);font-weight:600;letter-spacing:1px}
+  .gcount::after{content:"";flex:1;height:.5px;background:linear-gradient(90deg,rgba(200,168,106,.35),transparent)}
+  .ggrid{display:block;padding:4px 18px 0}
+  .lg{display:flex;align-items:stretch;gap:14px;background:none;border:0;border-bottom:.5px solid rgba(200,168,106,.16);border-radius:0;padding:14px 0;overflow:visible}
+  .lg .im{width:43%;flex:0 0 43%;aspect-ratio:1/1;border-radius:3px;background:var(--c-bg-card);box-shadow:0 8px 24px rgba(0,0,0,.32)}
+  .lg .im .bd{left:7px;top:7px;font-size:8px;letter-spacing:1.5px;padding:2px 5px;background:rgba(12,12,14,.62)}
+  .lg .im .cust{right:7px;top:7px;font-size:8px}
+  .lg .tx{flex:1;min-width:0;padding:4px 0 2px;display:flex;flex-direction:column}
+  .lg .nm{font-family:"Songti SC","STSong",Didot,Georgia,serif;font-size:17px;font-weight:500;line-height:1.5;letter-spacing:.5px;color:#f0e8d8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:0}
+  .lg .sub{font-size:10px;color:var(--c-text-2);margin-top:7px;line-height:1.65;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .lg .pt{margin-top:auto;padding-top:10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .lg .pt b{font-size:20px;letter-spacing:.3px}
+  .lg .pt .gift{font-size:8px;padding:1px 4px}
+  .lg .pt .sold{margin-left:0;font-size:8.5px;color:var(--c-text-3)}
+  .empty{padding:44px 0;text-align:left}
+
+/* ============================================================
+   浅色适配层 —— 金色礼物主题在白天也不能是黑底
+   用户诉求：不许出现「日夜交叉」，写死的深色必须给出浅色镜像
+   ============================================================ */
+html[data-theme="light"] body{
+  background:
+    radial-gradient(120% 60% at 50% -8%,rgba(214,186,140,.30),rgba(255,255,255,0) 55%),
+    linear-gradient(180deg,#FFFCF6,#FBF4E8 70%,#F7EFE0);
+  color:#2A2318;
+}
+html[data-theme="light"] .g-nav{
+  background:rgba(255,253,248,.86) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);
+  backdrop-filter:blur(18px) saturate(1.5);
+  border-bottom:.5px solid rgba(180,150,100,.22);
+}
+html[data-theme="light"] .g-nav .title{color:#3A2F1E}
+html[data-theme="light"] .g-nav .right .ic{color:#8A7040}
+html[data-theme="light"] .hero-g h1{color:#3A2F1E}
+html[data-theme="light"] .hero-g .k{color:#8A7040}
+html[data-theme="light"] .hero-g .line{background:linear-gradient(90deg,transparent,#B8934E,transparent)}
+html[data-theme="light"] .recip{
+  background:linear-gradient(135deg,rgba(200,168,106,.16),rgba(200,168,106,.05));
+  border-color:rgba(180,150,100,.30);
+}
+html[data-theme="light"] .recip .t b{color:#3A2F1E}
+html[data-theme="light"] .recip .t small{color:#8A7040}
+html[data-theme="light"] .recip button{background:rgba(200,168,106,.20);border-color:rgba(180,150,100,.40);color:#6E5426}
+html[data-theme="light"] .gsrch{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .gsrch .net-in,
+html[data-theme="light"] .cats .net{background:rgba(200,168,106,.16);border-color:rgba(180,150,100,.36);color:#6E5426}
+html[data-theme="light"] .blocks button{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.08);color:#2A2318}
+html[data-theme="light"] .blocks button.on{background:rgba(200,168,106,.20);border-color:rgba(180,150,100,.45);color:#5E4620}
+html[data-theme="light"] .blocks .up{background:rgba(7,193,96,.12);border-color:rgba(7,193,96,.36);color:#0A7A3E}
+html[data-theme="light"] .cats button{color:#6B6152}
+html[data-theme="light"] .cats button.on{color:#4A3B22}
+html[data-theme="light"] .cats button.on::after{background:#B8934E}
+html[data-theme="light"] .lg{background:linear-gradient(180deg,#FFFFFF,#FBF6EC);border-color:rgba(180,150,100,.22)}
+html[data-theme="light"] .lg .nm{color:#2A2318}
+html[data-theme="light"] .lg .pt b{color:#8A6A22}
+html[data-theme="light"] .lg .im .bd{color:#5E4620;border-color:rgba(180,150,100,.5);background:rgba(255,255,255,.72)}
+
+/* 浅色镜像：底部工具条原为深黑 */
+html[data-theme="light"] .tbar{background:rgba(255,253,248,.94);border-top-color:rgba(180,150,100,.24)}
+html[data-theme="light"] .tbar *{color:#3A2F1E}
+
+/* ============ 第61轮新增：梦境礼物盒（doc1 第⑬条，双方礼物往来 + 时间） ============
+   独立命名空间 .gbox-*，不覆盖页面任何既有选择器。 */
+.gbox-mask{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);z-index:900;display:none}
+.gbox-mask.on{display:block}
+.gbox{position:fixed;left:0;right:0;bottom:0;max-height:78vh;display:flex;flex-direction:column;z-index:901;
+  background:linear-gradient(180deg,#1a1712,#121014);border-radius:18px 18px 0 0;
+  border-top:.5px solid rgba(200,168,106,.28);transform:translateY(102%);transition:transform .28s cubic-bezier(.3,.8,.3,1);
+  padding-bottom:var(--safe-b)}
+.gbox.on{transform:translateY(0)}
+.gbox-h{display:flex;align-items:center;gap:8px;padding:15px 18px 11px;border-bottom:.5px solid rgba(200,168,106,.14)}
+.gbox-h b{font-family:"Songti SC","Noto Serif SC",serif;font-size:15.5px;font-weight:500;color:#f2e6cc;letter-spacing:1.5px}
+.gbox-h span{font-size:10px;color:#8d7b57}
+.gbox-h button{margin-left:auto;width:28px;height:28px;display:grid;place-items:center;color:#9b8862;border-radius:8px}
+.gbox-tabs{display:flex;gap:6px;padding:11px 18px 4px}
+.gbox-tabs button{height:27px;padding:0 11px;border-radius:8px;font-size:11.5px;color:#a99a80;
+  background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07)}
+.gbox-tabs button.on{background:rgba(200,168,106,.16);border-color:rgba(200,168,106,.45);color:#ecd8a8}
+.gbox-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 16px}
+.gbox-day{padding:12px 18px 3px;font-size:10.5px;color:#8d7b57;letter-spacing:1px}
+.gbox-it{display:flex;align-items:center;gap:11px;margin:0 14px 8px;padding:10px 12px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(200,168,106,.07),rgba(200,168,106,.015));border:.5px solid rgba(200,168,106,.16)}
+.gbox-it.in{background:linear-gradient(135deg,rgba(127,127,213,.09),rgba(127,127,213,.02));border-color:rgba(127,127,213,.24)}
+.gbox-it .th{width:42px;height:42px;border-radius:10px;flex:0 0 auto;overflow:hidden;background:#23252a;display:grid;place-items:center;color:#6e727a;font-size:15px}
+.gbox-it .th img{width:100%;height:100%;object-fit:cover}
+.gbox-it .bd{flex:1;min-width:0}
+.gbox-it .bd .nm{font-size:12.5px;color:#efe9dd;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbox-it .bd .mt{font-size:10px;color:#8d7b57;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbox-it .bd .nt{font-size:10.5px;color:#a99a80;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbox-it .rt{flex:0 0 auto;text-align:right}
+.gbox-it .rt .p{font-size:13px;color:#c8a86a;font-weight:700;font-variant-numeric:tabular-nums}
+.gbox-it .rt .d{font-size:9.5px;color:#6e727a;margin-top:4px}
+.gbox-empty{padding:44px 22px;text-align:center;font-size:12px;color:#8d7b57;line-height:1.9}
+html[data-theme="light"] .gbox{background:linear-gradient(180deg,#FFFCF5,#F7F2E8);border-top-color:rgba(180,150,100,.3)}
+html[data-theme="light"] .gbox-h b{color:#2A2318}
+html[data-theme="light"] .gbox-it{background:linear-gradient(135deg,rgba(200,168,106,.12),rgba(200,168,106,.03));border-color:rgba(180,150,100,.24)}
+html[data-theme="light"] .gbox-it .bd .nm{color:#2A2318}
+html[data-theme="light"] .gbox-it .bd .mt,html[data-theme="light"] .gbox-day{color:#7a6a4e}
+html[data-theme="light"] .gbox-it .th{background:#EFE7D8;color:#B9A98C}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="nav g-nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">梦境礼物</div>
+    <div class="right"><button class="ic" id="boxBtn" title="梦境礼物盒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9.6h16v10.2H4z"/><path d="M3 6.6h18v3H3zM12 6.6v13.2" stroke-linecap="round"/><path d="M12 6.6C10.2 6.6 8 5.6 8 4.2 8 3.2 8.9 3 9.6 3c1.6 0 2.4 2 2.4 3.6C12 5 12.8 3 14.4 3c.7 0 1.6.2 1.6 1.2 0 1.4-2.2 2.4-4 2.4" stroke-linecap="round"/></svg></button><button class="ic" id="ordBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3.6" width="14" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg></button></div>
+  </header>
+
+  <div class="view" id="view">
+    <div class="hero-g">
+      <div class="k">S O M E T H I N G &nbsp; T O &nbsp; G I V E</div>
+      <h1>把说不出口的话<br>交给一件东西</h1>
+      <p>珠宝、丝巾、香氛与花。付款后会直接送到 TA 的聊天里，<br>附一句你写的话，TA 会回你。</p>
+      <div class="line"></div>
+    </div>
+
+    <div class="recip">
+      <span class="av" id="recAv"></span>
+      <div class="t"><small>这份心意送给</small><b id="recName">—</b></div>
+      <button id="changeTo">换一个人</button>
+    </div>
+
+    <div class="gsrch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.6" cy="10.6" r="5.6"/><path d="M15 15l4.6 4.6"/></svg>
+      <input id="kw" placeholder="搜一件想送的东西，例如「项链」" autocomplete="off">
+      <button class="net-in" id="netBtn"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9.5a12 12 0 0116 0M7 13a8 8 0 0110 0M10 16.4a3.4 3.4 0 014 0" stroke-linecap="round"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>联网</button>
+    </div>
+
+    <div class="blocks" id="blocks">
+      <button class="on" data-p="全部">全部价位</button>
+      <button data-p="lt1000">千元内</button>
+      <button data-p="m1000">1 千 – 5 千</button>
+      <button data-p="gt5000">5 千以上</button>
+      <button class="up" id="upBtn">＋ 上架</button>
+    </div>
+
+    <div class="cats" id="cats">
+      <button class="on" data-c="全部">全部</button>
+      <button data-c="珠宝">珠宝</button>
+      <button data-c="饰品">饰品</button>
+      <button data-c="包袋">包袋</button>
+      <button data-c="香氛">香氛</button>
+      <button data-c="花礼">花礼</button>
+      <button data-c="器物">器物</button>
+      <!-- 第49轮：用户要求增加男士高端品类（领带/袖扣/领带夹/胸针/腕表/黄金/服装/鞋） -->
+      <button data-c="领带">领带</button>
+      <button data-c="袖扣">袖扣</button>
+      <button data-c="领带夹">领带夹</button>
+      <button data-c="胸针">胸针</button>
+      <button data-c="腕表">腕表</button>
+      <button data-c="黄金">黄金</button>
+      <button data-c="鞋">男鞋</button>
+      <button data-c="服装">礼服</button>
+      <button data-c="我的上架">我的上架</button>
+    </div>
+
+    <div id="taSlot"></div>
+    <div class="gcount"><b id="gcountN">0</b> 件心意 <span id="gcountCat">全部</span></div>
+    <div class="ggrid" id="grid"></div>
+
+    <div class="tips">
+      <div class="t">关 于 这 份 礼 物</div>
+      <div class="d">下单时可以写一句祝福，最多 80 字。付款成功后，商品卡与你的话会一起出现在 <b id="tipName">TA</b> 的聊天窗口里，TA 会回你一条。<br>这里也可以 <b>自己上架</b> 一件想送的东西；联网后按品类自动补货。</div>
+    </div>
+    <div style="height:18px"></div>
+  </div>
+
+  <div class="tbar">
+    <div class="tx"><b>梦境礼物 · 只收礼物</b>所有商品仅用于赠予，不进入购物车结算。</div>
+    <button id="pickBtn">挑一件</button>
+  </div>
+</div>
+
+<div class="net-mask" id="netMask"><div class="net-box"><div class="sp"></div><div class="t">正在联网挑选礼物…</div><div class="s" id="netTip">按品类匹配云端货架</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="wallet.js"></script>
+<script src="me-store.js"></script>
+<script src="favorites-store.js?v=16"></script>
+  <script src="mall-store.js?v=14"></script>
+<script src="react-core.js?v=1"></script>
+<script src="features.js?v=13"></script>
+<script src="mall-ui.js?v=14"></script>
+<script src="global-player.js?v=16"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<!-- 第61轮新增：梦境礼物盒（双方礼物往来 + 时间）。独立节点，不参与原有 #view 布局。 -->
+<div class="gbox-mask" id="gboxMask"></div>
+<div class="gbox" id="gbox">
+  <div class="gbox-h"><b>梦境礼物盒</b><span id="gboxCnt"></span>
+    <button id="gboxClose" aria-label="关闭"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="gbox-tabs" id="gboxTabs">
+    <button class="on" data-gb="all">全部</button>
+    <button data-gb="out">我送的</button>
+    <button data-gb="in">TA 送的</button>
+    <button data-gb="by">按人</button>
+  </div>
+  <div class="gbox-body" id="gboxBody"></div>
+</div>
+<script>
+/* ==================== 第61轮新增：梦境礼物盒（doc1 第⑬条，双方礼物往来 + 时间） ====================
+   第48轮升级（用户需求）：
+     ① 按人分类 —— 谁送我的、我送给谁的，按人分开，点头像进这个人的礼物
+     ② 点开详情 —— 送礼人 / 收礼人 / 完整时间 / 备注 / 金额 / 状态
+     ③ 自定义图片 —— 每件礼物可以自己换图（默认图仍在，可一键恢复）
+   数据来源：mall-store 的 orders（wcc_mall_v12），mode==='gift'。
+   自定义图存 localStorage 的 wcc_gift_img（{orderId: dataURL}），不动订单本身。
+   说明：只读订单，不写业务存储；不改动 gift.html 原有任何 UI。 */
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var M = window.WCCMall;
+  if(!M) return;
+  var esc = M.esc, fmt = M.fmt;
+  var cur = 'all';
+  var IMGK = 'wcc_gift_img';
+
+  /* ---------- 自定义礼物图（只影响展示，不改订单） ---------- */
+  function imgMap(){
+    try{ return JSON.parse(localStorage.getItem(IMGK) || '{}') || {}; }catch(e){ return {}; }
+  }
+  function setImg(id, dataUrl){
+    var m = imgMap();
+    if(dataUrl) m[id] = dataUrl; else delete m[id];
+    try{ localStorage.setItem(IMGK, JSON.stringify(m)); }catch(e){}
+  }
+  function imgOf(o){
+    var m = imgMap();
+    if(o && o.id && m[o.id]) return m[o.id];
+    var it = (o && o.items && o.items[0]) || {};
+    return it.img || '';
+  }
+  /* 压缩到 720，避免 localStorage 爆掉 */
+  function shrink(file){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onload = function(){
+        var img = new Image();
+        img.onload = function(){
+          var w = img.width, h = img.height, sc = Math.min(1, 720 / Math.max(w, h));
+          var c = document.createElement('canvas');
+          c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          try{ resolve(c.toDataURL('image/jpeg', 0.72)); }catch(e){ reject(e); }
+        };
+        img.onerror = function(){ reject(new Error('图片解析失败')); };
+        img.src = String(fr.result || '');
+      };
+      fr.onerror = function(){ reject(new Error('读取失败')); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  /* 归属判定：by 是新字段，老订单按 direction 回推，保证历史记录也能正确归类 */
+  function ownerOf(o){
+    if(o.by === 'dream' || o.by === 'me') return o.by;
+    return o.direction === 'in' ? 'dream' : 'me';
+  }
+  /* 这个人的名字：我送的 → 收礼的梦角；TA 送的 → 送礼的梦角 */
+  function personOf(o){
+    var mine = ownerOf(o) === 'me';
+    if(mine) return o.to === 'dream' ? (o.dreamName || 'TA') : '送给自己';
+    return o.fromDreamName || o.dreamName || 'TA';
+  }
+  function dayOf(ts){
+    var t = new Date(ts), n = new Date();
+    var d = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    var diff = Math.round((today - d) / 86400000);
+    if(diff === 0) return '今天';
+    if(diff === 1) return '昨天';
+    return (t.getMonth() + 1) + ' 月 ' + t.getDate() + ' 日';
+  }
+  function hhmm(ts){
+    var t = new Date(ts);
+    return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  }
+  function fullTime(ts){
+    var t = new Date(ts);
+    var p = function(n){ return String(n).padStart(2, '0'); };
+    return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
+  }
+  function giftOrders(){
+    return (M.orders() || []).filter(function(o){ return o.mode === 'gift'; });
+  }
+  /* 第50轮（用户诉求）：梦角送的礼物不走商城订单表，签收时聊天页会单独记到
+     wcc_gift_recv_<名字>。这里扫一遍并进礼盒，否则盒子里永远只有自己下单的几笔。 */
+  function recvGifts(){
+    var out = [];
+    try{
+      for(var i=0; i<localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(!k || k.indexOf('wcc_gift_recv_') !== 0) continue;
+        var arr = [];
+        try{ arr = JSON.parse(localStorage.getItem(k) || '[]') || []; }catch(e){ arr = []; }
+        arr.forEach(function(r0){
+          if(!r0) return;
+          out.push({
+            id: r0.id, mode: 'gift', by: 'dream', direction: 'in', ts: r0.ts || r0.signTs,
+            items: [{ name: r0.name || '礼物', img: r0.img || '' }],
+            total: r0.price || 0, note: r0.note || '', status: r0.status || '已签收',
+            fromDreamName: r0.from || 'TA', _recv: 1
+          });
+        });
+      }
+    }catch(e2){}
+    return out;
+  }
+  function allGifts(){
+    var seen = {}, out = [];
+    giftOrders().concat(recvGifts()).forEach(function(o){
+      var id = o && o.id;
+      if(id && seen[id]) return;
+      if(id) seen[id] = 1;
+      out.push(o);
+    });
+    return out;
+  }
+
+  /* ---------- 列表 ---------- */
+  function itemHtml(o){
+    var it = (o.items && o.items[0]) || {};
+    var mine = ownerOf(o) === 'me';
+    var who = mine ? (o.to === 'dream' ? '送给 ' + (o.dreamName || 'TA') : '送给自己')
+                   : '来自 ' + (o.fromDreamName || o.dreamName || 'TA');
+    var im = imgOf(o);
+    return '<div class="gbox-it' + (mine ? '' : ' in') + '" data-gb-open="' + esc(o.id || '') + '">' +
+      '<div class="th">' + (im ? '<img src="' + esc(im) + '" alt="">' : '◻') + '</div>' +
+      '<div class="bd"><div class="nm">' + esc(it.name || '礼物') + '</div>' +
+      '<div class="mt">' + esc(who) + ' · ' + esc(o.status || '') + '</div>' +
+      (o.note ? '<div class="nt">“' + esc(o.note) + '”</div>' : '') + '</div>' +
+      '<div class="rt"><div class="p">¥' + fmt(o.total) + '</div><div class="d">' + hhmm(o.ts) + '</div></div>' +
+      '</div>';
+  }
+  function personHtml(name, list){
+    var last = list.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); })[0] || {};
+    var sum = list.reduce(function(s,o){ return s + (Number(o.total) || 0); }, 0);
+    var initial = String(name).slice(0, 1);
+    return '<div class="gbx-per" data-gb-per="' + esc(name) + '">' +
+      '<div class="av">' + esc(initial) + '</div>' +
+      '<div class="bd"><div class="nm">' + esc(name) + '</div>' +
+      '<div class="mt">' + list.length + ' 件 · 最近 ' + esc(dayOf(last.ts)) + ' ' + esc(hhmm(last.ts)) + '</div></div>' +
+      '<div class="rt"><div class="p">¥' + fmt(sum) + '</div><div class="d">往来合计</div></div>' +
+      '</div>';
+  }
+  function paint(){
+    var box = $('#gboxBody'), cnt = $('#gboxCnt');
+    var all = allGifts();
+    var list;
+    if(cur.indexOf('p:') === 0){
+      var pn = cur.slice(2);
+      list = all.filter(function(o){ return personOf(o) === pn; });
+    }else if(cur === 'all' || cur === 'by'){
+      list = all;
+    }else{
+      list = all.filter(function(o){ return ownerOf(o) === (cur === 'in' ? 'dream' : 'me'); });
+    }
+    if(cnt) cnt.textContent = '共 ' + list.length + ' 件';
+    if(!list.length){
+      box.innerHTML = '<div class="gbox-empty">礼物盒还是空的。<br>' +
+        (cur === 'in' ? 'TA 还没送过你东西，去聊聊看。' : '挑一件送给 TA，记录会留在这里。') + '</div>';
+      return;
+    }
+    /* 按人视图 / 单个的人的详情 */
+    if(cur === 'by'){
+      var map = {}, order = [];
+      list.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).forEach(function(o){
+        var pn = personOf(o);
+        if(!map[pn]){ map[pn] = []; order.push(pn); }
+        map[pn].push(o);
+      });
+      box.innerHTML = order.map(function(pn){ return personHtml(pn, map[pn]); }).join('');
+      return;
+    }
+    var html = '';
+    if(cur.indexOf('p:') === 0){
+      html += '<div class="gbx-back" data-gb-back="1">‹ 返回按人</div>';
+    }
+    var lastDay = '';
+    list.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).forEach(function(o){
+      var d = dayOf(o.ts);
+      if(d !== lastDay){ html += '<div class="gbox-day">' + esc(d) + '</div>'; lastDay = d; }
+      html += itemHtml(o);
+    });
+    box.innerHTML = html;
+  }
+
+  /* ---------- 详情 ---------- */
+  function detailNode(){
+    var n = $('#gbxDetail');
+    if(n) return n;
+    n = document.createElement('div');
+    n.id = 'gbxDetail';
+    n.className = 'gbx-mask';
+    n.innerHTML = '<div class="gbx-sheet" id="gbxSheet"></div>';
+    document.body.appendChild(n);
+    n.addEventListener('click', function(e){ if(e.target === n) closeDetail(); });
+    return n;
+  }
+  var curDetail = null;
+  function openDetail(o){
+    if(!o) return;
+    curDetail = o;
+    var it = (o.items && o.items[0]) || {};
+    var mine = ownerOf(o) === 'me';
+    var im = imgOf(o);
+    var rows = [];
+    rows.push(['礼物', it.name || '礼物']);
+    rows.push([mine ? '收礼人' : '送礼人', mine ? (o.to === 'dream' ? (o.dreamName || 'TA') : '自己') : (o.fromDreamName || o.dreamName || 'TA')]);
+    rows.push([mine ? '送礼人' : '收礼人', mine ? '我' : '我']);
+    rows.push([mine ? '送出时间' : '收到时间', fullTime(o.ts)]);
+    rows.push(['金额', '¥' + fmt(o.total)]);
+    rows.push(['状态', o.status || '—']);
+    if(o.note) rows.push(['备注', o.note]);
+    if(o.merchant) rows.push(['商家', o.merchant]);
+    var hasCustom = !!(o.id && imgMap()[o.id]);
+    var html = '<div class="gbx-dh"><b>礼物详情</b><button class="x" id="gbxDX">✕</button></div>' +
+      '<div class="gbx-dbody">' +
+      '<div class="gbx-dimg">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<span>◻</span>') + '</div>' +
+      '<div class="gbx-dname">' + esc(it.name || '礼物') + '</div>' +
+      '<div class="gbx-drows">' + rows.map(function(r){
+        return '<div class="gbx-dr"><span>' + esc(r[0]) + '</span><b>' + esc(String(r[1])) + '</b></div>';
+      }).join('') + '</div>' +
+      '<div class="gbx-dacts"><button id="gbxPick">' + (hasCustom ? '换一张图' : '自己上传图片') + '</button>' +
+      (hasCustom ? '<button id="gbxReset" class="ghost">恢复默认图</button>' : '') + '</div>' +
+      '<input type="file" id="gbxFile" accept="image/*" hidden>' +
+      '</div>';
+    detailNode();
+    $('#gbxSheet').innerHTML = html;
+    $('#gbxDetail').classList.add('on');
+    $('#gbxDX').addEventListener('click', closeDetail);
+    $('#gbxPick').addEventListener('click', function(){ $('#gbxFile').click(); });
+    var rs = $('#gbxReset');
+    if(rs) rs.addEventListener('click', function(){
+      if(!curDetail) return;
+      setImg(curDetail.id, '');
+      openDetail(curDetail); paint(); toast('已恢复默认图');
+    });
+    $('#gbxFile').addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if(!f || !curDetail) return;
+      shrink(f).then(function(url){
+        setImg(curDetail.id, url);
+        openDetail(curDetail); paint(); toast('礼物图已更新');
+      }).catch(function(){ toast('这张图读不出来，换一张试试'); });
+    });
+  }
+  function closeDetail(){
+    var n = $('#gbxDetail');
+    if(n) n.classList.remove('on');
+    curDetail = null;
+  }
+
+  /* 轻提示（页面若有全局 toast 就用它） */
+  function toast(s){
+    try{ if(window.toast){ window.toast(s); return; } }catch(e){}
+    var t = document.createElement('div');
+    t.className = 'gbx-toast'; t.textContent = s;
+    document.body.appendChild(t);
+    setTimeout(function(){ t.classList.add('out'); }, 1600);
+    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 2100);
+  }
+
+  function openBox(){
+    paint();
+    $('#gboxMask').classList.add('on');
+    $('#gbox').classList.add('on');
+  }
+  function closeBox(){
+    $('#gboxMask').classList.remove('on');
+    $('#gbox').classList.remove('on');
+  }
+  $('#gboxTabs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-gb]'); if(!b) return;
+    cur = b.getAttribute('data-gb');
+    this.querySelectorAll('[data-gb]').forEach(function(x){ x.classList.toggle('on', x === b); });
+    paint();
+  });
+  /* 列表里的点击：按人 / 打开详情 / 返回 */
+  $('#gboxBody').addEventListener('click', function(e){
+    var per = e.target.closest('[data-gb-per]');
+    if(per){
+      cur = 'p:' + per.getAttribute('data-gb-per');
+      paint();
+      return;
+    }
+    if(e.target.closest('[data-gb-back]')){
+      cur = 'by';
+      paint();
+      return;
+    }
+    var it = e.target.closest('[data-gb-open]');
+    if(it){
+      var id = it.getAttribute('data-gb-open');
+      var o = allGifts().filter(function(x){ return x.id === id; })[0];
+      if(o) openDetail(o);
+    }
+  });
+  $('#gboxClose').addEventListener('click', closeBox);
+  $('#gboxMask').addEventListener('click', closeBox);
+  var bb = $('#boxBtn');
+  if(bb) bb.addEventListener('click', openBox);
+  /* 供外部（聊天页「我的礼物盒」入口）唤起 */
+  window.WCCGiftBox = { open: openBox, close: closeBox };
+})();
+</script>
+<style>
+/* ============ 第48轮新增：礼物盒按人分类 / 详情 / 自定义图 ============ */
+.gbx-per{display:flex;align-items:center;gap:11px;margin:6px 14px 8px;padding:11px 12px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(200,168,106,.1),rgba(200,168,106,.02));border:.5px solid rgba(200,168,106,.22)}
+.gbx-per .av{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;
+  font-size:15px;color:#1a1712;background:linear-gradient(140deg,#e6cf9a,#c8a86a);font-weight:600}
+.gbx-per .bd{flex:1;min-width:0}
+.gbx-per .bd .nm{font-size:13px;color:#efe9dd;font-weight:600}
+.gbx-per .bd .mt{font-size:10px;color:#8d7b57;margin-top:4px}
+.gbx-per .rt{text-align:right;flex:0 0 auto}
+.gbx-per .rt .p{font-size:13px;color:#c8a86a;font-weight:700;font-variant-numeric:tabular-nums}
+.gbx-per .rt .d{font-size:9.5px;color:#6e727a;margin-top:3px}
+.gbx-back{margin:6px 16px 4px;font-size:11.5px;color:#a99a80}
+.gbx-mask{position:fixed;inset:0;background:rgba(0,0,0,.66);backdrop-filter:blur(3px);z-index:930;display:none}
+.gbx-mask.on{display:block}
+.gbx-sheet{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow-y:auto;
+  background:linear-gradient(180deg,#1a1712,#121014);border-radius:18px 18px 0 0;
+  border-top:.5px solid rgba(200,168,106,.28);padding-bottom:calc(18px + var(--safe-b))}
+.gbx-dh{display:flex;align-items:center;padding:15px 18px 10px;border-bottom:.5px solid rgba(200,168,106,.14)}
+.gbx-dh b{font-family:"Songti SC","Noto Serif SC",serif;font-size:15.5px;font-weight:500;color:#f2e6cc;letter-spacing:1.4px}
+.gbx-dh .x{margin-left:auto;width:28px;height:28px;color:#9b8862;font-size:15px}
+.gbx-dbody{padding:14px 18px 4px}
+.gbx-dimg{width:100%;height:210px;border-radius:14px;overflow:hidden;background:#23252a;display:grid;place-items:center;color:#6e727a;font-size:26px}
+.gbx-dimg img{width:100%;height:100%;object-fit:cover}
+.gbx-dname{font-size:15px;color:#f2e6cc;margin:13px 2px 10px;font-weight:600}
+.gbx-drows{border-radius:12px;overflow:hidden;border:.5px solid rgba(200,168,106,.16)}
+.gbx-dr{display:flex;gap:12px;padding:10px 13px;font-size:12px;border-bottom:.5px solid rgba(200,168,106,.1)}
+.gbx-dr:last-child{border-bottom:0}
+.gbx-dr span{color:#8d7b57;flex:0 0 62px}
+.gbx-dr b{color:#efe9dd;font-weight:500;flex:1;word-break:break-all}
+.gbx-dacts{display:flex;gap:9px;margin-top:14px}
+.gbx-dacts button{flex:1;height:40px;border-radius:12px;font-size:13px;color:#1a1712;
+  background:linear-gradient(140deg,#e6cf9a,#c8a86a)}
+.gbx-dacts button.ghost{background:rgba(255,255,255,.06);color:#a99a80;border:.5px solid rgba(255,255,255,.1)}
+.gbx-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:990;
+  padding:9px 16px;border-radius:12px;background:rgba(20,20,20,.92);color:#f2e6cc;font-size:12px;
+  transition:opacity .3s}
+.gbx-toast.out{opacity:0}
+html[data-theme="light"] .gbx-sheet{background:linear-gradient(180deg,#FFFCF5,#F7F2E8)}
+html[data-theme="light"] .gbx-dh b,html[data-theme="light"] .gbx-dname{color:#2A2318}
+html[data-theme="light"] .gbx-dr b{color:#2A2318}
+html[data-theme="light"] .gbx-per{background:linear-gradient(135deg,rgba(200,168,106,.14),rgba(200,168,106,.04))}
+html[data-theme="light"] .gbx-per .bd .nm{color:#2A2318}
+</style>
+<script src="gift-page.js"></script>
+<script src="global-call.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+

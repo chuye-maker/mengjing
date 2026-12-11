@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>梦境套房</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<link rel="stylesheet" href="travel.css">
+<style>
+  html,body{background:var(--c-bg-seam)}
+  .room-page{padding:0 0 96px}
+  .rh{display:flex;align-items:center;gap:11px;padding:13px 14px 11px;background:var(--grad-hero2);border-bottom:.5px solid rgba(255,255,255,.06)}
+  .rh .rc{width:52px;height:52px;border-radius:12px;overflow:hidden;flex:0 0 auto;position:relative;border:.5px solid rgba(255,255,255,.1)}
+  .rh .rt{flex:1;min-width:0}
+  .rh .rt h2{font-size:17px;font-weight:650;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rh .rt p{font-size:10px;color:var(--c-text-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rh .rt p b{color:var(--c-acc-1);font-weight:550}
+  .rh .rno{flex:0 0 auto;text-align:right}
+  .rh .rno b{display:block;font-size:13px;font-weight:600;color:var(--c-acc-2);font-variant-numeric:tabular-nums}
+  .rh .rno span{display:block;font-size:8.5px;color:var(--c-text-2);margin-top:3px}
+  .rh .leave{width:58px;height:30px;border-radius:8px;font-size:10.5px;color:var(--c-acc-7);background:rgba(250,81,81,.1);border:.5px solid rgba(250,81,81,.24)}
+  .scene-wrap{margin:0 0 0;background:var(--c-bg-seam);border-bottom:.5px solid rgba(255,255,255,.06)}
+  .scene-tabs{display:flex;gap:6px;padding:10px 12px 8px;overflow-x:auto;background:var(--c-bg-seam);scrollbar-width:none}
+  .scene-tabs::-webkit-scrollbar{height:0}
+  .scene-tab{flex:0 0 auto;height:32px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.045);border:.5px solid rgba(255,255,255,.07);font-size:11.5px;color:var(--c-text-2);display:flex;align-items:center;gap:5px}
+  .scene-tab svg{width:13px;height:13px;opacity:.8}
+  .scene-tab.on{background:rgba(242,196,119,.11);border-color:rgba(242,196,119,.38);color:var(--c-acc-3)}
+  .scene{position:relative;width:100%;aspect-ratio:390/308;overflow:hidden;background:var(--c-bg-seam)}
+  .scene svg.base{position:absolute;inset:0;width:100%;height:100%;display:block;filter:brightness(1.12) saturate(1.04)}
+  .scene-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,10,13,.18),rgba(8,9,11,0) 30%,rgba(8,9,11,.16) 100%)}
+  .hot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:4;padding:3px}
+  .hot i{width:10px;height:10px;border-radius:50%;background:#ffd27a;box-shadow:0 0 0 5px rgba(255,210,122,.12),0 0 16px rgba(255,210,122,.55);position:relative}
+  .hot i::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;border:1px solid rgba(255,210,122,.28);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{transform:scale(.6);opacity:.8}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
+  .hot span{font-size:9px;padding:2px 6px;border-radius:5px;background:rgba(9,11,14,.72);border:.5px solid rgba(255,255,255,.12);color:var(--c-text-strong);white-space:nowrap;backdrop-filter:blur(4px)}
+  .people{position:absolute;z-index:5;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;transition:.4s}
+  .people .pair{display:flex;align-items:center}
+  .people .t-av{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px rgba(8,9,11,.8),0 4px 16px rgba(0,0,0,.5)}
+  .people .t-av:last-child{margin-left:-12px}
+  .people span{font-size:8.5px;color:#f4e7d1;background:rgba(9,11,14,.6);border:.5px solid rgba(255,255,255,.1);padding:2px 7px;border-radius:5px;white-space:nowrap;backdrop-filter:blur(4px)}
+  .scene-tip{display:flex;align-items:center;gap:6px;padding:8px 13px 10px;background:var(--c-bg-seam);font-size:9.5px;color:var(--c-text-2)}
+  .scene-tip svg{width:13px;height:13px;color:#9a8052;flex:0 0 auto}
+  .scene-tip b{color:var(--c-text);font-weight:500}
+  .room-main{padding:0 12px}
+  .rmh{display:flex;align-items:baseline;justify-content:space-between;padding:16px 3px 9px}
+  .rmh h3{font-size:14px;font-weight:600}
+  .rmh span{font-size:10px;color:var(--c-text-2)}
+  .memlist{display:grid;gap:7px}
+  .memo{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:11px;background:var(--c-bg-seam);border:.5px solid rgba(255,255,255,.055)}
+  .memo .mi{width:30px;height:30px;border-radius:8px;flex:0 0 auto;background:rgba(180,142,214,.12);color:#c3a6df;display:grid;place-items:center}
+  .memo .mi svg{width:15px;height:15px}
+  .memo .mt{flex:1;min-width:0}
+  .memo .mt b{display:block;font-size:11.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .memo .mt span{display:block;font-size:9.5px;color:var(--c-text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .memo .mtime{font-size:8.5px;color:var(--c-text-3);flex:0 0 auto}
+  .svc-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(10,11,14,.72),rgba(10,11,14,.98));backdrop-filter:blur(16px);border-top:.5px solid rgba(255,255,255,.07);z-index:50;display:flex;gap:9px}
+  .svc-bar button{flex:1;height:43px;border-radius:11px;font-size:12.5px;font-weight:550;display:flex;align-items:center;justify-content:center;gap:6px;border:.5px solid rgba(255,255,255,.09);background:var(--c-bg-card);color:var(--c-text)}
+  .svc-bar button svg{width:16px;height:16px;color:var(--c-acc-2)}
+  /* 第八章入口：房间内直接开局（同住时出现） */
+  .room-game{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:52;display:flex;align-items:center;gap:6px;
+    height:36px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:600;color:#0b1a12;
+    background:linear-gradient(180deg,#8fe6b4,#59c98a);box-shadow:0 8px 22px rgba(7,193,96,.28);border:0}
+  .room-game svg{width:15px;height:15px}
+  .svc-bar button.main{background:linear-gradient(180deg,var(--c-brand),var(--c-brand-d));color:#fff;border:0;box-shadow:0 8px 20px rgba(7,193,96,.2);flex:1.2}
+  /* 互动弹层 */
+  .act-art{height:164px;position:relative;overflow:hidden;margin:-8px -0 0;background:var(--grad-art)}
+  .act-art .bgscene{position:absolute;inset:0;opacity:.82;filter:brightness(1.2) saturate(1.05)}
+  .act-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,12,.04),rgba(23,24,27,.42) 58%,rgba(23,24,27,.98))}
+  .act-art .cap{position:absolute;left:18px;bottom:12px;z-index:2;font-size:9px;letter-spacing:1.8px;color:#a49caf}
+  .act-body{padding:14px 20px 0;text-align:center}
+  .act-body .faces{display:flex;justify-content:center;align-items:center;margin-top:-42px;margin-bottom:12px;position:relative;z-index:3}
+  .act-body .faces .t-av{width:62px;height:62px;border-radius:50%;box-shadow:0 0 0 2px #17181b,0 8px 22px rgba(0,0,0,.4)}
+  .act-body .faces .t-av:last-child{margin-left:-16px}
+  .act-body .heart{position:absolute;left:50%;top:-6px;transform:translateX(-50%);color:var(--c-acc-2);font-size:15px;text-shadow:0 0 8px rgba(242,196,119,.5)}
+  .act-body h3{font-size:19px;font-weight:650;margin-top:12px}
+  .act-body p{font-size:11.5px;color:var(--c-text-2);line-height:1.9;margin-top:8px;text-align:left;padding:10px 12px;border-radius:10px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.06)}
+  .act-body .quote{color:#d6c6e4}
+  .act-acts{display:flex;gap:9px;padding:15px 18px 2px}
+  .act-acts .t-btn{height:44px;font-size:13px}
+  .act-note{font-size:9px;color:var(--c-text-3);text-align:center;line-height:1.6;padding:8px 20px 0}
+  /* 邀请 */
+  .inv-title{font-size:19px;font-weight:650;text-align:center;margin-top:6px}
+  .inv-txt{font-size:11.5px;color:var(--c-text-2);line-height:1.85;text-align:left;margin:11px 4px 0;padding:11px 12px;border-radius:10px;background:var(--c-bg-card)}
+  /* 锁定 */
+  .lockpage{padding:46px 26px;text-align:center}
+  .lockpage h2{font-size:19px;font-weight:650}
+  .lockpage p{font-size:11.5px;color:var(--c-text-2);line-height:1.8;margin-top:8px}
+  .lockpage button{height:44px;padding:0 22px;border-radius:11px;margin-top:18px;background:linear-gradient(180deg,var(--c-brand),var(--c-brand-d));color:#fff;font-size:13px;font-weight:600}
+  /* 房型差异 */
+  .suite-note{font-size:9.5px;color:var(--c-text-2);padding:0 3px 6px}
+  /* 房间状态条（BUG-05）*/
+  .room-state{margin:10px 12px 0;padding:12px 14px;border-radius:12px;background:var(--c-bg-card);border:.5px solid var(--line)}
+  .room-state .rs-t{font-size:13px;font-weight:600;color:var(--c-text)}
+  .room-state .rs-d{font-size:11px;color:var(--c-text-2);line-height:1.7;margin-top:5px}
+  .room-state .rs-btn{margin-top:10px;height:34px;padding:0 14px;border-radius:9px;font-size:12px;
+    background:var(--c-brand);color:#fff;border:0}
+  .room-state.ok{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--c-text-2);padding:9px 14px}
+  .room-state.ok .dot{width:7px;height:7px;border-radius:50%;background:var(--c-brand);flex:0 0 auto}
+  .room-state.decline{border-color:rgba(250,81,81,.28)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" onclick="WCCGo('rooms.html')" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title" id="navTitle">梦境套房</div>
+    <div class="right">
+      <button id="btnLeave" aria-label="退房" style="width:auto;padding:0 10px;font-size:12.5px;color:var(--c-acc-7)">退房</button>
+    </div>
+  </header>
+
+  <div class="view room-page" id="roomPage"></div>
+</div>
+
+<script src="wallet.js?v=15"></script>
+<script src="travel-store.js?v=16"></script>
+<script src="react-core.js?v=1"></script>
+<script src="travel-ui.js?v=16"></script>
+<script>
+(function(){
+  'use strict';
+  var T=window.WCCTravel,U=window.WCCTravelUI;
+  if(!T||!U) return;
+
+  var params=new URLSearchParams(location.search);
+  var id=params.get('booking');
+  var b=id?T.getBooking(id):null;
+
+  function $(s){return document.querySelector(s);}
+  function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+  function yuan(n){n=Number(n)||0;return Math.abs(n-Math.round(n))<1e-6?String(Math.round(n)):T.fmt(n);}
+  function esc(s){return T.esc(s);}
+
+  if(!b||!b.paid||b.status!=='active'){
+    $('#roomPage').innerHTML='<div class="lockpage"><h2>房间还没有亮灯</h2><p>这间房需要一张已付款的房卡。<br>先去酒店订房，付款后再回来。</p><button id="goHotel">去订房</button></div>';
+    $('#goHotel').addEventListener('click',function(){WCCGo('hotel.html');});
+    $('#btnLeave').style.display='none';
+    return;
+  }
+
+  var h=T.hotel(b.hotelId)||{name:b.hotelName,palette:['#1b2430','#8aa0b8','#d8b46a']};
+  var suite=T.suiteInfo(b.suite);
+  /* BUG-05：房间是否「已同住」只看状态机，不看人数/字段缺失 */
+  var RS=T.ST||{};
+  var roomState=T.roomState?T.roomState(b):(b.dreamAccepted===true?'ready':'inviting');
+  var isReady = roomState==='ready';
+  var dream=(b.dreamKey)?T.currentDream(b.dreamKey,b.dreamName):null;
+  var me=T.me();
+  /* 同一家酒店，不同房型也有不同的光：暖金、灰蓝、冷白、琥珀、铜锈、酒红 */
+  var SUITE_PAL={
+    presidential:['#2a2118','#e2b972','#f2d39c'],
+    exec:['#1b2430','#8aa0b8','#d8b46a'],
+    sky:['#121a2b','#7fa6e0','#cfd8e8'],
+    onsen:['#1f1a16','#c98b5e','#f0c48a'],
+    loft:['#1a1a1f','#9a8f85','#c98a5a'],
+    castle:['#241a20','#a06a72','#d0a76a'],
+    /* 第50轮：新增四档房型各自的光（泳池水蓝 / 民宿木色 / 异域暖赭 / 海景青金） */
+    villa:['#101f2a','#5fc3c8','#e8cf9a'],
+    minsu:['#221c15','#a98a63','#dcc08c'],
+    exotic:['#241a16','#c08a53','#ecca90'],
+    seaview:['#0e1f2b','#6fb6d8','#f0d9a4']
+  };
+  var pal=SUITE_PAL[b.suite]||h.palette||['#1b2430','#8aa0b8','#d8b46a'];
+  var state={room:(suite.rooms.indexOf('living')>=0?'living':suite.rooms[0]),peopleAt:null};
+
+  /* 第50轮：pool/rail/shelf/lounge 是 villa/minsu/exotic/seaview 四个新房里型用到的空间，
+     原来只登记了六个空间名，导致新房型标签页显示 undefined 且场景空白。 */
+  var ROOM_CN={living:'客厅',master:'主卧',bath:'浴室',balcony:'阳台',study:'书房',dining:'餐厅',
+    pool:'泳池',rail:'观海台',shelf:'书廊',lounge:'休息厅'};
+  var ROOM_ICON={
+    living:'<path d="M4 13v5h16v-5M5 13V9a3 3 0 013-3h8a3 3 0 013 3v4"/><path d="M6 18v2M18 18v2"/>',
+    master:'<path d="M4 18V8h16v10M4 13h16M7 13v-3h10v3"/>',
+    bath:'<path d="M4 12h16v3a4 4 0 01-4 4H8a4 4 0 01-4-4v-3z"/><path d="M7 12V6a2 2 0 014 0"/>',
+    balcony:'<path d="M4 18V8h16v10M4 14h16M8 18v-4M12 18v-4M16 18v-4"/>',
+    study:'<path d="M5 5h5v14H5zM7 8h1M7 11h1M7 14h1M13 6h6v13h-6z"/>',
+    dining:'<path d="M4 10h16M6 10v9M18 10v9M9 10V7h6v3"/>',
+    /* 第50轮：四个新空间的图标 */
+    pool:'<path d="M3 17c2 0 2-1.4 4-1.4S9 17 11 17s2-1.4 4-1.4S17 17 19 17"/><path d="M3 21c2 0 2-1.4 4-1.4S9 21 11 21s2-1.4 4-1.4S17 21 19 21"/><path d="M8 14V5a2 2 0 014 0M15 14V7"/>',
+    rail:'<path d="M4 10h16M6 10v10M18 10v10M4 6h16"/><path d="M9 20v-6M15 20v-6"/>',
+    shelf:'<path d="M4 4h16v16H4z"/><path d="M4 10h16M4 15h16M8 6h4M14 12h4"/>',
+    lounge:'<path d="M3 16h18v4H3z"/><path d="M5 16v-5a2 2 0 014 0v5M15 16v-5a2 2 0 014 0v5"/><path d="M9 12h6"/>'
+  };
+  var ACTIONS={
+    sofa:{label:'沙发',title:'靠在一起看夜景',desc:'{dream}把毯子往你这边扯了扯，两个人挤在一张沙发上。落地窗外的城慢慢暗下去，谁都没有先开口。',mem:'和 {dream} 在客厅沙发上靠在一起看夜景'},
+    record:{label:'黑胶',title:'放一张旧唱片',desc:'唱针落下去，房间先安静了一秒，然后是一段很轻的爵士。{dream}跟着节拍哼了两句，调子不太准。',mem:'和 {dream} 在客厅听黑胶唱片'},
+    fireplace:{label:'壁炉',title:'往壁炉里添一根柴',desc:'火苗窜起来，{dream}的脸被映成暖金色。“再坐一会儿。”他说完，把已经凉掉的茶推到你面前。',mem:'和 {dream} 在壁炉前坐到很晚'},
+    table:{label:'茶几',title:'喝一杯睡前酒',desc:'杯壁上有薄薄的水汽。你们碰了一下杯，声音很轻，像这间房故意留白的一小块。',mem:'和 {dream} 在茶几前喝睡前酒'},
+    bed:{label:'主卧床',title:'一起入眠',desc:'灯只剩床头这一盏。{dream}先钻进被子，把靠近窗的那半边留给你。你躺下去时，他伸手把被角往你肩上拉了拉。',mem:'和 {dream} 在主卧床铺一起入眠'},
+    lamp:{label:'床头灯',title:'把灯调到最暗',desc:'暖光缩成小小的一圈。{dream}的侧脸在光里，呼吸慢慢变长。你伸手关了灯。',mem:'和 {dream} 关掉床头灯'},
+    window:{label:'窗边',title:'看一会儿夜景',desc:'整座城像被摊在脚下。{dream}站在你身后，没有催你，只是把下巴轻轻搁在你肩上。',mem:'和 {dream} 站在窗边看夜景'},
+    bath:{label:'浴缸',title:'二人戏水',desc:'水漫到手肘，雾气把窗外的灯揉成一片。{dream}捧了一捧水推过来，你躲开半步，浴缸里的水晃出一圈。',mem:'和 {dream} 在浴缸里戏水'},
+    champagne:{label:'香槟',title:'开一瓶香槟',desc:'瓶塞“啵”地一声。{dream}先倒了两杯，泡沫沿着杯壁往上爬。你们坐在浴缸边碰杯，脚尖还泡在水里。',mem:'和 {dream} 在浴室开香槟'},
+    mirror:{label:'镜前',title:'帮你吹头发',desc:'热风把头发吹得乱七八糟。{dream}关掉吹风机，用手把你额前的碎发拨开，动作比你以为的轻。',mem:'和 {dream} 在镜前吹头发'},
+    lounge:{label:'躺椅',title:'并肩吹风',desc:'风从楼缝里穿过来。{dream}把外套搭在你腿上，两个人并排躺着，看云的边缘被灯染成金色。',mem:'和 {dream} 在阳台躺椅上并肩吹风'},
+    pool:{label:'无边池',title:'一起泡进无边池',desc:'水刚好到腰。{dream}先下去，回头伸手拉你。远一点的城像浮在水面上，一碰就碎。',mem:'和 {dream} 在无边池里泡水'},
+    rail:{label:'栏杆',title:'趴在栏杆上看城',desc:'{dream}把手肘撑在栏杆上，侧过脸说：“以后每次回来，都住这间吧。”风把他的尾音吹散了一半。',mem:'和 {dream} 在阳台栏杆边看城'},
+    desk:{label:'书桌',title:'共写一封信',desc:'一张纸，两支笔。{dream}写得慢，偶尔停下来看你写了什么，被你挡住，也不生气。',mem:'和 {dream} 在书房共写一封信'},
+    shelf:{label:'书架',title:'挑一本书',desc:'{dream}抽出一本旧书，随手翻到一页，念了一句给你听。你问他这本书讲什么，他说：“讲今晚。”',mem:'和 {dream} 在书架前挑书'},
+    diningtable:{label:'餐桌',title:'吃一顿夜宵',desc:'餐厅只留了一盏小灯。{dream}把最后一块点心推到你面前，自己撑着下巴看你吃。',mem:'和 {dream} 在餐厅吃夜宵'},
+    chandelier:{label:'吊灯',title:'把灯调暗',desc:'吊灯暗下去，餐桌上的烛光就显出来了。{dream}隔着桌子看你，眼睛比灯亮。',mem:'和 {dream} 在餐厅把灯调暗'},
+    /* 第50轮：别墅 / 民宿 / 异域 / 海景四个新房型专属空间（每空间 3 条互不重复的字卡） */
+    poolside:{label:'池畔躺椅',title:'把脚伸进水里',desc:'夜里的池水比空气暖。{dream}坐在池边，两条腿泡在水里晃，回头问你：“不下来的话，我就把水泼你了。”',mem:'和 {dream} 在池畔把脚泡进水里'},
+    pooldip:{label:'下水',title:'一起沉进水里',desc:'水面在耳边合上，只剩下心跳和气泡。浮上来的时候{dream}就贴在你旁边，头发湿得贴在额头上，笑得有点坏。',mem:'和 {dream} 一起潜进别墅泳池'},
+    poolbar:{label:'池畔吧台',title:'调一杯很淡的酒',desc:'{dream}往杯子里加了太多冰，酒被稀释成很浅的颜色。他说这样才喝得久，“喝得久，今晚就长一点。”',mem:'和 {dream} 在池畔吧台调酒'},
+    searail:{label:'观海栏杆',title:'趴着听海',desc:'栏杆是凉的。{dream}把手覆上来，替你挡掉一半的风。海浪一层层推上来，谁都没有说话，但你的手没有抽走。',mem:'和 {dream} 趴在观海栏杆上听海'},
+    seasunset:{label:'落日位',title:'等一场落日',desc:'太阳掉进海里的那几分钟，整片天都是橙的。{dream}忽然说：“这个颜色，我想记一辈子。”你侧头看他，他正看着你。',mem:'和 {dream} 在海边看落日'},
+    seaphoto:{label:'相机',title:'拍一张合影',desc:'{dream}把相机举高，说三、二、一，却在快门响的前一秒转过头亲你。照片里只有两个人模糊的笑。',mem:'和 {dream} 在观海台拍合影'},
+    bookcorner:{label:'书廊',title:'各占一个角落',desc:'一整个下午谁也没说话。{dream}翻书的声音很轻，偶尔停下来念一句，也不说为什么念给你听。',mem:'和 {dream} 在书廊各看各的书'},
+    vinylshelf:{label:'旧唱片',title:'挑一张一起听',desc:'{dream}抽出一张封套已经发黄的唱片，问：“这张？”你说好。房间一下子被很久以前的音乐填满。',mem:'和 {dream} 在书廊挑旧唱片'},
+    windowseat:{label:'窗边榻',title:'靠在窗边发呆',desc:'{dream}把窗推开一条缝，风把窗帘吹起来。他说这里的风有味道，问你闻不闻得出来是什么。',mem:'和 {dream} 在窗边榻上发呆'},
+    loungechair:{label:'休息椅',title:'半躺着说话',desc:'纱幔被风吹得一起一伏。{dream}半躺着，声音也被吹得有点散：“你困了就睡，我看着你睡。”',mem:'和 {dream} 在纱幔休息厅半躺着说话'},
+    teatable:{label:'矮几',title:'煮一壶茶',desc:'香炉里的烟是直的，一直升到拱顶。{dream}把茶推到你这侧，杯底在木头上磨出一声轻响。',mem:'和 {dream} 在异域休息厅煮茶'},
+    archway:{label:'拱廊',title:'穿过回廊',desc:'手工彩砖在灯下泛着旧光。{dream}走在前面半步，回头伸手：“跟紧我，这里像迷宫。”',mem:'和 {dream} 穿过异域拱廊'}
+  };
+
+  var POS={
+    living:{sofa:[52,73],record:[13,63],fireplace:[79,64],table:[55,87]},
+    master:{bed:[45,73],lamp:[76,59],window:[84,33]},
+    bath:{bath:[47,69],champagne:[68,60],mirror:[15,48]},
+    balcony:{lounge:[32,73],pool:[71,77],rail:[49,36]},
+    study:{desk:[57,77],shelf:[17,49]},
+    dining:{diningtable:[53,79],chandelier:[53,27]},
+    /* 第50轮：四个新空间的热区 */
+    pool:{poolside:[26,80],pooldip:[56,88],poolbar:[84,62]},
+    rail:{searail:[46,44],seasunset:[78,34],seaphoto:[20,52]},
+    shelf:{bookcorner:[22,58],vinylshelf:[70,60],windowseat:[50,30]},
+    lounge:{loungechair:[34,72],teatable:[58,76],archway:[80,40]}
+  };
+
+  function S(room,prefix){
+    var p=prefix||('s'+room+'_');
+    var wall=pal[0], acc=pal[1], gold=pal[2];
+    var defs='<defs>'+
+      '<linearGradient id="'+p+'sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1120"/><stop offset=".55" stop-color="'+acc+'" stop-opacity=".38"/><stop offset="1" stop-color="#1a1712"/></linearGradient>'+
+      '<linearGradient id="'+p+'wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+wall+'"/><stop offset="1" stop-color="#0d0f12"/></linearGradient>'+
+      '<linearGradient id="'+p+'floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b190f"/><stop offset="1" stop-color="#0a0a0b"/></linearGradient>'+
+      '<radialGradient id="'+p+'glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="'+gold+'" stop-opacity=".55"/><stop offset="1" stop-color="'+gold+'" stop-opacity="0"/></radialGradient>'+
+      '<linearGradient id="'+p+'water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+acc+'" stop-opacity=".6"/><stop offset="1" stop-color="#0d2430"/></linearGradient>'+
+      '</defs>';
+    var sky='<rect x="0" y="0" width="390" height="230" fill="url(#'+p+'wall)"/>';
+    var city='';
+    var bx=[0,28,58,96,132,170,206,248,286,322,356], bw=[24,22,30,28,26,30,26,24,32,30,34], bh=[70,104,58,88,126,72,110,60,96,78,132];
+    for(var i=0;i<bx.length;i++){ city+='<rect x="'+bx[i]+'" y="'+(150-bh[i])+'" width="'+bw[i]+'" height="'+bh[i]+'" fill="#070a10" opacity=".9"/>'; }
+    for(var j=0;j<26;j++){ city+='<rect x="'+(10+(j*23)%370)+'" y="'+(58+(j*17)%88)+'" width="3" height="4" fill="'+gold+'" opacity="'+(.18+(j%4)*.15)+'"/>'; }
+    var moon='<circle cx="304" cy="54" r="22" fill="'+acc+'" opacity=".22"/><circle cx="304" cy="54" r="12" fill="#f4e9d4" opacity=".8"/>';
+    var win='<rect x="18" y="26" width="354" height="156" rx="3" fill="url(#'+p+'sky)"/>'+city+moon+
+      '<path d="M18 26h354v156H18z" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/>'+
+      '<path d="M195 26v156M18 106h354" stroke="rgba(255,255,255,.09)" stroke-width="1"/>'+
+      '<path d="M18 182h354" stroke="'+gold+'" stroke-opacity=".22" stroke-width="2"/>';
+    var floor='<rect x="0" y="210" width="390" height="98" fill="url(#'+p+'floor)"/>'+
+      '<path d="M0 210h390" stroke="rgba(255,255,255,.08)"/>'+
+      '<path d="M0 240L390 220M0 270L390 244M0 296L390 272" stroke="rgba(255,255,255,.035)" stroke-width="1"/>'+
+      '<ellipse cx="198" cy="274" rx="150" ry="24" fill="#000" opacity=".22"/>';
+    var vign='<rect x="0" y="0" width="390" height="308" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="26"/>';
+
+    if(room==='living'){
+      return defs+sky+win+
+        '<path d="M20 24h22v158H20z" fill="#11111b" opacity=".62"/>'+
+        '<path d="M348 24h24v158h-24z" fill="#11111b" opacity=".62"/>'+
+        '<path d="M26 28v150" stroke="'+gold+'" stroke-opacity=".22" stroke-width="2"/>'+
+        '<path d="M364 28v150" stroke="'+gold+'" stroke-opacity=".22" stroke-width="2"/>'+
+        floor+
+        '<ellipse cx="198" cy="278" rx="152" ry="23" fill="#151116" opacity=".9"/>'+
+        '<ellipse cx="198" cy="278" rx="146" ry="20" fill="none" stroke="'+gold+'" stroke-opacity=".2"/>'+
+        '<ellipse cx="198" cy="278" rx="132" ry="14" fill="none" stroke="rgba(255,255,255,.05)"/>'+
+        
+        '<rect x="2" y="190" width="54" height="9" rx="3" fill="#322b36"/>'+
+        '<rect x="5" y="199" width="48" height="3" fill="#1a171f"/>'+
+        '<rect x="7" y="202" width="5" height="26" fill="#211d26"/><rect x="49" y="202" width="5" height="26" fill="#211d26"/>'+
+        '<rect x="4" y="172" width="44" height="16" rx="4" fill="#1b1820" stroke="'+gold+'" stroke-opacity=".2"/>'+
+        '<circle cx="22" cy="180" r="6" fill="#2c2734" stroke="'+gold+'" stroke-opacity=".35"/>'+
+        '<path d="M28 176l8 7" stroke="'+gold+'" stroke-opacity=".55" stroke-width="1.3"/>'+
+        '<rect x="43" y="177" width="4" height="10" rx="2" fill="'+acc+'" opacity=".3"/>'+
+        
+        '<rect x="70" y="214" width="196" height="54" rx="8" fill="#141218" opacity=".8"/>'+
+        '<rect x="58" y="166" width="276" height="58" rx="18" fill="#241f2b" stroke="rgba(255,255,255,.07)"/>'+
+        '<rect x="58" y="166" width="276" height="13" rx="6" fill="#4a4254" opacity=".95"/>'+
+        '<rect x="50" y="184" width="22" height="66" rx="9" fill="#221d27"/>'+
+        '<rect x="320" y="184" width="22" height="66" rx="9" fill="#221d27"/>'+
+        '<rect x="70" y="178" width="82" height="36" rx="10" fill="#51465f" stroke="rgba(255,255,255,.1)"/>'+
+        '<rect x="154" y="176" width="82" height="38" rx="10" fill="#463b53" stroke="rgba(255,255,255,.08)"/>'+
+        '<rect x="238" y="178" width="82" height="36" rx="10" fill="#51465f" stroke="rgba(255,255,255,.1)"/>'+
+        '<path d="M78 190h66M162 188h66M246 190h66" stroke="rgba(0,0,0,.18)" stroke-width="1"/>'+
+        '<rect x="76" y="212" width="240" height="30" rx="10" fill="#1c1822"/>'+
+        '<rect x="76" y="222" width="240" height="8" fill="#16121b"/>'+
+        '<rect x="84" y="198" width="34" height="24" rx="9" fill="#d6c9b5" opacity=".72" transform="rotate(-7 101 210)"/>'+
+        '<rect x="204" y="200" width="30" height="22" rx="8" fill="'+gold+'" opacity=".22" transform="rotate(6 219 211)"/>'+
+        '<rect x="70" y="240" width="7" height="12" fill="#17141b"/><rect x="316" y="240" width="7" height="12" fill="#17141b"/>'+
+        '<path d="M64 228h264" stroke="'+gold+'" stroke-opacity=".14"/>'+
+        
+        '<ellipse cx="198" cy="272" rx="74" ry="16" fill="#14121a"/>'+
+        '<ellipse cx="198" cy="264" rx="66" ry="14" fill="#2c2731" stroke="rgba(255,255,255,.06)"/>'+
+        '<ellipse cx="198" cy="263" rx="58" ry="10" fill="url(#'+p+'glow)" opacity=".45"/>'+
+        '<rect x="160" y="272" width="5" height="14" fill="#1a1720"/><rect x="232" y="272" width="5" height="14" fill="#1a1720"/>'+
+        '<rect x="180" y="255" width="28" height="6" rx="2" fill="#3f3848"/>'+
+        '<rect x="186" y="250" width="18" height="5" rx="2" fill="#cfc1aa" opacity=".55"/>'+
+        '<circle cx="224" cy="257" r="5" fill="#d9cbb6" opacity=".5"/><circle cx="224" cy="257" r="2.3" fill="#2a1c12"/>'+
+        
+        '<rect x="300" y="194" width="66" height="48" rx="3" fill="#1a161c" stroke="rgba(255,255,255,.06)"/>'+
+        '<rect x="294" y="188" width="78" height="7" rx="2" fill="#2a222c"/>'+
+        '<rect x="306" y="200" width="54" height="34" rx="2" fill="#0a0809"/>'+
+        '<path d="M324 234c-3-9 5-11 2-20 8 6 11 10 4 20z" fill="'+gold+'" opacity=".55"/>'+
+        '<path d="M335 234c-2-7 4-9 2-15 6 5 7 9 2 15z" fill="#ffcf87" opacity=".4"/>'+
+        '<path d="M312 232h44" stroke="#3a2a22" stroke-width="3"/>'+
+        '<circle cx="333" cy="216" r="24" fill="url(#'+p+'glow)"/>'+
+        '<path d="M306 244h58" stroke="'+gold+'" stroke-opacity=".14"/>'+
+        
+        '<path d="M358 242v-66" stroke="#1c1a21" stroke-width="3"/>'+
+        '<path d="M344 168h28l-6 12h-16z" fill="'+gold+'" opacity=".34"/>'+
+        '<ellipse cx="358" cy="242" rx="15" ry="4" fill="#17141a"/>'+
+        '<circle cx="358" cy="178" r="22" fill="url(#'+p+'glow)"/>'+
+        
+        '<path d="M122 226h22l-3 18h-16z" fill="#2a242d"/>'+
+        '<path d="M133 226c-10-15-2-30 4-38 0 13 6 23 5 38" fill="#26322b" opacity=".75"/>'+
+        '<path d="M133 226c9-12 4-24 0-30-1 11-5 20-6 30" fill="#1f2a24" opacity=".6"/>'+
+        '<circle cx="90" cy="70" r="1.6" fill="#fff" opacity=".55"/><circle cx="120" cy="48" r="1" fill="#fff" opacity=".4"/>'+
+        vign;
+    }
+
+    if(room==='master'){
+      return defs+sky+
+        '<rect x="238" y="28" width="134" height="140" rx="3" fill="url(#'+p+'sky)"/>'+city+moon+
+        '<path d="M238 28h134v140H238z" fill="none" stroke="rgba(255,255,255,.1)"/>'+
+        '<path d="M305 28v140M238 92h134" stroke="rgba(255,255,255,.08)"/>'+
+        floor+
+        '<ellipse cx="192" cy="271" rx="168" ry="22" fill="'+gold+'" opacity=".14"/>'+
+        '<rect x="36" y="146" width="220" height="70" rx="10" fill="#2b2530"/>'+
+        '<rect x="42" y="151" width="208" height="18" rx="6" fill="#3a3240"/>'+
+        '<path d="M42 169h208" stroke="'+gold+'" stroke-opacity=".18"/>'+
+        '<rect x="46" y="196" width="200" height="56" rx="8" fill="#2b2833"/>'+
+        '<rect x="48" y="196" width="196" height="28" rx="7" fill="#34303c"/>'+
+        '<path d="M48 226c30-14 62-6 96-12 34 6 68-4 100 8v30H48z" fill="#1f1d26"/>'+
+        '<rect x="56" y="190" width="72" height="24" rx="9" fill="#ddd4c7" opacity=".92"/>'+
+        '<rect x="136" y="190" width="72" height="24" rx="9" fill="#d8cfc2" opacity=".9"/>'+
+        '<rect x="56" y="184" width="72" height="14" rx="6" fill="#efe7da" opacity=".86"/>'+
+        '<rect x="136" y="184" width="72" height="14" rx="6" fill="#ece4d6" opacity=".86"/>'+
+        '<path d="M126 196h36" stroke="'+gold+'" stroke-opacity=".35"/>'+
+        '<rect x="20" y="206" width="36" height="44" rx="3" fill="#19171d"/>'+
+        '<rect x="238" y="206" width="36" height="44" rx="3" fill="#19171d"/>'+
+        '<path d="M26 206v-20a10 10 0 0120 0v6" stroke="#3b3541" stroke-width="3" fill="none"/>'+
+        '<circle cx="30" cy="196" r="17" fill="url(#'+p+'glow)"/>'+
+        '<path d="M250 206v-18" stroke="#3b3541" stroke-width="3"/><path d="M239 190h24l-12-16z" fill="'+gold+'" opacity=".4"/>'+
+        '<circle cx="252" cy="196" r="17" fill="url(#'+p+'glow)"/>'+
+        '<path d="M74 96h148v26H74z" fill="#1a1820" stroke="'+gold+'" stroke-opacity=".18"/>'+
+        '<path d="M88 110c20-22 40 12 60-8 18-16 34 10 54-4" stroke="'+acc+'" stroke-opacity=".4" stroke-width="2" fill="none"/>'+
+        '<rect x="88" y="254" width="152" height="12" rx="5" fill="#17161d"/>'+
+        '<path d="M46 252h248" stroke="rgba(255,255,255,.05)"/>'+
+        vign;
+    }
+
+    if(room==='bath'){
+      return defs+sky+
+        '<rect x="0" y="0" width="390" height="210" fill="#15161a"/>'+
+        '<path d="M0 36h390M0 78h390M0 120h390M0 162h390M0 204h390" stroke="rgba(255,255,255,.035)"/>'+
+        '<path d="M64 0v210M150 0v210M236 0v210M322 0v210" stroke="rgba(255,255,255,.025)"/>'+
+        '<rect x="232" y="24" width="140" height="140" rx="3" fill="url(#'+p+'sky)"/>'+city+moon+
+        '<path d="M232 24h140v140H232z" fill="none" stroke="rgba(255,255,255,.1)"/>'+
+        '<path d="M302 24v140M232 88h140" stroke="rgba(255,255,255,.08)"/>'+
+        floor+
+        '<ellipse cx="196" cy="270" rx="124" ry="18" fill="'+gold+'" opacity=".12"/>'+
+        '<ellipse cx="190" cy="228" rx="104" ry="38" fill="#1e2228" stroke="#343a42" stroke-width="5"/>'+
+        '<ellipse cx="190" cy="226" rx="92" ry="30" fill="url(#'+p+'water)"/>'+
+        '<ellipse cx="190" cy="222" rx="92" ry="26" fill="none" stroke="rgba(255,255,255,.2)"/>'+
+        '<path d="M160 218c14 6 30 2 44 8s26-2 40 4" stroke="#d6f1f6" stroke-opacity=".35" stroke-width="1.2" fill="none"/>'+
+        '<path d="M112 226v-34a8 8 0 0116 0v8" stroke="'+gold+'" stroke-width="4" fill="none"/>'+
+        '<circle cx="130" cy="200" r="9" fill="'+gold+'" opacity=".2"/>'+
+        '<rect x="24" y="176" width="62" height="70" rx="5" fill="#191a20"/>'+
+        '<rect x="31" y="183" width="48" height="10" rx="4" fill="#262830"/>'+
+        '<rect x="34" y="198" width="42" height="38" rx="4" fill="'+acc+'" opacity=".22"/>'+
+        '<ellipse cx="55" cy="196" rx="19" ry="4" fill="'+gold+'" opacity=".25"/>'+
+        '<rect x="286" y="190" width="54" height="54" rx="4" fill="#191a20"/>'+
+        '<path d="M294 190v-10h38v10" stroke="'+gold+'" stroke-opacity=".35"/>'+
+        '<path d="M300 200h26v32H300z" fill="#262830"/>'+
+        '<circle cx="313" cy="184" r="16" fill="url(#'+p+'glow)"/>'+
+        '<rect x="94" y="182" width="10" height="32" rx="5" fill="#e8dfcc" opacity=".6"/>'+
+        '<circle cx="99" cy="176" r="6" fill="#ffcf87" opacity=".6"/>'+
+        '<rect x="264" y="178" width="10" height="30" rx="5" fill="#e8dfcc" opacity=".55"/>'+
+        '<circle cx="269" cy="172" r="6" fill="#ffcf87" opacity=".55"/>'+
+        '<path d="M316 214c-10-26 4-46 18-56 2 22 8 34 6 56" fill="#28332c" opacity=".7"/>'+
+        vign;
+    }
+
+    if(room==='balcony'){
+      return defs+
+        '<rect x="0" y="0" width="390" height="210" fill="url(#'+p+'sky)"/>'+
+        city+moon+
+        '<path d="M0 210h390" stroke="'+gold+'" stroke-opacity=".2"/>'+
+        '<rect x="0" y="210" width="390" height="98" fill="#131411"/>'+
+        '<path d="M0 230h390M0 252h390M0 274h390M0 296h390" stroke="rgba(255,255,255,.04)"/>'+
+        '<path d="M0 176h390" stroke="rgba(255,255,255,.08)"/>'+
+        '<path d="M0 176v86M390 176v86" stroke="rgba(255,255,255,.08)"/>'+
+        '<path d="M48 178v82M96 178v82M144 178v82M192 178v82M240 178v82M288 178v82M336 178v82" stroke="rgba(255,255,255,.06)"/>'+
+        '<path d="M0 166h390" stroke="'+gold+'" stroke-opacity=".28" stroke-width="2"/>'+
+        '<path d="M0 166h390" stroke="'+gold+'" stroke-opacity=".12" stroke-width="8"/>'+
+        '<path d="M34 210h128" stroke="#2a2630" stroke-width="7"/>'+
+        '<rect x="42" y="190" width="110" height="22" rx="9" fill="#25222b"/>'+
+        '<path d="M44 196c18-18 74-18 104 0" fill="none" stroke="#3a3440" stroke-width="3"/>'+
+        '<rect x="66" y="200" width="22" height="12" rx="5" fill="#ddd4c7" opacity=".8"/>'+
+        '<rect x="96" y="200" width="22" height="12" rx="5" fill="#ddd4c7" opacity=".8"/>'+
+        '<ellipse cx="260" cy="252" rx="86" ry="26" fill="#0c1a20"/>'+
+        '<ellipse cx="260" cy="248" rx="82" ry="24" fill="url(#'+p+'water)"/>'+
+        '<ellipse cx="260" cy="248" rx="82" ry="24" fill="none" stroke="rgba(255,255,255,.14)"/>'+
+        '<path d="M206 248c20 8 40-4 60 2s34-4 50 2" stroke="#cfeaf1" stroke-opacity=".3" stroke-width="1.2" fill="none"/>'+
+        '<path d="M304 264h44v26H304z" fill="#1a1b1e"/><path d="M310 264v-10h32v10" stroke="'+gold+'" stroke-opacity=".3"/>'+
+        '<path d="M318 236v20M330 232v24M342 238v18" stroke="#ffd27a" stroke-opacity=".7" stroke-width="1"/>'+
+        '<circle cx="318" cy="236" r="4" fill="#ffe4ac" opacity=".9"/><circle cx="330" cy="232" r="4" fill="#ffe4ac" opacity=".8"/><circle cx="342" cy="238" r="4" fill="#ffe4ac" opacity=".8"/>'+
+        '<path d="M20 210c-8-20 2-40 14-48 2 18 8 30 6 48" fill="#20291f" opacity=".8"/>'+
+        '<path d="M362 210c-8-22 4-42 16-50 2 18 8 32 6 50" fill="#20291f" opacity=".8"/>'+
+        vign;
+    }
+
+    if(room==='study'){
+      return defs+sky+win+
+        floor+
+        '<rect x="18" y="28" width="98" height="174" fill="#17161c" stroke="rgba(255,255,255,.06)"/>'+
+        '<path d="M18 76h98M18 124h98M18 172h98" stroke="'+gold+'" stroke-opacity=".14"/>'+
+        '<rect x="24" y="38" width="7" height="32" fill="'+acc+'" opacity=".45"/><rect x="34" y="34" width="6" height="36" fill="'+gold+'" opacity=".3"/><rect x="43" y="42" width="9" height="28" fill="#cfc4b2" opacity=".4"/><rect x="56" y="36" width="6" height="34" fill="#9a8f7d" opacity=".35"/><rect x="66" y="40" width="8" height="30" fill="'+acc+'" opacity=".35"/>'+
+        '<rect x="24" y="84" width="8" height="34" fill="#cfc4b2" opacity=".35"/><rect x="36" y="88" width="6" height="30" fill="'+gold+'" opacity=".25"/><rect x="46" y="82" width="10" height="36" fill="#9a8f7d" opacity=".4"/>'+
+        '<rect x="24" y="132" width="6" height="34" fill="'+acc+'" opacity=".35"/><rect x="33" y="136" width="9" height="30" fill="#cfc4b2" opacity=".3"/>'+
+        '<rect x="142" y="204" width="196" height="14" rx="3" fill="#2b2730"/>'+
+        '<rect x="150" y="218" width="8" height="36" fill="#1b1920"/><rect x="320" y="218" width="8" height="36" fill="#1b1920"/>'+
+        '<path d="M182 204v-32h30v32" stroke="#3b3541" fill="#24222a"/>'+
+        '<ellipse cx="240" cy="202" rx="38" ry="7" fill="#d7cdbb" opacity=".55"/>'+
+        '<rect x="212" y="190" width="40" height="12" rx="3" fill="#efe5d2" opacity=".55"/>'+
+        '<circle cx="258" cy="194" r="6" fill="'+gold+'" opacity=".45"/>'+
+        '<rect x="270" y="186" width="52" height="18" rx="6" fill="#25222b"/>'+
+        '<path d="M300 204v22" stroke="#1a181f" stroke-width="3"/><ellipse cx="300" cy="228" rx="14" ry="4" fill="#17151b"/>'+
+        '<circle cx="286" cy="196" r="18" fill="url(#'+p+'glow)"/>'+
+        '<rect x="160" y="238" width="118" height="34" rx="9" fill="#211e26"/>'+
+        '<path d="M166 244c22-10 52-6 78-10 14 4 24 6 30 10" stroke="#3b3541" stroke-width="2" fill="none"/>'+
+        '<ellipse cx="207" cy="278" rx="110" ry="14" fill="'+acc+'" opacity=".12"/>'+
+        vign;
+    }
+
+    if(room==='dining'){
+      return defs+sky+win+
+        floor+
+        '<path d="M160 22v16" stroke="#2b2730"/><circle cx="160" cy="42" r="3" fill="'+gold+'"/><path d="M150 44h20l-4 12h-12z" fill="'+gold+'" opacity=".3"/>'+
+        '<path d="M196 22v16" stroke="#2b2730"/><circle cx="196" cy="42" r="3" fill="'+gold+'"/><path d="M186 44h20l-4 12h-12z" fill="'+gold+'" opacity=".3"/>'+
+        '<path d="M232 22v16" stroke="#2b2730"/><circle cx="232" cy="42" r="3" fill="'+gold+'"/><path d="M222 44h20l-4 12h-12z" fill="'+gold+'" opacity=".3"/>'+
+        '<path d="M150 58h92" stroke="'+gold+'" stroke-opacity=".2"/>'+
+        '<ellipse cx="199" cy="278" rx="150" ry="18" fill="'+gold+'" opacity=".1"/>'+
+        '<rect x="96" y="220" width="210" height="18" rx="4" fill="#2b2730"/>'+
+        '<path d="M96 238h210v50H96z" fill="#1c1a21"/>'+
+        '<path d="M96 242c26 10 56-4 84 4s48-4 72 2 34-2 54 4" stroke="#37313d" stroke-width="3" fill="none"/>'+
+        '<rect x="120" y="246" width="7" height="42" fill="#141219"/><rect x="276" y="246" width="7" height="42" fill="#141219"/>'+
+        '<ellipse cx="164" cy="220" rx="23" ry="5" fill="#e7ddcb" opacity=".7"/><ellipse cx="164" cy="219" rx="14" ry="3" fill="'+gold+'" opacity=".25"/>'+
+        '<ellipse cx="236" cy="220" rx="23" ry="5" fill="#e7ddcb" opacity=".7"/><ellipse cx="236" cy="219" rx="14" ry="3" fill="'+gold+'" opacity=".25"/>'+
+        '<path d="M196 210c0-6 8-6 8 0v10h-8z" fill="#d7c9b4" opacity=".6"/><path d="M208 208c0-6 8-6 8 0v12h-8z" fill="#d7c9b4" opacity=".55"/>'+
+        '<rect x="56" y="240" width="34" height="56" rx="5" fill="#211e26"/>'+
+        '<rect x="62" y="246" width="22" height="30" rx="4" fill="#2d2932"/>'+
+        '<rect x="300" y="240" width="34" height="56" rx="5" fill="#211e26"/>'+
+        '<rect x="306" y="246" width="22" height="30" rx="4" fill="#2d2932"/>'+
+        '<rect x="330" y="176" width="4" height="66" fill="#1b1920"/><path d="M318 176h28l-14-20z" fill="'+gold+'" opacity=".28"/>'+
+        '<circle cx="332" cy="182" r="20" fill="url(#'+p+'glow)"/>'+
+        vign;
+    }
+    /* 第50轮：别墅私人泳池 —— 池水、池畔躺椅、池边吧台 */
+    if(room==='pool'){
+      return defs+
+        '<rect x="0" y="0" width="390" height="210" fill="url(#'+p+'sky)"/>'+city+moon+
+        floor+
+        '<ellipse cx="196" cy="250" rx="168" ry="46" fill="'+acc+'" opacity=".1"/>'+
+        '<path d="M28 236c56-16 278-16 334 0 20 6 20 40 0 46-56 16-278 16-334 0-20-6-20-40 0-46z" fill="#0d2029"/>'+
+        '<path d="M38 240c54-14 268-14 316 0 16 5 16 34 0 39-48 14-262 14-316 0-16-5-16-34 0-39z" fill="url(#'+p+'water)"/>'+
+        '<path d="M60 250c40 8 84-8 126 0s82-8 120 0" stroke="#c9eef5" stroke-opacity=".28" stroke-width="1.3" fill="none"/>'+
+        '<path d="M74 264c40 8 84-8 126 0s82-8 112 0" stroke="#c9eef5" stroke-opacity=".2" stroke-width="1.1" fill="none"/>'+
+        '<path d="M120 244c26 6 52-6 76 0s50-6 74 0" stroke="'+gold+'" stroke-opacity=".18" stroke-width="1.2" fill="none"/>'+
+        /* 池畔躺椅两张 */
+        '<path d="M14 206h96" stroke="#2a2630" stroke-width="5"/>'+
+        '<rect x="20" y="186" width="86" height="20" rx="8" fill="#25222b" stroke="rgba(255,255,255,.07)"/>'+
+        '<path d="M22 192c16-14 58-14 82 0" fill="none" stroke="#3a3440" stroke-width="3"/>'+
+        '<rect x="40" y="194" width="20" height="11" rx="5" fill="#ded5c8" opacity=".78"/>'+
+        '<path d="M282 206h96" stroke="#2a2630" stroke-width="5"/>'+
+        '<rect x="286" y="186" width="86" height="20" rx="8" fill="#25222b" stroke="rgba(255,255,255,.07)"/>'+
+        '<path d="M288 192c16-14 58-14 82 0" fill="none" stroke="#3a3440" stroke-width="3"/>'+
+        '<rect x="306" y="194" width="20" height="11" rx="5" fill="#ded5c8" opacity=".78"/>'+
+        /* 池边遮阳伞与吧台 */
+        '<path d="M196 176v-58" stroke="#1f1d24" stroke-width="3"/>'+
+        '<path d="M150 118h92l-14-22h-64z" fill="'+gold+'" opacity=".3"/>'+
+        '<circle cx="196" cy="118" r="26" fill="url(#'+p+'glow)"/>'+
+        '<rect x="330" y="196" width="6" height="44" fill="#211f26"/>'+
+        '<rect x="318" y="188" width="30" height="10" rx="3" fill="#2d2a33"/>'+
+        '<rect x="322" y="174" width="6" height="16" rx="3" fill="#d9cdb8" opacity=".6"/>'+
+        '<rect x="332" y="168" width="6" height="22" rx="3" fill="'+acc+'" opacity=".5"/>'+
+        '<circle cx="333" cy="166" r="14" fill="url(#'+p+'glow)" opacity=".7"/>'+
+        '<circle cx="84" cy="60" r="1.5" fill="#fff" opacity=".5"/><circle cx="300" cy="44" r="1" fill="#fff" opacity=".4"/>'+
+        vign;
+    }
+
+    /* 第50轮：海景观海台 —— 整面海与栏杆 */
+    if(room==='rail'){
+      return defs+
+        '<rect x="0" y="0" width="390" height="210" fill="url(#'+p+'sky)"/>'+
+        '<path d="M0 150h390v60H0z" fill="'+acc+'" opacity=".16"/>'+
+        '<path d="M0 132c60 10 120-10 180 0s120-10 210 0v18H0z" fill="#0e2a38" opacity=".85"/>'+
+        '<path d="M0 154c60 8 120-8 180 0s120-8 210 0" stroke="'+gold+'" stroke-opacity=".3" stroke-width="1.6" fill="none"/>'+
+        '<path d="M0 172c60 8 120-8 180 0s120-8 210 0" stroke="#cfeaf1" stroke-opacity=".16" stroke-width="1.2" fill="none"/>'+
+        '<path d="M0 190c60 8 120-8 180 0s120-8 210 0" stroke="#cfeaf1" stroke-opacity=".1" stroke-width="1.1" fill="none"/>'+
+        '<circle cx="310" cy="76" r="20" fill="'+gold+'" opacity=".2"/><circle cx="310" cy="76" r="10" fill="#ffe9c4" opacity=".75"/>'+
+        '<path d="M0 208h390" stroke="rgba(255,255,255,.08)"/>'+
+        '<rect x="0" y="210" width="390" height="98" fill="#12171b"/>'+
+        '<path d="M0 232h390M0 256h390M0 280h390" stroke="rgba(255,255,255,.04)"/>'+
+        /* 观海栏杆 */
+        '<path d="M0 196h390" stroke="'+gold+'" stroke-opacity=".3" stroke-width="2.4"/>'+
+        '<path d="M0 182h390" stroke="'+gold+'" stroke-opacity=".16" stroke-width="3"/>'+
+        '<path d="M24 182v28M72 182v28M120 182v28M168 182v28M216 182v28M264 182v28M312 182v28M360 182v28" stroke="rgba(255,255,255,.09)" stroke-width="2"/>'+
+        /* 相机支架 + 小桌 */
+        '<path d="M56 232v-26" stroke="#211f26" stroke-width="3"/><rect x="44" y="196" width="24" height="14" rx="4" fill="#2a2730"/>'+
+        '<circle cx="56" cy="203" r="5" fill="#0d0f12" stroke="'+acc+'" stroke-opacity=".5"/>'+
+        '<rect x="286" y="240" width="70" height="8" rx="3" fill="#2b2730"/>'+
+        '<path d="M292 248v34M350 248v34" stroke="#191720" stroke-width="4"/>'+
+        '<ellipse cx="312" cy="238" rx="10" ry="3" fill="#ddd4c7" opacity=".6"/>'+
+        '<path d="M330 232c0-6 8-6 8 0v8h-8z" fill="'+gold+'" opacity=".35"/>'+
+        '<circle cx="334" cy="226" r="16" fill="url(#'+p+'glow)" opacity=".6"/>'+
+        vign;
+    }
+
+    /* 第50轮：书廊 —— 整墙书架 + 窗边榻 */
+    if(room==='shelf'){
+      return defs+sky+
+        '<rect x="238" y="26" width="134" height="150" rx="3" fill="url(#'+p+'sky)"/>'+city+moon+
+        '<path d="M238 26h134v150H238z" fill="none" stroke="rgba(255,255,255,.1)"/>'+
+        '<path d="M305 26v150M238 96h134" stroke="rgba(255,255,255,.08)"/>'+
+        floor+
+        /* 左侧整墙书架 */
+        '<rect x="0" y="30" width="122" height="184" fill="#191612" stroke="rgba(255,255,255,.05)"/>'+
+        '<path d="M0 70h122M0 110h122M0 150h122M0 190h122" stroke="#2b241b" stroke-width="3"/>'+
+        '<path d="M61 30v184" stroke="#2b241b" stroke-width="2"/>'+
+        '<rect x="6" y="40" width="8" height="30" fill="#7b4a3a" opacity=".8"/><rect x="16" y="44" width="6" height="26" fill="#3f5a48" opacity=".8"/>'+
+        '<rect x="24" y="38" width="9" height="32" fill="#8a7440" opacity=".75"/><rect x="35" y="46" width="7" height="24" fill="#4a4159" opacity=".8"/>'+
+        '<rect x="6" y="80" width="7" height="30" fill="#4a4159" opacity=".8"/><rect x="15" y="84" width="9" height="26" fill="#8a7440" opacity=".7"/>'+
+        '<rect x="26" y="78" width="6" height="32" fill="#3f5a48" opacity=".8"/><rect x="34" y="86" width="8" height="24" fill="#7b4a3a" opacity=".75"/>'+
+        '<rect x="6" y="120" width="8" height="30" fill="#3f5a48" opacity=".75"/><rect x="16" y="124" width="7" height="26" fill="#8a7440" opacity=".75"/>'+
+        '<rect x="25" y="118" width="9" height="32" fill="#7b4a3a" opacity=".7"/>'+
+        '<rect x="68" y="44" width="8" height="26" fill="#8a7440" opacity=".7"/><rect x="78" y="40" width="7" height="30" fill="#4a4159" opacity=".75"/>'+
+        '<rect x="88" y="48" width="9" height="22" fill="#7b4a3a" opacity=".7"/>'+
+        '<rect x="68" y="120" width="7" height="30" fill="#7b4a3a" opacity=".7"/><rect x="77" y="116" width="9" height="34" fill="#3f5a48" opacity=".75"/>'+
+        '<rect x="88" y="126" width="6" height="24" fill="#8a7440" opacity=".7"/>'+
+        /* 台中旧唱片堆 */
+        '<ellipse cx="196" cy="270" rx="42" ry="12" fill="#14121a"/>'+
+        '<ellipse cx="196" cy="266" rx="36" ry="10" fill="#242230" stroke="rgba(255,255,255,.07)"/>'+
+        '<ellipse cx="196" cy="262" rx="30" ry="8" fill="#2f2c3d"/>'+
+        '<ellipse cx="196" cy="259" rx="24" ry="6" fill="#1a1826"/>'+
+        '<circle cx="196" cy="258" r="3" fill="'+gold+'" opacity=".5"/>'+
+        /* 窗边榻 */
+        '<rect x="150" y="196" width="180" height="46" rx="10" fill="#2a2320" stroke="rgba(255,255,255,.06)"/>'+
+        '<rect x="150" y="190" width="180" height="12" rx="6" fill="#3d332c"/>'+
+        '<rect x="146" y="206" width="16" height="40" rx="7" fill="#221c19"/>'+
+        '<rect x="318" y="206" width="16" height="40" rx="7" fill="#221c19"/>'+
+        '<rect x="166" y="196" width="52" height="22" rx="8" fill="#d3c7b4" opacity=".7"/>'+
+        '<rect x="228" y="196" width="46" height="22" rx="8" fill="'+gold+'" opacity=".2"/>'+
+        '<path d="M166 226v14M302 226v14" stroke="#17141a" stroke-width="4"/>'+
+        '<path d="M340 200v-58" stroke="#1c1a21" stroke-width="3"/>'+
+        '<path d="M326 136h28l-6 12h-16z" fill="'+gold+'" opacity=".32"/>'+
+        '<circle cx="340" cy="146" r="22" fill="url(#'+p+'glow)" opacity=".7"/>'+
+        vign;
+    }
+
+    /* 第50轮：异域休息厅 —— 拱廊 + 纱幔 + 矮几香炉 */
+    if(room==='lounge'){
+      return defs+
+        '<rect x="0" y="0" width="390" height="210" fill="url(#'+p+'wall)"/>'+
+        /* 三个拱券回廊 */
+        '<path d="M18 210V96a46 46 0 0192 0v114z" fill="#0f0b09" stroke="'+gold+'" stroke-opacity=".22" stroke-width="2"/>'+
+        '<path d="M149 210V88a46 46 0 0192 0v122z" fill="#0c0908" stroke="'+gold+'" stroke-opacity=".26" stroke-width="2"/>'+
+        '<path d="M280 210V96a46 46 0 0192 0v114z" fill="#0f0b09" stroke="'+gold+'" stroke-opacity=".22" stroke-width="2"/>'+
+        '<path d="M190 42v-16M196 42v-16" stroke="#2b2320"/>'+
+        '<circle cx="195" cy="50" r="14" fill="url(#'+p+'glow)" opacity=".8"/>'+
+        /* 纱幔 */
+        '<path d="M0 24c40 30 30 90 44 148 8 34 4 58 4 66H0z" fill="'+acc+'" opacity=".13"/>'+
+        '<path d="M390 24c-40 30-30 90-44 148-8 34-4 58-4 66h48z" fill="'+acc+'" opacity=".13"/>'+
+        '<path d="M44 24c22 40 14 100 20 148" stroke="rgba(255,255,255,.09)" stroke-width="2" fill="none"/>'+
+        '<path d="M346 24c-22 40-14 100-20 148" stroke="rgba(255,255,255,.09)" stroke-width="2" fill="none"/>'+
+        floor+
+        /* 矮几与香炉 */
+        '<ellipse cx="196" cy="272" rx="76" ry="18" fill="#14100e"/>'+
+        '<ellipse cx="196" cy="264" rx="68" ry="15" fill="#2b211a" stroke="rgba(255,255,255,.07)"/>'+
+        '<path d="M150 264h92" stroke="'+gold+'" stroke-opacity=".16"/>'+
+        '<rect x="186" y="242" width="22" height="16" rx="3" fill="'+gold+'" opacity=".3"/>'+
+        '<path d="M190 242c0-6 4-6 4 0M199 242c0-8 5-8 5 0" stroke="#e8d5b4" stroke-opacity=".4" fill="none"/>'+
+        '<path d="M197 232c-4-10 4-14 0-22 8 8 8 14 2 22" fill="#e8d5b4" opacity=".13"/>'+
+        '<path d="M164 258c0-5 8-5 8 0v6h-8z" fill="#d9c9b0" opacity=".55"/>'+
+        '<path d="M222 258c0-5 8-5 8 0v6h-8z" fill="#d9c9b0" opacity=".5"/>'+
+        /* 半躺休息椅 */
+        '<rect x="24" y="230" width="86" height="16" rx="7" fill="#2c2118"/>'+
+        '<path d="M28 230c-8-26 6-48 20-56 2 22 6 36 6 56" fill="#3a2c20" opacity=".9"/>'+
+        '<rect x="42" y="236" width="22" height="10" rx="4" fill="'+acc+'" opacity=".28"/>'+
+        '<rect x="32" y="246" width="6" height="16" fill="#1a1412"/><rect x="98" y="246" width="6" height="16" fill="#1a1412"/>'+
+        '<circle cx="330" cy="240" r="4" fill="#ffd27a" opacity=".9"/><path d="M330 240v-16" stroke="#3a2f22" stroke-width="1"/>'+
+        '<circle cx="330" cy="228" r="16" fill="url(#'+p+'glow)" opacity=".7"/>'+
+        vign;
+    }
+
+    return defs+sky+floor+vign;
+  }
+
+  function actionsFor(room){
+    var keys={living:['sofa','record','fireplace','table'],master:['bed','lamp','window'],bath:['bath','champagne','mirror'],balcony:['lounge','pool','rail'],study:['desk','shelf'],dining:['diningtable','chandelier'],
+      /* 第50轮：新空间的动作键 */
+      pool:['poolside','pooldip','poolbar'],rail:['searail','seasunset','seaphoto'],shelf:['bookcorner','vinylshelf','windowseat'],lounge:['loungechair','teatable','archway']}[room]||[];
+    return keys.map(function(k){return {id:k,pos:POS[room][k]};});
+  }
+
+  function headerHTML(){
+    return '<div class="rh"><div class="rc">'+U.cover(h,{h:60,k:'rh'})+'</div>'+
+      '<div class="rt"><h2>'+esc(b.roomName)+'</h2><p>'+esc(b.hotelName)+' · '+esc(b.floor)+' 层 '+esc(b.roomNo)+' 房 · 剩余 <b>'+T.fmtLeft(T.stayLeft(b))+'</b></p></div>'+
+      '<div class="rno"><b>'+esc(b.checkIn.slice(5).replace('-','.'))+'</b><span>至 '+esc(b.checkOut.slice(5).replace('-','.'))+'</span></div></div>';
+  }
+
+  function tabHTML(){
+    return '<div class="scene-tabs" id="roomTabs">'+suite.rooms.map(function(k){
+      return '<button class="scene-tab'+(k===state.room?' on':'')+'" data-room="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+(ROOM_ICON[k]||'')+'</svg>'+ROOM_CN[k]+'</button>';
+    }).join('')+'</div>';
+  }
+
+  function peopleHTML(){
+    var at=state.peopleAt;
+    if(!at) return '';
+    var d=dream||{name:'你',avatar:'',grad:3};
+    var left=dream?'<span class="t-av" style="overflow:hidden">'+(dream.avatar?'<img src="'+esc(dream.avatar)+'" style="width:100%;height:100%;object-fit:cover">':'<span style="display:grid;place-items:center;width:100%;height:100%;font-size:13px;font-weight:650">'+esc(String(dream.name||'梦').slice(-1))+'</span>')+'</span>':'';
+    return '<div class="people" style="left:'+at[0]+'%;top:'+at[1]+'%"><div class="pair">'+
+      U.avatar(me,'')+ (dream?U.avatar(dream,''):'') +'</div><span>'+(dream?'你 & '+esc(dream.name):'你一个人')+'</span></div>';
+  }
+
+  function sceneHTML(){
+    var acts=actionsFor(state.room);
+    return '<div class="scene" id="scene"><svg class="base" viewBox="0 0 390 308" preserveAspectRatio="xMidYMid slice">'+S(state.room)+'</svg>'+
+      '<div class="scene-veil"></div>'+
+      acts.map(function(a){
+        var act=ACTIONS[a.id];
+        return '<button class="hot" data-act="'+a.id+'" style="left:'+a.pos[0]+'%;top:'+a.pos[1]+'%"><i></i><span>'+act.label+'</span></button>';
+      }).join('')+
+      peopleHTML()+'</div>';
+  }
+
+  /* BUG-05：房间状态条 —— 让「等一个人 / 对方婉拒 / 已同住」在页面上是可见的，
+     而不是四种完全不同的状态共用一套「看起来已经住在一起」的界面。 */
+  var STATE_UI={
+    inviting:{t:'等一个人住进来',d:'房间已经付过款了，邀请发出去了。TA 答复之前，这间房只有你。',a:'再发一次邀请',cls:'wait'},
+    declined:{t:'TA 婉拒了这次邀请',d:'房卡还是只写了你的名字。可以重新邀请，也可以自己住这几天。',a:'重新邀请',cls:'decline'},
+    ready:{t:'你们住在一起',d:'房卡写了两个人的名字。点一点发光的家具，留下这段回忆。',a:'',cls:'ready'},
+    checkedout:{t:'已经退房',d:'房间的灯灭了，故事留在这里。',a:'',cls:'out'}
+  };
+  function stateBarHTML(){
+    if(isReady) return '<div class="room-state ok"><span class="dot"></span><span>你和 '+esc(dream?dream.name:b.dreamName||'TA')+' 同住中</span></div>';
+    var ui=STATE_UI[roomState]||STATE_UI.inviting;
+    return '<div class="room-state '+ui.cls+'"><div class="rs-t">'+esc(ui.t)+'</div><div class="rs-d">'+esc(ui.d)+'</div>'
+      + (ui.a?'<button class="rs-btn" id="rsAct">'+esc(ui.a)+'</button>':'')+'</div>';
+  }
+
+  function render(){
+    var page=$('#roomPage');
+    /* 第50轮修复：导航标题原来写死「梦境套房」，换成别墅/民宿/海景房后仍然显示套房，
+       与页面里的房型卡片、价格都不一致。这里跟随真实房型名。 */
+    var navT=$('#navTitle');
+    if(navT) navT.textContent=suite.name||'梦境套房';
+    if(document.title) document.title=(suite.name||'梦境套房')+' · 房间';
+    page.innerHTML=headerHTML()+stateBarHTML()+tabHTML()+
+      '<div class="scene-wrap" id="sceneWrap">'+sceneHTML()+
+        '<div class="scene-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s5.6-5.3 5.6-9.6A5.6 5.6 0 006.4 11.4c0 4.3 5.6 9.6 5.6 9.6z"/><circle cx="12" cy="10.6" r="1.8"/></svg><span>点一点发光的家具，'+(dream?'和<b>'+esc(dream.name)+'</b>在这间房里待一会儿。':'在自己的房间里待一会儿。')+'</span></div></div>'+
+      '<div class="room-main"><div class="rmh"><h3>这间房里的故事</h3><span id="memCount"></span></div><div class="memlist" id="memList"></div>'+
+      '<div class="suite-note" style="margin-top:12px">'+esc(suite.area)+' · '+esc(suite.bed)+' · '+esc(suite.desc)+'</div></div>'+
+      ''+
+      '<div class="svc-bar"><button id="inviteBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.4"/><path d="M3.4 19c0-2.9 2.7-4.6 6-4.6s6 1.7 6 4.6M17 9v6M14 12h6"/></svg>'+(dream?'换一位同住':'邀请同住')+'</button>'+
+      '<button id="serviceBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 17h16M6 17V9a6 6 0 0112 0v8"/><path d="M12 3v2M4 17c2 2 4 2 8 0 4 2 6 2 8 0"/></svg>房间服务</button>'+
+      '<button class="main" id="memBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 5h14v14H5z"/><path d="M9 9h6M9 13h4"/></svg>看回忆</button></div>';
+
+    page.querySelectorAll('.scene-tab').forEach(function(t){
+      t.addEventListener('click',function(){
+        state.room=t.getAttribute('data-room'); state.peopleAt=null; render();
+      });
+    });
+    page.querySelectorAll('.hot').forEach(function(b){
+      b.addEventListener('click',function(){
+        var a=b.getAttribute('data-act');
+        /* BUG-05：没同住就不该产生「两个人的」互动。原先无论状态如何都直接 openAction，
+           于是空房间也能点出「他伸手把被角往你肩上拉了拉」。 */
+        if(!isReady){
+          U.toast(roomState==='declined' ? 'TA 这次没来。重新邀请后就能一起待着' : '房间还空着一半，先邀请一位同住');
+          openInviteSheet(); return;
+        }
+        state.peopleAt=POS[state.room][a]; render(); openAction(a);
+      });
+    });
+    var rs=page.querySelector('#rsAct');
+    if(rs) rs.addEventListener('click',function(){
+      if(roomState==='declined'){ T.reinvite(b.id); b=T.getBooking(b.id); roomState=T.roomState(b); isReady=false; }
+      openInviteSheet();
+    });
+    page.querySelector('#memBtn').addEventListener('click',function(){ page.querySelector('#memList').scrollIntoView({behavior:'smooth',block:'center'}); });
+    page.querySelector('#serviceBtn').addEventListener('click',openService);
+    page.querySelector('#inviteBtn').addEventListener('click',function(){ openInviteSheet(); });
+    paintMemories();
+  }
+
+  function paintMemories(){
+    var list=T.memories().filter(function(m){return m.bookingId===b.id;});
+    var box=$('#memList'); if(!box)return;
+    var count=$('#memCount'); if(count)count.textContent=list.length?list.length+' 条':'';
+    box.innerHTML='';
+    if(!list.length){
+      box.innerHTML='<div class="t-empty" style="padding:26px 16px 24px"><div class="ico" style="width:50px;height:50px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 5h14v14H5z"/><path d="M9 9h6M9 13h4"/></svg></div><h3>还没有故事</h3><p>从点一下床，或者浴缸开始。</p></div>';
+      return;
+    }
+    list.slice(0,20).forEach(function(m){
+      var d=new Date(m.ts);
+      var item=el('div','memo');
+      item.innerHTML='<div class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 18V9l8-4 8 4v9"/><path d="M9 18v-5h6v5"/></svg></div>'+
+        '<div class="mt"><b>'+esc(m.title)+'</b><span>'+esc(m.text||'')+'</span></div>'+
+        '<div class="mtime">'+(d.getMonth()+1)+'/'+d.getDate()+'</div>';
+      box.appendChild(item);
+    });
+  }
+
+  function openAction(actId){
+    var act=ACTIONS[actId]; if(!act)return;
+    var name=dream?dream.name:'你';
+    var desc=act.desc.replace(/\{dream\}/g,name);
+    var mem=act.mem.replace(/\{dream\}/g,name);
+    var mask=U.sheet(
+      '<div class="act-art"><span class="bgscene"><svg viewBox="0 36 390 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">'+S(state.room,'act_'+actId+'_')+'</svg></span><button class="t-x" data-t-close style="position:absolute;right:14px;top:14px;z-index:4;background:rgba(0,0,0,.36)">×</button><span class="cap">'+ROOM_CN[state.room]+' · '+esc(b.roomName)+'</span></div>'+
+      '<div class="act-body"><div class="faces"><span class="heart">♥</span>'+U.avatar(me,'')+ (dream?U.avatar(dream,''):'') +'</div>'+
+        '<h3>'+esc(act.title)+'</h3><p class="quote">'+esc(desc)+'</p></div>'+
+      '<div class="act-acts"><button class="t-btn ghost" data-t-close>只是坐一会儿</button><button class="t-btn" id="keepMem">留下这段回忆</button></div>'+
+      '<div class="act-note">这段互动会记进「房间回忆」，也可以发到与'+esc(name)+'的聊天里。</div>',
+      { onOpen:function(mask){
+          mask.querySelector('#keepMem').addEventListener('click',function(){
+            T.addMemory({bookingId:b.id,roomKey:state.room,furniture:actId,title:act.title,text:desc});
+            if(dream) T.pushDreamMsg(dream.key,'【'+ROOM_CN[state.room]+'】'+act.title+'。'+desc,'room');
+            U.closeMask(mask); U.toast('已记进房间回忆'); render();
+          });
+        } }
+    );
+  }
+
+  function openInviteSheet(){
+    askDream(function(){
+      b=T.getBooking(b.id);
+      roomState=T.roomState?T.roomState(b):roomState;
+      isReady = roomState==='ready';
+      render();
+    });
+  }
+
+  function askDream(after){
+    var list=T.dreams();
+    if(!list.length){
+      U.confirm({title:'还没有梦角',text:'先去聊天里添加一个梦角，再回来邀请同住。',ok:'去聊天',onDone:function(ok){ if(ok) WCCGo('wechat-page1-v7.html'); }});
+      return;
+    }
+    var chosen=b.dreamKey||'';
+    var mask=U.sheet(
+      '<div class="t-sheet-h"><h3>邀请一位梦角同住</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<p class="t-sheet-p">邀请会以弹窗的形式发给他们。房间只在这几天属于你们。</p>'+
+      '<div class="roomlist" id="dreamPick" style="padding:0 16px"></div>'+
+      '<div class="t-sheet-acts"><button class="t-btn" id="sendInvite">发出邀请</button></div>',
+      { onOpen:function(mask){
+          var box=mask.querySelector('#dreamPick');
+          function paint(){
+            box.innerHTML='';
+            list.forEach(function(d){
+              var row=el('button','rm'+(chosen===d.key?' on':''));
+              row.innerHTML='<div class="rmi"><b>'+esc(d.name)+'</b><span>与你在 '+esc(b.roomName)+' 同住 · '+b.nights+' 晚</span></div>'+U.avatar(d,'')+'<span style="font-size:10px;color:var(--c-acc-1);margin-left:6px">'+(chosen===d.key?'已选':'选择')+'</span>';
+              row.addEventListener('click',function(){chosen=d.key;paint();});
+              box.appendChild(row);
+            });
+          }
+          paint();
+          mask.querySelector('#sendInvite').addEventListener('click',function(){
+            if(!chosen){U.toast('先选一位梦角');return;}
+            var d=list.filter(function(x){return x.key===chosen;})[0];
+            /* BUG-05：发出邀请只写 inviting，不预设结果 */
+            b=T.inviteDream(b.id, d)||T.getBooking(b.id);
+            dream=T.currentDream(b.dreamKey,b.dreamName);
+            T.pushDreamMsg(d.key,'我在'+b.hotelName+'订了'+b.roomName+'，'+b.nights+'晚。房卡……可以写两个人的名字吗？','room');
+            U.closeMask(mask);
+            setTimeout(function(){ dreamAsk(d, function(){ if(after) after(); else render(); }); }, 300);
+          });
+        } }
+    );
+  }
+
+  function dreamAsk(d,after){
+    var mask=document.createElement('div');
+    mask.className='t-mask center';
+    mask.innerHTML='<div class="t-dialog">'+
+      '<div style="width:64px;height:64px;border-radius:16px;margin:0 auto 12px;overflow:hidden">'+U.avatar(d,'lg')+'</div>'+
+      '<div class="t-dialog-kicker">AN INVITATION</div>'+
+      '<h3 class="inv-title">'+esc(d.name)+' 收到了你的邀请</h3>'+
+      '<div class="inv-txt">“'+esc(b.hotelName)+'，'+esc(b.roomName)+'，'+b.nights+' 晚。<br>你确定要把房卡写成两个人的名字吗？”</div>'+
+      '<div class="t-dialog-acts"><button class="t-btn ghost" data-no>我再想想</button><button class="t-btn" data-yes>我愿意</button></div></div>';
+    document.body.appendChild(mask);
+    requestAnimationFrame(function(){mask.classList.add('on');});
+    function close(){mask.classList.remove('on');setTimeout(function(){if(mask.parentNode)mask.parentNode.removeChild(mask);},220);}
+    /* 婉拒：这才是原本缺失的分支。原先点「我再想想」只关弹窗，
+       订单还停在 dreamAccepted:false，房间却照常显示成「已同住」。 */
+    mask.querySelector('[data-no]').addEventListener('click',function(){
+      T.declineDream(b.id);
+      b=T.getBooking(b.id);
+      T.pushDreamMsg(d.key,'这几天我可能过不去。房间你先住着。','room');
+      close(); U.toast(d.name+' 婉拒了这次邀请');
+      if(after) after(); else render();
+    });
+    mask.querySelector('[data-yes]').addEventListener('click',function(){
+      /* 事务：一次性写入 dreamAccepted + members，杜绝「接受了但成员没进」 */
+      T.acceptDream(b.id, d);
+      b=T.getBooking(b.id);
+      T.pushDreamMsg(d.key,'好。那几天，我只住这一间。','room');
+      close(); U.toast('已接受 '+d.name+' 的同住邀请');
+      if(after) after(); else render();
+    });
+  }
+
+  function openService(){
+    var items=[
+      {id:'champagne',name:'香槟与两只杯子',price:388,desc:'冰镇到刚刚好，附花瓣与手写卡片'},
+      {id:'fruit',name:'深夜果盘',price:128,desc:'当季水果，切好送到房间'},
+      {id:'night',name:'双人夜宵',price:268,desc:'热汤、点心和一小份甜'},
+      {id:'petal',name:'花瓣浴布置',price:188,desc:'浴缸边点蜡烛，撒一层花瓣'},
+      {id:'spa',name:'双人 SPA',price:688,desc:'管家预约，60 分钟，房间内'}
+    ];
+    var mask=U.sheet(
+      '<div class="t-sheet-h"><h3>房间服务</h3><button class="t-x" data-t-close>×</button></div>'+
+      '<p class="t-sheet-p">所有消费从钱包扣除。余额不足时支付会失败，可以先去充值。</p>'+
+      '<div style="padding:0 16px 6px" id="svcList"></div>'+
+      '<div class="td-note">演示环境 · 不计入真实消费</div>',
+      { onOpen:function(mask){
+          var box=mask.querySelector('#svcList');
+          box.innerHTML='';
+          items.forEach(function(it){
+            var row=el('button','clsbtn');
+            row.innerHTML='<div class="cn"><b>'+it.name+'</b><span>'+it.desc+'</span></div><b class="cp">¥'+it.price+'</b>';
+            row.addEventListener('click',function(){
+              var r=window.WCCWallet.spend(it.price,'房间服务 · '+it.name,'travel',{bookingId:b.id});
+              if(!r.ok){U.payFail(r,function(){ row.click(); });return;}
+              T.addMemory({bookingId:b.id,roomKey:state.room,title:'房间服务 · '+it.name,text:'管家把'+it.name+'送进房间。¥'+it.price});
+              if(dream) T.pushDreamMsg(dream.key,'房间服务到了：'+it.name+'。','room');
+              U.closeMask(mask); U.toast(it.name+' 已送到房间'); render();
+            });
+            box.appendChild(row);
+          });
+        } }
+    );
+  }
+
+  $('#btnLeave').addEventListener('click',function(){
+    U.confirm({title:'确认退房？',text:'退房后房间会收回，家具互动不能再进行，但房间回忆会保留。',ok:'退房',danger:true,onDone:function(ok){
+      if(!ok)return; T.checkOut(b.id); U.toast('已退房，房间的灯灭了'); setTimeout(function(){WCCGo('rooms.html');},450);
+    }});
+    });
+
+  render();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<link rel="stylesheet" href="night-force.css">
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+
+
+

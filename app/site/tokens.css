@@ -1,0 +1,561 @@
+/* ============================================================
+   梦境字卡 · L1 语义令牌层  tokens.css
+   ------------------------------------------------------------
+   规则（硬性）：
+   1. 本文件是全站唯一定义变量值的地方。任何页面 / 组件都不许再写
+      :root{--xxx:值} 去局部改主题。
+   2. 变量名按「语义」命名，不按「外观」。要写 --c-bg-card，
+      不要写 --c-191919。
+   3. 主题只有两个生效状态：data-theme="dark" | "light"。
+      三档（light/dark/auto）中的 auto 由 theme.js 解析后落到这里。
+   4. 深色五级 / 浅色五级 / 主色 / 危险色 / 分割线 / 尺寸 / 圆角 / 字号
+      全部在此定义，页面只允许引用 var()。
+   ============================================================ */
+
+/* ---------- 深色（默认） ---------- */
+:root{
+  color-scheme: dark;
+
+  /* 背景五级台阶 */
+  --c-bg-page:      #111111;   /* 页面底 */
+  --c-bg-card:      #191919;   /* 列表 / 卡片 */
+  --c-bg-elev:      #1E1E1E;   /* 底栏 / 加号面板 / 输入条 */
+  --c-bg-panel:     #292929;   /* 面板里的图标块 */
+  --c-bg-bubble-in: #2C2C2C;   /* 对方气泡 / 弹窗 */
+  --c-bg-seam:      #0B0B0B;   /* 分组之间的暗缝 */
+  --c-bg-press:     #242424;   /* 按压态 */
+  --c-bg-input:     #1E1E1E;   /* 输入框 */
+  --bg-glow:        radial-gradient(110% 70% at 50% -10%, rgba(22,42,32,.42) 0%, rgba(14,15,17,0) 46%);
+  --c-press:        rgba(255,255,255,.06);
+  --c-bg-nav:       rgba(17,17,17,.88);
+
+  /* 文字三级 */
+  --c-text:         #E6E6E6;
+  --c-text-2:       #9A9A9A;
+  --c-text-3:       #8B9098;
+  --c-text-strong:  #FFFFFF;
+
+  /* 线 / 遮罩 / 交互层 */
+  --c-line:         rgba(255,255,255,.08);
+  --c-line-strong:  rgba(255,255,255,.14);
+  --c-hover:        rgba(255,255,255,.06);
+  --c-mask:         rgba(0,0,0,.55);
+
+  /* 品牌与语义色 —— 主绿只许一个语义 */
+  --c-brand:        #57AB6F;
+  --c-brand-d:      #4A9660;
+  --c-brand-ink:    #0B1A12;            /* 品牌底上的字 */
+  --c-brand-weak:   rgba(87,171,111,.14);
+  --c-bubble-out:   #57AB6F;
+  --c-bubble-out-t: #0B1A12;
+  --c-danger:       #FA5151;
+  --c-danger-weak:  rgba(250,81,81,.14);
+  --c-unread:       #50ACF9;            /* 夜间未读角标是蓝，不是红 */
+  --c-link:         #5B9BFF;
+  /* 强调色文字（可读性令牌）：同一批颜色在深色下是浅亮色，
+     浅色下必须换成深一档的同色相，否则「浅绿字配白底」几乎看不见。 */
+  --c-acc-1: #7FE0A8;   /* 主绿强调字 */
+  --c-acc-2: #F2C477;   /* 暖金强调字 */
+  --c-acc-3: #E8CF9C;   /* 香槟金 */
+  --c-acc-4: #7BD8A0;   /* 次绿强调字 */
+  --c-acc-5: #4A8EE8;   /* 蓝强调字 */
+  --c-acc-6: #FFB27A;   /* 橙强调字 */
+  --c-acc-7: #FFB0B0;   /* 珊瑚粉 */
+  --c-acc-8: #B7AD99;   /* 灰棕说明字 */
+  --c-acc-on-img: #FFFFFF;  /* 图像/全屏深底上的字 */
+  --c-price: #FF8F78;       /* 价格/金额强调字 */
+  --c-price-2: #F7C06A;     /* 次级价格（评分/金币） */
+
+
+  /* 业务固定色（不随主题变，业务语义自带） */
+  --c-transfer:     #3A2C1C;
+  --c-rp-1:         #A57137;
+  --c-rp-2:         #D59148;
+
+  /* 尺寸（393 逻辑宽 × 1.32 → 520 内容宽） */
+  --sz-app:    520px;
+  --sz-nav:    52px;
+  --sz-tabbar: 56px;
+  --sz-row:    52px;
+  --sz-cell:   52px;
+  --sz-safe:   env(safe-area-inset-bottom,0px);
+
+  /* 圆角 */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+  --r-pill: 999px;
+  --r-bubble: 5px;      /* 气泡圆角（UI 手册基准） */
+  --r-avatar: 6px;      /* 头像圆角方形，不是正圆 */
+  --r-dialog: 12px;
+
+  /* 字号 */
+  --fs-h1:    19px;
+  --fs-title: 17px;
+  --fs-body:  16px;
+  --fs-sm:    14px;
+  --fs-xs:    13px;
+  --fs-2xs:   12px;
+  --fs-3xs:   11px;
+  --fs-tab:   10px;
+
+  /* 间距七档（只许这七档） */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 14px;
+  --sp-5: 16px;
+  --sp-6: 20px;
+  --sp-7: 24px;
+
+  /* 阴影 */
+  --sh-card: 0 0 0 .5px rgba(255,255,255,.035) inset;
+  --sh-float: 0 12px 30px rgba(0,0,0,.45);
+
+  /* 字体栈 */
+  --f: -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+
+  /* ============================================================
+     结构性渐变令牌（夜晚一套）
+     ------------------------------------------------------------
+     用途：原来散落在 30 多个文件里的 277 处写死渐变，
+     浅色下仍是深色，是「日夜交叉」的主因。
+     这些梯度是「结构色」（卡片/封面/艺术图），不是业务语义色，
+     因此必须由令牌给出日夜两套。
+     ============================================================ */
+  --grad-hero:   linear-gradient(150deg,#17262E 0%,#101B21 100%);
+  --grad-care:   linear-gradient(150deg,#3C242A,#23151A);
+  --grad-art:    linear-gradient(150deg,#1C1724,#101216);
+  --grad-panel:  linear-gradient(180deg,#1B1A18,#111110);
+  --grad-plate:  linear-gradient(145deg,#2A2E33,#1D2024);
+  --grad-frame:  linear-gradient(160deg,#22262B,#171A1E);
+  --grad-soft:   linear-gradient(135deg,rgba(87,171,111,.10),rgba(87,171,111,.03));
+  --grad-page:   linear-gradient(180deg,#111111,#0D0D0D);
+  --grad-giftbg: linear-gradient(180deg,#0B0B0D,#0A0A0C 70%,#08080A);
+  --grad-hero2:  linear-gradient(180deg,#15161A,#101114);
+  --grad-ticket: linear-gradient(160deg,#1B2026,#14171B);
+  --grad-sheen:  linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0));
+
+  /* 业务色梯度（语义自带颜色，不随主题翻转，只做深浅微调） */
+  --grad-transfer: linear-gradient(150deg,#F6AB45,#DD8521);
+  --grad-redpack:  linear-gradient(150deg,#E8563C,#C5341D);
+  --grad-gift:     linear-gradient(150deg,#CC9245,#AD6F28);
+
+  /* 关怀卡上的文字：深色底用浅粉字 */
+  --c-care-kicker: #E8A8B4;
+  --c-care-text:   #F0DDE1;
+
+  /* ============================================================
+     毛玻璃令牌（顶栏 / 底栏 / 对话框 / 悬浮条共用）
+     ------------------------------------------------------------
+     --glass-* 三件套：底色 / 模糊 / 描边。
+     调「毛玻璃」时只改这三个变量，全站同步生效。
+     ============================================================ */
+  --glass-bg:      rgba(17,17,17,.62);
+  --glass-blur:    blur(22px) saturate(1.45);
+  --glass-border:  rgba(255,255,255,.10);
+  --glass-shadow:  0 -1px 0 rgba(255,255,255,.06) inset;
+
+  /* 页面背景渐变（用户可换：粉白 / 杏粉 / 雾蓝 / 墨夜 …） */
+  --bg-page-grad:  none;
+  --bg-page-img:   none;
+}
+
+/* ---------- 浅色 ---------- */
+[data-theme="light"]{
+  color-scheme: light;
+
+  --c-bg-page:      #EDEDED;
+  --c-bg-card:      #FFFFFF;
+  --c-bg-elev:      #F7F7F7;
+  --c-bg-panel:     #F2F2F2;
+  --c-bg-bubble-in: #FFFFFF;
+  --c-bg-seam:      #E5E5E5;
+  --c-bg-press:     #E4E4E4;
+  --c-bg-input:     #FFFFFF;
+  --bg-glow:        none;
+  --c-press:        rgba(0,0,0,.05);
+  --c-bg-nav:       rgba(237,237,237,.90);
+
+  --c-text:         #191919;
+  --c-text-2:       #888888;
+  --c-text-3:       #8A8A8A;   /* 原 #A6A6A6 在白底仅 2.4:1，压深到 3.5:1 */
+  --c-text-strong:  #000000;
+
+  --c-line:         rgba(0,0,0,.10);
+  --c-line-strong:  rgba(0,0,0,.16);
+  --c-hover:        rgba(0,0,0,.05);
+  --c-mask:         rgba(0,0,0,.40);
+
+  /* 浅色下品牌绿压深一档：白字压 #07C160 只有 2.38:1，绿字压白底只有 2.23:1，
+     两者都是「字看不清」的主因。压到 #05A34E 后白字≈3.6:1、绿字≈3.9:1，
+     色相不变（仍是微信绿），只是把亮度收到可读区间。 */
+  --c-brand:        #05A34E;
+  --c-brand-d:      #048F44;
+  --c-brand-ink:    #FFFFFF;
+  --c-brand-weak:   rgba(5,163,78,.10);
+  --c-bubble-out:   #95EC69;
+  --c-bubble-out-t: #191919;
+  --c-danger:       #FA5151;
+  --c-danger-weak:  rgba(250,81,81,.10);
+  --c-unread:       #FA5151;
+  --c-link:         #1A6FD4;
+  /* 强调色文字（浅色下压深同色相，保证对比） */
+  --c-acc-1: #0B7A42;
+  --c-acc-2: #8A5710;
+  --c-acc-3: #7A5A16;
+  --c-acc-4: #0E7A45;
+  --c-acc-5: #1A5FBF;
+  --c-acc-6: #9A4A0E;
+  --c-acc-7: #B23A3A;
+  --c-acc-8: #6B5F4A;
+  --c-acc-on-img: #FFFFFF;
+  --c-price: #C93A1E;
+  --c-price-2: #8A5A00;
+
+
+  --sh-card: 0 0 0 .5px rgba(0,0,0,.045) inset;
+  --sh-float: 0 12px 30px rgba(0,0,0,.14);
+
+  /* ============================================================
+     结构性渐变令牌（日间一套）
+     ------------------------------------------------------------
+     同一批「结构色」在浅色下的对应值：
+     原来 #1C1724→#101216 这类深色块，浅色下改为暖白 / 杏粉 / 米色，
+     不再是「白天里冒出一块黑」。这直接修掉日夜交叉。
+     ============================================================ */
+  --grad-hero:   linear-gradient(150deg,#FFF9F4 0%,#FDF0E6 100%);
+  --grad-care:   linear-gradient(150deg,#FDEEF1,#F8E3E8);
+  --grad-art:    linear-gradient(150deg,#FBF4F7,#F3E9EF);
+  --grad-panel:  linear-gradient(180deg,#FFFFFF,#F8F8F8);
+  --grad-plate:  linear-gradient(145deg,#F4F5F7,#E9EBEE);
+  --grad-frame:  linear-gradient(160deg,#FFFFFF,#F2F3F5);
+  --grad-soft:   linear-gradient(135deg,rgba(7,193,96,.09),rgba(7,193,96,.02));
+  --grad-page:   linear-gradient(180deg,#F7F7F7,#EFEFEF);
+  --grad-giftbg: linear-gradient(180deg,#FFFBF3,#FDF6EA 70%,#FAF2E4);
+  --grad-hero2:  linear-gradient(180deg,#FFFFFF,#F7F7F7);
+  --grad-ticket: linear-gradient(160deg,#FFFFFF,#F5F6F8);
+  --grad-sheen:  linear-gradient(180deg,rgba(0,0,0,.025),rgba(0,0,0,0));
+
+  /* 业务色梯度：白天下略微提亮，语义不变 */
+  --grad-transfer: linear-gradient(150deg,#FFB65C,#E8912C);
+  --grad-redpack:  linear-gradient(150deg,#F4654B,#CF3A22);
+  --grad-gift:     linear-gradient(150deg,#D9A052,#B87B30);
+
+  /* 关怀卡文字：浅色底用深豆沙字，保证对比 */
+  --c-care-kicker: #C1687A;
+  --c-care-text:   #5E3A42;
+
+  /* 毛玻璃：日间用白底半透明，字色深，保证可读 */
+  --glass-bg:      rgba(252,252,252,.68);
+  --glass-blur:    blur(22px) saturate(1.6);
+  --glass-border:  rgba(0,0,0,.07);
+  --glass-shadow:  0 -1px 0 rgba(0,0,0,.05) inset;
+}
+
+/* ---------- 兜底：任何页面出现旧变量名，一律指回语义令牌 ----------
+   这样 20 个引用 wx.css 的页面与各页自带 :root 的页面，
+   无需逐条改写即可跟随主题切换。 */
+html{
+  --bg:      var(--c-bg-page);
+  --bg2:     var(--c-bg-card);
+  --bg3:     var(--c-bg-elev);
+  --card:    var(--c-bg-card);
+  --card2:   var(--c-bg-elev);
+  --line:    var(--c-line);
+  --fg:      var(--c-text);
+  --fg2:     var(--c-text-2);
+  --fg3:     var(--c-text-3);
+  --green:   var(--c-brand);
+  --green-d: var(--c-brand-d);
+  --red:     var(--c-danger);
+  --safe-b:  var(--sz-safe);
+}
+
+/* ============================================================
+   页面背景层（可被美化面板替换成任意渐变）
+   ------------------------------------------------------------
+   --bg-page-grad / --bg-page-img 由 beautify.js 写入 html 内联变量。
+   body 与 .app / #app 都用它，这样「主页四个栏的整个背景」能整块换。
+   ============================================================ */
+html{
+  background-color: var(--c-bg-page);
+  background-image: var(--bg-page-grad, none);
+  background-attachment: fixed;
+  background-size: cover;
+}
+body{
+  background-color: var(--c-bg-page);
+  background-image: var(--bg-page-grad, none);
+  background-attachment: fixed;
+  background-size: cover;
+}
+/* 内容外壳透明，让背景渐变透上来（原来写死 --c-bg-page 会盖住） */
+html[data-bg] .app,
+html[data-bg] #app,
+html[data-bg] .app-container,
+/* wx.css 在 tokens.css 之后加载，它的 body/background 会覆盖本文件的背景层，
+   所以用 html[data-bg] body 提高特异性，确保「四个栏整块换底」真的透出来 */
+html[data-bg] body,
+html[data-bg] html{
+  background-color: var(--c-bg-page) !important;
+  background-image: var(--bg-page-grad, none) !important;
+  background-attachment: fixed !important;
+  background-size: cover !important;
+}
+html[data-bg] .wrap,
+html[data-bg] .page,
+html[data-bg] .view,
+html[data-bg] .content,
+html[data-bg] .main,
+html[data-bg] .container,
+html[data-bg] .app-body,
+/* 第25轮：把「整页外壳」一次列全，保证美化背景在全站每一页都能铺满。
+   这些容器以前各自写死 background:var(--c-bg-page)，会盖掉页面背景图。 */
+html[data-bg] .lib-entry-grid,
+html[data-bg] .cat-grid,
+html[data-bg] .list,
+html[data-bg] .chat-list,
+html[data-bg] .chat-item,
+html[data-bg] .chat-row,
+html[data-bg] .settings-list,
+html[data-bg] .set-group,
+html[data-bg] .rows,
+html[data-bg] .feed,
+html[data-bg] .posts,
+html[data-bg] .card-list,
+html[data-bg] .sec,
+html[data-bg] .section{
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* ============================================================
+   毛玻璃层 —— 一次性接管 顶栏 / 底栏 / 对话框 / 悬浮条
+   ------------------------------------------------------------
+   用户诉求：顶栏、底部栏、对话框都能调成毛玻璃，也能调上下宽度。
+   这里只写颜色与模糊，不改布局，宽度靠 --sz-nav / --sz-tabbar 控制。
+   用了 html[data-glass] 前缀，仅在开启时生效，不打扰原有页面。
+   ============================================================ */
+html[data-glass] .nav,
+html[data-glass] .header,
+html[data-glass] .tabbar,
+html[data-glass] .tab-bar,
+html[data-glass] .topbar,
+html[data-glass] .navbar,
+html[data-glass] header.hd{
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+/* 例外：设置页 .pr .hd 是「每行标题行」，不是页面顶栏。
+   同名 .hd 被上面命中后，每行标题会变成一条毛玻璃色块
+   （深色下 rgba(17,17,17,.62) 黑条、浅色下白条），非常突兀。
+   这里单独清空，并保持列表里 .hd 之外依旧生效。 */
+html[data-glass] .pr .hd,
+html[data-glass] .pr .hd *{
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 例外：通话页 .call 内的 .topbar 是压在黑画面上的渐变遮罩，
+   套毛玻璃会变成「浅色半透明条 + 白字」，反而看不清，故排除。 */
+html[data-glass] .call .topbar{
+  background: linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.16) 62%,transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* chrome.js 会生成 #wccTab 并写死 background!important，
+   id 特异性高于 class，所以这里用 id 规则把毛玻璃抢回来（含模糊强度可调） */
+html[data-glass] #wccTab{
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  border-top-color: var(--glass-border) !important;
+}
+
+/* 对话框 / 弹层 / 底部抽屉：也是毛玻璃，字色走令牌保证可读 */
+html[data-glass] .dialog,
+html[data-glass] .dlg,
+html[data-glass] .sheet,
+html[data-glass] .t-sheet,
+html[data-glass] .modal,
+html[data-glass] .popover,
+html[data-glass] .menu,
+html[data-glass] .gs-panel,
+html[data-glass] .act-sheet{
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border);
+  color: var(--c-text);
+}
+
+/* 顶栏 / 底栏高度：挂 data-beauty（而不是 data-glass），
+   否则「关掉毛玻璃就调不了宽度」——那正是上一版用户说不可用的原因。 */
+/* 第25轮：美化档位调整高度时也不能吃掉系统状态栏安全区 */
+html[data-beauty] .nav{ height: calc(var(--sz-nav) + env(safe-area-inset-top, 0px)); flex-basis: auto; padding-top: env(safe-area-inset-top, 0px); }
+html[data-beauty] .nav .right{ height: var(--sz-nav); top: env(safe-area-inset-top, 0px); }
+html[data-beauty] .header{ height: calc(var(--sz-nav) + env(safe-area-inset-top, 0px)); flex: 0 0 auto; padding-top: env(safe-area-inset-top, 0px); }
+/* .hd 是聊天/联系人/设置等服务页共用的顶栏，含安全区内边距，
+   高度用 calc(+env) 保证刘海屏上滑块仍然有效 */
+html[data-beauty] .hd{ height: calc(var(--sz-nav) + env(safe-area-inset-top, 0px)); flex: 0 0 auto; padding-top: env(safe-area-inset-top, 0px); }
+html[data-beauty] .topbar{ height: calc(var(--sz-nav) + env(safe-area-inset-top, 0px)); }
+html[data-beauty] .tabbar{ height: calc(var(--sz-tabbar) + var(--sz-safe)); flex: 0 0 auto; }
+html[data-beauty] .tabbar a{ height: var(--sz-tabbar); }
+html[data-beauty] .tab-bar{ height: calc(var(--sz-tabbar) + var(--sz-safe)); flex: 0 0 var(--sz-tabbar); padding-bottom: var(--sz-safe); }
+html[data-beauty] .act-bar,
+html[data-beauty] .input-bar{ min-height: var(--sz-row); }
+/* 列表行高与间距：四个栏（会话/通讯录/发现/我）都吃这两个令牌 */
+html[data-beauty] .chat-item,
+html[data-beauty] .chat-row,
+html[data-beauty] .cell,
+html[data-beauty] .tab-row{ min-height: var(--sz-row); }
+html[data-beauty] .chat-list{ row-gap: var(--row-gap, 0px); }
+html[data-beauty] .chat-item + .chat-item{ margin-top: var(--row-gap, 0px); }
+/* 输入区圆角 —— 覆盖全站真实类名（原先只写了 .in/.ipt，
+   chat.html 用的是 .ib-input，所以「输入框圆角」滑块调了没反应） */
+html[data-beauty] .input-bar .in,
+html[data-beauty] .input-bar textarea,
+html[data-beauty] .ib-input,
+html[data-beauty] .hold,
+html[data-beauty] .field-input,
+html[data-beauty] .ed-input,
+html[data-beauty] .ipt{ border-radius: var(--r-input, 8px); }
+/* 头像圆角 */
+html[data-beauty] .chat-av,
+html[data-beauty] .av,
+html[data-beauty] .avatar{ border-radius: var(--r-avatar, 6px); }
+
+/* ============================================================
+   「改不了色的地方」兜底：绿色半透明毛玻璃
+   ------------------------------------------------------------
+   用户诉求：那些无法改变颜色的部分，都做成绿色半透明毛玻璃，字清楚就行。
+   data-glass="tint" 时启用：所有卡片/面板统一换成品牌绿的半透明层，
+   文字用 --c-text-strong 保证对比度。
+   ============================================================ */
+html[data-glass="tint"] .sec,
+html[data-glass="tint"] .card,
+html[data-glass="tint"] .cell,
+html[data-glass="tint"] .sheet,
+html[data-glass="tint"] .dialog,
+html[data-glass="tint"] .wx-cell,
+html[data-glass="tint"] .panel,
+html[data-glass="tint"] .chat-item,
+html[data-glass="tint"] .chat-row,
+html[data-glass="tint"] .ui-dialog,
+html[data-glass="tint"] .menu,
+html[data-glass="tint"] .dropdown-menu,
+html[data-glass="tint"] .context-menu,
+html[data-glass="tint"] .lg,
+html[data-glass="tint"] .feat,
+html[data-glass="tint"] .pr,
+html[data-glass="tint"] .lib-entry-grid,
+html[data-glass="tint"] .cat-grid,
+html[data-glass="tint"] .lib-sec,
+html[data-glass="tint"] .ed-block,
+html[data-glass="tint"] .row,
+html[data-glass="tint"] .item,
+html[data-glass="tint"] .list,
+html[data-glass="tint"] .lib-hero,
+html[data-glass="tint"] .fun-hero,
+html[data-glass="tint"] .pat-hero,
+html[data-glass="tint"] .mcover{
+  background: var(--c-brand-weak) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: .5px solid var(--glass-border);
+  color: var(--c-text-strong);
+}
+html[data-glass="tint"] .sec *,
+html[data-glass="tint"] .card *{
+  color: inherit;
+}
+/* tint 模式下仍要保住主文字与次文字的层级 */
+html[data-glass="tint"] .rt,
+html[data-glass="tint"] .nm{ color: var(--c-text-strong); }
+html[data-glass="tint"] .rd,
+html[data-glass="tint"] .rv{ color: var(--c-text-2); }
+
+/* ---------- 基础重置（原 wx.css 中属于"全局"的部分迁到此处） ---------- */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  font-family:var(--f);
+  color:var(--c-text);
+  background:var(--c-bg-page);
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .22s ease, color .22s ease;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit;background:none;border:0;outline:none}
+a{color:inherit;text-decoration:none}
+ul,ol{margin:0;padding:0;list-style:none}
+h1,h2,h3,h4,p{margin:0}
+img{-webkit-user-drag:none}
+
+/* 主题切换时不做整页闪白：只过渡背景与文字 */
+@media (prefers-reduced-motion: reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+/* ============================================================
+   强调色令牌：按预设派生（浅色一律压深一档，保证在浅底可读）
+   ------------------------------------------------------------
+   规则：深色用浅亮强调，浅色用同色相深版。默认(wechat)已在
+   :root / html[data-theme=light] 内定义，这里只覆盖其余预设。
+   ============================================================ */
+html[data-theme="light"][data-preset="eyecare"]{
+  --c-acc-1:#1F6B3E; --c-acc-2:#8A5710; --c-acc-3:#7A5A16; --c-acc-4:#1F6B3E;
+  --c-acc-5:#1A5FBF; --c-acc-6:#9A4A0E; --c-acc-7:#B23A3A; --c-acc-8:#6B5F4A;
+}
+html[data-theme="light"][data-preset="mist"]{
+  /* 雾蓝主题同理：主强调走蓝灰，不再 resid 默认绿 */
+  --c-acc-1:#2C5F88; --c-acc-2:#7A5A24; --c-acc-3:#5F6470; --c-acc-4:#2C5F88;
+  --c-acc-5:#2B5E92; --c-acc-6:#8C4E1C; --c-acc-7:#A33F46; --c-acc-8:#5D6570;
+}
+html[data-theme="light"][data-preset="sakura"]{
+  /* 樱粉主题的强调色一律走玫瑰/豆沙系，不再借用默认绿与土棕，
+     否则切到樱粉后「55%」这类数字仍是绿色，与整页撞色。 */
+  --c-acc-1:#A33A4F; --c-acc-2:#9A4355; --c-acc-3:#8B4A5B; --c-acc-4:#A33A4F;
+  --c-acc-5:#1A5FBF; --c-acc-6:#A34A28; --c-acc-7:#A33A4B; --c-acc-8:#7A6068;
+}
+html[data-theme="light"][data-preset="study"]{
+  --c-acc-1:#1F5B4A; --c-acc-2:#7C5518; --c-acc-3:#6E4E1C; --c-acc-4:#1F5B4A;
+  --c-acc-5:#245C8C; --c-acc-6:#8A4A14; --c-acc-7:#9E3D3D; --c-acc-8:#5C6355;
+}
+html[data-theme="light"][data-preset="wire"]{
+  --c-acc-1:#111111; --c-acc-2:#111111; --c-acc-3:#111111; --c-acc-4:#111111;
+  --c-acc-5:#111111; --c-acc-6:#111111; --c-acc-7:#111111; --c-acc-8:#555555;
+}
+html[data-theme="dark"][data-preset="wechat"]{
+  --c-acc-1:#7FE0A8; --c-acc-2:#F2C477; --c-acc-3:#E8CF9C; --c-acc-4:#7BD8A0;
+  --c-acc-5:#4A8EE8; --c-acc-6:#FFB27A; --c-acc-7:#FFB0B0; --c-acc-8:#B7AD99;
+}
+html[data-theme="dark"][data-preset="mist"]{
+  --c-acc-1:#93BEDC; --c-acc-2:#DCC08C; --c-acc-3:#C4CCD4; --c-acc-4:#93BEDC;
+  --c-acc-5:#7FA6CC; --c-acc-6:#E0A87C; --c-acc-7:#DDA0A8; --c-acc-8:#A8B0B8;
+}
+html[data-theme="dark"][data-preset="sakura"]{
+  /* 原 acc-1/acc-4 写成绿色 #8FE3B4，深色樱粉下强调数字会突然变绿（日夜交叉感来源之一） */
+  --c-acc-1:#F2A8B6; --c-acc-2:#EEC0A8; --c-acc-3:#E0C6CC; --c-acc-4:#F2A8B6;
+  --c-acc-5:#9CB8E8; --c-acc-6:#FFB08A; --c-acc-7:#F3A8B6; --c-acc-8:#C0A8B0;
+}
+html[data-theme="dark"][data-preset="study"]{
+  --c-acc-1:#8FD8B4; --c-acc-2:#DFC48C; --c-acc-3:#DCC79C; --c-acc-4:#8FD8B4;
+  --c-acc-5:#8FB4D8; --c-acc-6:#E8B088; --c-acc-7:#E0A8A0; --c-acc-8:#A8B0A0;
+}
+html[data-theme="dark"][data-preset="wire"]{
+  --c-acc-1:#F2F2F2; --c-acc-2:#F2F2F2; --c-acc-3:#F2F2F2; --c-acc-4:#F2F2F2;
+  --c-acc-5:#F2F2F2; --c-acc-6:#F2F2F2; --c-acc-7:#F2F2F2; --c-acc-8:#9A9A9A;
+}

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>新消息通知</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M16 8a5 5 0 00-5 5v4l-2 3h14l-2-3v-4a5 5 0 00-5-5z' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="nudge-types.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .scroll{padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+  .hero{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:14px 13px;margin-bottom:12px}
+  .hero b{display:block;font-size:14px;margin-bottom:6px}
+  .hero p{margin:0;font-size:11.5px;color:var(--c-text-2);line-height:1.8}
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:6px 13px 8px;margin-bottom:12px}
+  .sec h3{margin:10px 0 2px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .sec h3 em{font-style:normal;font-size:10.5px;color:var(--c-text-3);font-weight:400}
+  .rw{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:.5px solid var(--c-line)}
+  .rw:first-of-type{border-top:0}
+  .rw .tx{flex:1;min-width:0}
+  .rw .tx b{display:block;font-size:13px;font-weight:500}
+  .rw .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.55}
+  .rw .go{border:0;background:none;color:var(--c-text-3);font-size:16px;padding:0 2px}
+  .sw{width:46px;height:27px;border-radius:14px;border:0;background:var(--c-line-strong);position:relative;transition:.16s;flex:0 0 auto}
+  .sw:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.16s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw.on{background:var(--c-brand)}
+  .sw.on:after{left:22px}
+  .btnrow{display:flex;gap:9px;margin:10px 0 4px}
+  .btn{flex:1;height:40px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px}
+  .btn.ghost{background:var(--c-bg-panel);color:var(--c-text);border:.5px solid var(--c-line)}
+  .hintbar{font-size:10.5px;color:var(--c-text-3);line-height:1.7;padding:4px 13px 10px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .demo-bn{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top,0px));padding:11px 14px;border-radius:var(--pop-r,14px);background:var(--pop-bg,rgba(255,255,255,.52));backdrop-filter:var(--pop-blur,blur(22px) saturate(1.5));-webkit-backdrop-filter:var(--pop-blur,blur(22px) saturate(1.5));color:var(--pop-fg,#111);display:flex;gap:8px;align-items:baseline;font-size:12.5px;z-index:80;box-shadow:var(--pop-shadow,0 10px 30px rgba(0,0,0,.16));border:.5px solid var(--pop-line,rgba(0,0,0,.06));opacity:var(--pop-opa,1)}
+  .demo-bn b{font-size:12px;color:var(--c-brand)}
+  .demo-pop{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);width:78%;max-width:320px;padding:18px 18px 14px;border-radius:var(--pop-r,18px);background:var(--pop-bg,rgba(255,255,255,.9));backdrop-filter:var(--pop-blur,none);-webkit-backdrop-filter:var(--pop-blur,none);color:var(--pop-fg,#111);box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:80;border:.5px solid var(--pop-line,rgba(0,0,0,.08))}
+  .demo-pop .t1{font-size:15px;font-weight:600;margin-bottom:6px}
+  .demo-pop .t2{font-size:12.5px;line-height:1.7;color:var(--pop-sub,#8A8F97)}
+  .demo-pop .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .demo-pop .acts button{height:32px;padding:0 14px;border-radius:9px;border:0;background:var(--c-brand);color:#fff;font-size:12.5px}
+  .demo-pop .acts button.p{background:transparent;color:var(--pop-sub,#8A8F97);border:.5px solid var(--pop-line,rgba(0,0,0,.1))}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">新消息通知</div>
+    <div class="sp"></div>
+  </header>
+  <main class="scroll">
+    <div class="hero">
+      <b>什么时候提醒你，这里定</b>
+      <p>横幅只在 App 在后台、或你不在这一条聊天里时出现；就在聊天里时不打扰你。外卖、礼物、朋友圈这类事件会弹「可交互卡片」，点一下就能签收或进去看。</p>
+    </div>
+
+    <section class="sec">
+      <h3>提醒方式</h3>
+      <div class="rw"><span class="tx"><b>新消息通知</b><i>App 在后台、或你在别的页面时提醒；就在这条聊天里不弹</i></span><button class="sw" data-sw="notify"></button></div>
+      <div class="rw"><span class="tx"><b>消息提示音</b><i>收到消息时响一下（浏览器需要先有一次点击才允许发声）</i></span><button class="sw" data-sw="sound"></button></div>
+      <div class="rw"><span class="tx"><b>允许显示在其他应用上层</b><i>开启后走系统通知，并允许查岗弹窗盖在最上层</i></span><button class="sw" data-sw="overlay"></button></div>
+      <div class="rw"><span class="tx"><b>长时间没回就查岗</b><i>超过设定时间没动静，按「查岗」概率弹报备窗</i></span><button class="sw" data-sw="keepalive"></button></div>
+      <div class="btnrow">
+        <button class="btn ghost" id="askPerm">申请通知权限</button>
+      </div>
+      <div class="hintbar" id="permHint"></div>
+    </section>
+
+    <!-- 第26条：把所有梦角能主动触发的事都列出来，并且每一项都真实生效 -->
+    <section class="sec">
+      <h3>他能主动做什么 <em>关掉的项绝不触发</em></h3>
+      <div id="featList"></div>
+      <div class="btnrow">
+        <button class="btn ghost" id="featAllOn">全部开启</button>
+        <button class="btn ghost" id="featAllOff">全部关闭</button>
+      </div>
+      <div class="hintbar">这一页和「概率调节」是同一份清单，一一对应。关掉的项不参与掷骰，也不占每日上限；开着但概率为 0 的项同样不会出现。</div>
+    </section>
+
+    <section class="sec">
+      <h3>试一下 <em>用的是你当前的美化设置</em></h3>
+      <div class="btnrow">
+        <button class="btn ghost" id="tryBanner">试一条横幅</button>
+        <button class="btn ghost" id="tryCheck">试查岗弹窗</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3>跨桌面弹窗 <em>可单独开关，也能自己加一个</em></h3>
+      <div id="nudgeList"></div>
+      <div class="btnrow">
+        <button class="btn ghost" id="addNudge">＋ 新增一种弹窗</button>
+      </div>
+      <div class="hintbar">每一项都能单独关掉；关掉后他不会再拿这件事来打断你。「查岗 / 喝水 / 睡觉」是内置项，自定义项（比如吃药）按你设的间隔或整点触发。</div>
+    </section>
+
+    <section class="sec">
+      <h3>为什么提示「该浏览器不支持」</h3>
+      <div class="hintbar" id="diagBox">正在检查…</div>
+    </section>
+
+    <section class="sec">
+      <h3>相关设置</h3>
+      <div class="rw"><span class="tx"><b>提醒样式</b><i>提示条的底色、圆角、模糊、不透明度</i></span><button class="go" data-go="settings-beauty.html">›</button></div>
+      <div class="rw"><span class="tx"><b>查岗间隔</b><i>多久没回算「长时间」，0 为不查岗</i></span><button class="go" data-go="settings-prob.html">›</button></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var SK = 'wcc_settings_v1';
+  var tT = null;
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(tT); tT = setTimeout(function(){ el.classList.remove('on'); }, 1600);
+  }
+  function rd(k, d){ try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch(e){ return d; } }
+  function wr(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  function isOn(k){ var s = rd(SK, {}); return s[k] === undefined ? true : s[k] !== false; }
+  function setSw(k, v){ var s = rd(SK, {}); s[k] = !!v; wr(SK, s); paint(); }
+
+  function paint(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sw]'), function(b){
+      b.classList.toggle('on', isOn(b.getAttribute('data-sw')));
+    });
+    var t = '';
+    try {
+      /* 第69轮（docx「系统通知权限」条）：原来只认浏览器 Notification，
+         在 App 的 WebView 里 Notification 恒为 unsupported，用户永远只能看到
+         「这个浏览器不支持系统通知」，以为功能坏了。现在区分三种运行态，
+         并把摄像头/麦克风权限状态一起摆出来，用户能自己判断该去哪里授权。 */
+      var nat = window.WCCNative;
+      if(nat && nat.native){
+        var pb = nat.probe();
+        /* 第40轮：原生已经接上真正的系统通知，这里的文案跟着改，不再说「只弹 Toast」 */
+        var ps = (nat.notify && nat.notify.state) ? nat.notify.state() : 'default';
+        t = '当前运行在 App 内（v' + (pb.version || '?') + '）。系统通知：'
+          + ({granted:'已允许，离开 App 也能收到横幅', denied:'已被系统关闭，需去系统设置里允许',
+              default:'未授权，点上面按钮申请', unsupported:'内核不支持'}[ps] || ps)
+          + '；相机/麦克风：' + (pb.hasGetUserMedia ? '可用' : '未暴露')
+          + '，安全上下文：' + (pb.secure ? '是' : '否');
+      } else if('Notification' in window){
+        t = '系统通知权限：' + (Notification.permission === 'granted' ? '已允许'
+          : (Notification.permission === 'denied' ? '已拒绝（要在浏览器网站设置里改）' : '未授权，点上面按钮申请'));
+      } else {
+        t = '这个浏览器不支持系统通知，只会在页面内弹横幅。';
+      }
+    } catch(e){ t = ''; }
+    $('#permHint').textContent = t;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sw]'), function(b){
+    b.addEventListener('click', function(){
+      var k = b.getAttribute('data-sw');
+      var v = !isOn(k);
+      setSw(k, v);
+      if(k === 'overlay' && v){
+        try{
+          if('Notification' in window && Notification.permission !== 'granted'){
+            Notification.requestPermission().then(function(){ paint(); });
+          }
+        }catch(e){}
+      }
+      toast((v ? '已开启：' : '已关闭：') + ({notify:'新消息通知', sound:'消息提示音', overlay:'悬浮层', keepalive:'没回就查岗'}[k] || k));
+    });
+  });
+  $('#askPerm').addEventListener('click', function(){
+    /* 第69轮：App 内没有浏览器 Notification，直接走原生桥的申请/提示链路，
+       不再一按就弹「这个浏览器不支持系统通知」把用户劝退。 */
+    var nat = window.WCCNative;
+    if(nat && nat.native){
+      nat.notify.request().then(function(p){
+        paint();
+        nat.toast(p === 'granted' ? '已允许通知，离开 App 也能收到' : ('通知状态：' + p));
+      });
+      return;
+    }
+    if(!('Notification' in window)){ toast('这个浏览器不支持系统通知'); return; }
+    if(Notification.permission === 'denied'){ toast('已被拒绝，需要去浏览器的网站设置里改'); return; }
+    Notification.requestPermission().then(function(p){ paint(); toast('结果：' + p); });
+  });
+
+  /* 试运行：有 interact 就用真弹窗，没有就用本地演示 */
+  function demoPop(kind){
+    var old = document.querySelector('.demo-pop,.demo-bn');
+    if(old) old.parentNode.removeChild(old);
+    var el = document.createElement('div');
+    if(kind === 'banner'){
+      el.className = 'demo-bn';
+      el.innerHTML = '<b>梦角</b><span>在干嘛，刚刚看到一只很像你的猫。</span>';
+    }else{
+      el.className = 'demo-pop';
+      el.innerHTML = '<div class="t1">在忙吗</div><div class="t2">两个小时没说话了，刚刚在做什么？</div>'
+        + '<div class="acts"><button class="p">稍后</button><button>我很好</button></div>';
+    }
+    document.body.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2800);
+  }
+  $('#tryBanner').addEventListener('click', function(){
+    if(!isOn('notify')){ toast('先把「新消息通知」打开'); return; }
+    if(window.WCCInteract && WCCInteract.banner) WCCInteract.banner('在干嘛，刚刚看到一只很像你的猫。');
+    else demoPop('banner');
+  });
+  $('#tryCheck').addEventListener('click', function(){
+    if(window.WCCInteract && WCCInteract.check) WCCInteract.check();
+    else demoPop('check');
+  });
+
+  /* ============================================================
+     第二十六轮（docx 第 18 条）：跨桌面弹窗 可开关 + 可自定义
+     ============================================================ */
+  function nudgeRead(){
+    if(!window.WCCNudge) return [];
+    try{ return WCCNudge.all(); }catch(e){ return []; }
+  }
+  function paintNudge(){
+    var box = $('#nudgeList');
+    if(!box) return;
+    var list = nudgeRead();
+    if(!window.WCCNudge){ box.innerHTML = '<div class="hintbar">弹窗模块没加载成功，刷新一下这一页。</div>'; return; }
+    box.innerHTML = list.map(function(t){
+      var isOn = t.on !== false;
+      var sub = t.builtin
+        ? ({check:'很久没回消息时弹报备窗', water:'白天按间隔提醒', sleep:'他那边 23 点后提醒'}[t.builtin] || '内置提醒')
+        : ('每 ' + (Number(t.every)||0) + ' 分钟' + (Array.isArray(t.at)&&t.at.length ? (' · 每天 ' + t.at.join('、') + ' 点') : ''));
+      return '<div class="rw' + (isOn ? '' : ' offx') + '">'
+        + '<span class="tx"><b>' + esc(t.name) + '</b><i>' + esc(sub) + (t.builtin ? ' · 内置' : ' · 自定义') + '</i></span>'
+        + (t.builtin ? '' : '<button class="go" data-nedit="' + esc(t.id) + '" aria-label="编辑">✎</button>')
+        + (t.builtin ? '' : '<button class="go" data-ndel="' + esc(t.id) + '" aria-label="删除">🗑</button>')
+        + '<button class="sw' + (isOn ? ' on' : '') + '" data-nsw="' + esc(t.id) + '" aria-label="' + esc(t.name) + '"></button>'
+        + '</div>';
+    }).join('');
+  }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+  function nudgeEditor(item){
+    var old = document.getElementById('nudgeEd');
+    if(old) old.remove();
+    var isNew = !item;
+    item = item || { name:'', every:120, at:[], text:'', act:'好的', skip:'等会儿', on:true };
+    var wrap = document.createElement('div');
+    wrap.id = 'nudgeEd';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:1400;background:rgba(8,9,10,.62);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px';
+    wrap.innerHTML =
+      '<div style="width:100%;max-width:360px;background:var(--c-bg-page);border:.5px solid var(--c-line);border-radius:16px;padding:18px 16px 14px;color:var(--c-text)">'
+      + '<div style="font-size:15px;font-weight:650;margin-bottom:12px">' + (isNew ? '新增一种弹窗' : '编辑弹窗') + '</div>'
+      + '<label style="display:block;font-size:11px;color:var(--c-text-3);margin-bottom:4px">名称（会显示在列表里）</label>'
+      + '<input id="neName" value="' + esc(item.name) + '" placeholder="比如 吃药" style="width:100%;box-sizing:border-box;height:40px;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-elev);color:inherit;padding:0 12px;font-size:13px;margin-bottom:10px;outline:none">'
+      + '<label style="display:block;font-size:11px;color:var(--c-text-3);margin-bottom:4px">正文（他弹出来说的话）</label>'
+      + '<textarea id="neText" rows="2" placeholder="到点了，该吃药了。" style="width:100%;box-sizing:border-box;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-elev);color:inherit;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:10px;outline:none;resize:none">' + esc(item.text || '') + '</textarea>'
+      + '<div style="display:flex;gap:8px;margin-bottom:10px">'
+      +   '<div style="flex:1"><label style="display:block;font-size:11px;color:var(--c-text-3);margin-bottom:4px">间隔分钟</label>'
+      +   '<input id="neEvery" type="number" min="0" value="' + (Number(item.every)||0) + '" style="width:100%;box-sizing:border-box;height:38px;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-elev);color:inherit;padding:0 10px;font-size:13px;outline:none"></div>'
+      +   '<div style="flex:1"><label style="display:block;font-size:11px;color:var(--c-text-3);margin-bottom:4px">每天整点（逗号分隔）</label>'
+      +   '<input id="neAt" value="' + esc((item.at||[]).join(',')) + '" placeholder="8,20" style="width:100%;box-sizing:border-box;height:38px;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-elev);color:inherit;padding:0 10px;font-size:13px;outline:none"></div>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;margin-bottom:10px">'
+      +   '<div style="flex:1"><label style="display:block;font-size:11px;color:var(--c-text-3);margin-bottom:4px">主按钮</label>'
+      +   '<input id="neAct" value="' + esc(item.act||'好的') + '" style="width:100%;box-sizing:border-box;height:38px;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-elev);color:inherit;padding:0 10px;font-size:13px;outline:none"></div>'
+      +   '<div style="flex:1"><label style="display:block;font-size:11px;color:var(--c-text-3);margin-bottom:4px">次按钮</label>'
+      +   '<input id="neSkip" value="' + esc(item.skip||'等会儿') + '" style="width:100%;box-sizing:border-box;height:38px;border-radius:10px;border:.5px solid var(--c-line);background:var(--c-bg-elev);color:inherit;padding:0 10px;font-size:13px;outline:none"></div>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;margin-top:12px">'
+      +   '<button id="neCancel" style="flex:1;height:42px;border-radius:11px;border:.5px solid var(--c-line);background:transparent;color:var(--c-text-2);font-size:13px">取消</button>'
+      +   '<button id="neSave" style="flex:1.4;height:42px;border-radius:11px;border:0;background:var(--c-brand);color:#fff;font-size:13px;font-weight:600">保存</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(wrap);
+    var close = function(){ wrap.remove(); };
+    wrap.addEventListener('click', function(e){ if(e.target === wrap) close(); });
+    wrap.querySelector('#neCancel').addEventListener('click', close);
+    wrap.querySelector('#neSave').addEventListener('click', function(){
+      var name = String(wrap.querySelector('#neName').value || '').trim();
+      if(!name){ toast('先给它起个名字'); return; }
+      var at = String(wrap.querySelector('#neAt').value || '').split(/[,，\s]+/)
+        .map(function(x){ return parseInt(x,10); })
+        .filter(function(x){ return !isNaN(x) && x >= 0 && x <= 23; });
+      var every = parseInt(wrap.querySelector('#neEvery').value, 10) || 0;
+      if(!every && !at.length){ toast('间隔或整点至少填一个'); return; }
+      WCCNudge.upsert({
+        id: item.id, name: name,
+        text: String(wrap.querySelector('#neText').value || '').trim() || name,
+        every: every, at: at,
+        act: String(wrap.querySelector('#neAct').value || '').trim() || '好的',
+        skip: String(wrap.querySelector('#neSkip').value || '').trim() || '等会儿',
+        on: true, builtin: item.builtin || ''
+      });
+      close(); paintNudge(); toast('已保存：' + name);
+    });
+    setTimeout(function(){ try{ wrap.querySelector('#neName').focus(); }catch(e){} }, 80);
+  }
+
+  document.addEventListener('click', function(e){
+    var sw = e.target.closest && e.target.closest('[data-nsw]');
+    if(sw){
+      var id = sw.getAttribute('data-nsw');
+      var v = !sw.classList.contains('on');
+      if(window.WCCNudge) WCCNudge.setOn(id, v);
+      sw.classList.toggle('on', v);
+      toast((v?'已开启：':'已关闭：') + ((WCCNudge.get(id)||{}).name || id));
+      return;
+    }
+    var ed = e.target.closest && e.target.closest('[data-nedit]');
+    if(ed){ var it = WCCNudge.get(ed.getAttribute('data-nedit')); if(it) nudgeEditor(it); return; }
+    var dl = e.target.closest && e.target.closest('[data-ndel]');
+    if(dl){
+      var did = dl.getAttribute('data-ndel');
+      if(confirm('删掉这个弹窗？之后不会再弹它。')){ WCCNudge.remove(did); paintNudge(); toast('已删除'); }
+      return;
+    }
+  });
+  var addBtn = $('#addNudge');
+  if(addBtn) addBtn.addEventListener('click', function(){ nudgeEditor(null); });
+
+  /* 权限诊断：把「该浏览器不支持」到底指什么讲清楚 */
+  function paintDiag(){
+    var box = $('#diagBox');
+    if(!box) return;
+    if(!window.WCCNudge){ box.textContent = '诊断模块没加载成功。'; return; }
+    var d = WCCNudge.diagnose();
+    var html = '<div style="display:flex;flex-direction:column;gap:6px">';
+    html += '<div>页面内弹窗：<b style="color:var(--c-brand)">可用</b>（不需要任何权限）</div>';
+    html += '<div>系统通知：<b>' + ({granted:'已允许',denied:'已拒绝',default:'未授权',unsupported:'内核不支持'}[d.notify] || d.notify) + '</b></div>';
+    html += '<div>运行方式：<b>' + (d.standalone ? '独立 App 窗口' : '浏览器标签页') + '</b></div>';
+    html += d.notes.map(function(n){ return '<div style="margin-top:6px;color:var(--c-text-2)">· ' + esc(n) + '</div>'; }).join('');
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
+  /* ---------- 第26条：32 项功能开关（与概率页同一份表） ---------- */
+  var FKEY2 = 'wcc_feat_v1';
+  function fMap(){ return rd(FKEY2, {}); }
+  function fOn(k){ var m = fMap(); return m[k] === undefined ? true : m[k] !== false; }
+  function fSet(k, v){ var m = fMap(); m[k] = !!v; wr(FKEY2, m); }
+
+  /* 分组标题顺序与概率页一致；表直接读 WCCProb.ROWS，避免两份清单走散 */
+  function featRows(){
+    if(!window.WCCProb || !WCCProb.ROWS) return [];
+    var rows = [], grp = '';
+    WCCProb.ROWS.forEach(function(r){
+      if(r[0] === 'grp'){ grp = r[1]; return; }
+      rows.push({ k:r[0], name:r[1], desc:r[2], grp:grp });
+    });
+    return rows;
+  }
+
+  function paintFeat(){
+    var box = $('#featList');
+    if(!box) return;
+    var rows = featRows();
+    if(!rows.length){ box.innerHTML = '<div class="hintbar">概率清单还没加载好，稍后自动重试。</div>'; return; }
+    var html = '', last = '';
+    rows.forEach(function(r){
+      if(r.grp !== last){
+        last = r.grp;
+        html += '<div style="margin:14px 0 6px;font-size:12px;color:var(--c-text-2);font-weight:600">' + esc(r.grp) + '</div>';
+      }
+      html += '<div class="rw"><span class="tx"><b>' + esc(r.name) + '</b><i>' + esc(r.desc) + '</i></span>'
+           + '<button class="sw' + (fOn(r.k) ? ' on' : '') + '" data-feat="' + esc(r.k) + '" role="switch"'
+           + ' aria-checked="' + (fOn(r.k) ? 'true' : 'false') + '" aria-pressed="' + (fOn(r.k) ? 'true' : 'false') + '"'
+           + ' aria-label="' + esc(r.name) + '"></button></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-feat]');
+    if(!b) return;
+    var k = b.getAttribute('data-feat');
+    var v = !b.classList.contains('on');
+    fSet(k, v);
+    if(window.WCCInteract && WCCInteract.setFeat) WCCInteract.setFeat(k, v);
+    b.classList.toggle('on', v);
+    /* 第26轮：把开/关同步给辅助技术（原来只有视觉上的 class 变化） */
+    b.setAttribute('aria-pressed', v ? 'true' : 'false');
+    b.setAttribute('aria-checked', v ? 'true' : 'false');
+    return;
+  });
+
+  var faOn = $('#featAllOn'), faOff = $('#featAllOff');
+  function featBulk(v){
+    featRows().forEach(function(r){ fSet(r.k, v); if(window.WCCInteract && WCCInteract.setFeat) WCCInteract.setFeat(r.k, v); });
+    paintFeat();
+    toast(v ? '已全部开启' : '已全部关闭');
+  }
+  if(faOn) faOn.addEventListener('click', function(){ featBulk(true); });
+  if(faOff) faOff.addEventListener('click', function(){ featBulk(false); });
+
+  paintFeat();
+  /* 底部概率表在本页脚本之后才加载，首屏可能还拿不到 ROWS —— load 时再绘一次 */
+  window.addEventListener('load', paintFeat);
+
+  paintNudge();
+  paintDiag();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function(b){
+    b.addEventListener('click', function(){
+      var u = b.getAttribute('data-go');
+      if(window.WCCNav) WCCNav.go(u); else location.href = u;
+    });
+  });
+  $('#backBtn').addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.back('settings.html'); else location.href = 'settings.html';
+  });
+  paint();
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+<!-- 第二十轮：「试一条横幅 / 试查岗弹窗」要出真东西，不能只出演示小条。
+     NO_TICK：不在设置页自动跑心跳。 -->
+<script>window.WCC_NO_TICK = 1;</script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="interact.js?v=20"></script>
+</body>
+</html>

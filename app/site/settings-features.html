@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>功能开关</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 16h14M16 9v14' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg-page-grad,var(--c-bg-page));color:var(--c-text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column}
+  .hd{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;height:calc(52px + env(safe-area-inset-top,0px));background:var(--c-bg-nav);backdrop-filter:var(--glass-blur,none);-webkit-backdrop-filter:var(--glass-blur,none);border-bottom:.5px solid var(--c-line)}
+  .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-bg-panel);color:var(--c-text);display:grid;place-items:center;font-size:17px}
+  .ttl{font-size:16px;font-weight:600}
+  .sp{flex:1}
+  .txt{background:none;border:0;color:var(--c-brand);font-size:12.5px;padding:6px 4px}
+  .scroll{padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+  .hero{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:14px 13px;margin-bottom:12px}
+  .hero b{display:block;font-size:14px;margin-bottom:6px}
+  .hero p{margin:0;font-size:11.5px;color:var(--c-text-2);line-height:1.8}
+  .hero .stat{margin-top:9px;font-size:11.5px;color:var(--c-text-3)}
+  .hero .stat b{display:inline;font-size:11.5px;color:var(--c-brand)}
+  .sec{background:var(--c-bg-card);border:.5px solid var(--c-line);border-radius:14px;padding:6px 13px 8px;margin-bottom:12px}
+  .sec h3{margin:10px 0 2px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .sec h3 em{font-style:normal;font-size:10.5px;color:var(--c-text-3);font-weight:400}
+  .rw{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:.5px solid var(--c-line)}
+  .rw:first-of-type{border-top:0}
+  .rw .tx{flex:1;min-width:0}
+  .rw .tx b{display:block;font-size:13px;font-weight:500}
+  .rw .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.55}
+  .rw.off .tx b{color:var(--c-text-3)}
+  .sw{width:46px;height:27px;border-radius:14px;border:0;background:var(--c-line-strong);position:relative;transition:.16s;flex:0 0 auto}
+  .sw:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.16s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw.on{background:var(--c-brand)}
+  .sw.on:after{left:22px}
+  .btnrow{display:flex;gap:9px;margin:10px 0 4px}
+  .btn{flex:1;height:40px;border-radius:10px;border:0;background:var(--c-brand);color:#fff;font-size:13px}
+  .btn.ghost{background:var(--c-bg-panel);color:var(--c-text);border:.5px solid var(--c-line)}
+  .note{font-size:10.5px;color:var(--c-text-3);line-height:1.75;padding:2px 13px 12px}
+  .go{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:.5px solid var(--c-line);cursor:pointer}
+  .go:first-of-type{border-top:0}
+  .go .tx{flex:1;min-width:0}
+  .go .tx b{display:block;font-size:13px;font-weight:500}
+  .go .tx i{display:block;font-style:normal;font-size:10.5px;color:var(--c-text-3);margin-top:3px;line-height:1.55}
+  .go .rv{font-size:11.5px;color:var(--c-text-3);flex:0 0 auto;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .go .chev{width:15px;height:15px;color:var(--c-text-3);flex:0 0 auto}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.82);color:#fff;font-size:12px;padding:9px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:82%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <button class="icon" id="backBtn" aria-label="返回">←</button>
+    <div class="ttl">功能开关</div>
+    <div class="sp"></div>
+    <button class="txt" id="allOn">全开</button>
+    <button class="txt" id="allOff">全关</button>
+  </header>
+  <main class="scroll">
+    <div class="hero">
+      <b>关掉一项，对应入口就拦住</b>
+      <p>关闭不是隐藏按钮那么简单：进入那个页面会先被拦下，弹一张「已关闭，去设置开启」的说明卡，避免半残状态。</p>
+      <div class="stat">当前：<b id="cntOn">10</b> 项开启 · <span id="cntOff">0 项关闭</span></div>
+    </div>
+    <div id="featList"></div>
+    <section class="sec">
+      <h3>顺手放在这里 <em>原来在设置主页，被一起收进来了</em></h3>
+      <div class="go" id="ringRow">
+        <span class="tx"><b>来电铃声</b><i>5 种预设（含静音），也可以上传自己的音频</i></span>
+        <span class="rv" id="ringVal">清铃</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </div>
+      <div class="go" id="selfCheckRow">
+        <span class="tx"><b>一键自检</b><i>跑一遍主要功能：数据、商城、券、字卡、通话页、铃声</i></span>
+        <span class="rv">开始</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </div>
+    </section>
+    <div class="note">改完立刻生效，不用重启。多个开关一起关，只会弹最上面那张遮罩。</div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="features.js?v=13"></script>
+<script src="ringtone.js?v=20"></script>
+<script src="selfcheck.js?v=15"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var tT = null;
+  function toast(t){
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(tT); tT = setTimeout(function(){ el.classList.remove('on'); }, 1600);
+  }
+
+  /* 分组：交易 / 互动 / 娱乐。键名与 features.js 的 DEFAULTS 一一对应 */
+  var GROUPS = [
+    { t: '交易与内容', d: '会花钱和会产出的部分', items: [
+      ['mall', '商城', '商品列表、购物车、结算、订单与快递卡'],
+      ['takeout', '外卖', '商家、菜单、下单、配送进度'],
+      ['gift', '梦境礼物', '礼物架、祝福语、送礼与签收']
+    ]},
+    { t: '互动与主动', d: 'TA 什么时候来找你', items: [
+      ['moments', '朋友圈', '动态发布、点赞、评论与提醒'],
+      ['pat', '拍一拍', '双击头像、拍一拍字卡'],
+      ['check', '查岗', '长时间没回的报备弹窗与提醒']
+    ]},
+    { t: '娱乐与通话', d: '玩的和听的', items: [
+      ['call', '语音 / 视频通话', '来电页、接听、通话记录'],
+      ['ringtone', '来电铃声', '来电时播放预设或自定义铃声'],
+      ['tarot', '塔罗', '抽牌、牌阵与解读']
+    ]}
+  ];
+
+  function paint(){
+    var F = window.WCCFeatures;
+    var box = $('#featList');
+    if(!F){ box.innerHTML = '<div class="sec"><div class="rw"><span class="tx"><b>功能模块没加载成功</b><i>刷新一下这一页</i></span></div></div>'; return; }
+    var a = F.all(), on = 0, off = 0;
+    var html = '';
+    GROUPS.forEach(function(g){
+      html += '<section class="sec"><h3>' + g.t + ' <em>' + g.d + '</em></h3>';
+      g.items.forEach(function(it){
+        var k = it[0], isOn = !!a[k];
+        isOn ? on++ : off++;
+        html += '<div class="rw' + (isOn ? '' : ' off') + '">'
+          + '<span class="tx"><b>' + it[1] + '</b><i>' + it[2] + '</i></span>'
+          + '<button class="sw' + (isOn ? ' on' : '') + '" data-k="' + k + '"></button></div>';
+      });
+      html += '</section>';
+    });
+    box.innerHTML = html;
+    $('#cntOn').textContent = on;
+    $('#cntOff').textContent = off + ' 项关闭';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-k]'), function(b){
+      b.addEventListener('click', function(){
+        var k = b.getAttribute('data-k');
+        var v = !F.on(k);
+        F.set(k, v);
+        b.classList.toggle('on', v);
+        b.parentNode.classList.toggle('off', !v);
+        toast((v ? '已开启：' : '已关闭：') + (F.labels[k] || k));
+        recalc();
+      });
+    });
+  }
+  function recalc(){
+    var F = window.WCCFeatures; if(!F) return;
+    var a = F.all(), on = 0, off = 0;
+    Object.keys(a).forEach(function(k){ a[k] ? on++ : off++; });
+    $('#cntOn').textContent = on;
+    $('#cntOff').textContent = off + ' 项关闭';
+  }
+  function setAll(v){
+    var F = window.WCCFeatures; if(!F) return;
+    GROUPS.forEach(function(g){ g.items.forEach(function(it){ F.set(it[0], v); }); });
+    paint();
+    toast(v ? '已全部开启' : '已全部关闭');
+  }
+  $('#allOn').addEventListener('click', function(){ setAll(true); });
+  $('#allOff').addEventListener('click', function(){ if(confirm('把所有功能都关掉？聊天本身不受影响。')) setAll(false); });
+
+  /* 铃声 / 自检：从设置主页搬过来的两个入口 */
+  $('#ringRow').addEventListener('click', function(){
+    if(window.WCCFeatures && !WCCFeatures.on('ringtone')){ toast('先把上面的「来电铃声」打开'); return; }
+    if(!window.WCCRingtone){ toast('铃声模块还没加载'); return; }
+    WCCRingtone.openPicker(function(){
+      $('#ringVal').textContent = WCCRingtone.label();
+      toast('来电铃声已设为：' + WCCRingtone.label());
+    });
+  });
+  $('#selfCheckRow').addEventListener('click', function(){
+    if(window.WCCSelfCheck) WCCSelfCheck.open();
+    else toast('自检模块还没加载');
+  });
+  try{ if(window.WCCRingtone) $('#ringVal').textContent = WCCRingtone.label(); }catch(e){}
+  $('#backBtn').addEventListener('click', function(){
+    if(window.WCCNav) WCCNav.back('settings.html'); else location.href = 'settings.html';
+  });
+  paint();
+})();
+</script>
+<script src="global-call.js?v=16"></script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>

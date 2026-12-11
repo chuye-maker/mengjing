@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>个人资料</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  .pf-head{display:none}
+  .pf-head .avatar{width:58px;height:58px;border-radius:10px}
+  .pf-head .t{font-size:16px;font-weight:600}
+  .pf-head .s{font-size:11.5px;color:var(--fg3);margin-top:5px}
+  .pf-head .edit{font-size:11px;color:var(--c-acc-1);border:.5px solid rgba(7,193,96,.3);border-radius:14px;padding:5px 10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="back" id="back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="title">个人资料</div>
+  </header>
+  <div class="view">
+    <div class="pf-head" id="pfHead">
+      <button class="avatar" id="headAv"></button>
+      <div style="flex:1">
+        <div class="t" id="headName">我</div>
+        <div class="s">点击右侧修改头像，点整行编辑昵称</div>
+      </div>
+      <button class="edit" id="headEdit">编辑</button>
+    </div>
+
+    <div class="sec">
+      <button class="row" id="rowAvatar">
+        <span class="rm"><span class="rt">头像</span></span>
+        <span class="avatar sm" id="rowAv"></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-field="name">
+        <span class="rm"><span class="rt">名字</span></span>
+        <span class="rv" id="vName">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowGender">
+        <span class="rm"><span class="rt">性别</span></span>
+        <span class="rv" id="vGender">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-field="area">
+        <span class="rm"><span class="rt">地区</span></span>
+        <span class="rv" id="vArea">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-field="phone">
+        <span class="rm"><span class="rt">手机号</span></span>
+        <span class="rv" id="vPhone">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowWxid">
+        <span class="rm"><span class="rt">微信号</span></span>
+        <span class="rv" id="vWxid">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowQr">
+        <span class="rm"><span class="rt">我的二维码</span></span>
+        <span class="ri bare" style="color:#9ecbff">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></svg>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowPat">
+        <span class="rm"><span class="rt">拍一拍</span><span class="rd" id="patDesc">设置双击头像时的动作词</span></span>
+        <span class="rv" id="vPat">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-field="sign">
+        <span class="rm"><span class="rt">签名</span></span>
+        <span class="rv" id="vSign">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowRing">
+        <span class="rm"><span class="rt">来电铃声</span></span>
+        <span class="rv" id="vRing">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-field="address">
+        <span class="rm"><span class="rt">我的地址</span></span>
+        <span class="rv" id="vAddress">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" data-field="invoice">
+        <span class="rm"><span class="rt">我的发票抬头</span></span>
+        <span class="rv" id="vInvoice">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="row" id="rowBean">
+        <span class="rm"><span class="rt">微信豆</span></span>
+        <span class="rv" id="vBean">0</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div style="padding:16px 14px 26px"><button class="btn ghost" id="toWallet">前往钱包 · 余额与记录</button></div>
+  </div>
+</div>
+
+<div class="mask" id="editMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="edTitle">编辑</h3>
+    <p id="edTip"></p>
+    <div class="field" id="edFieldWrap"><label id="edLabel">内容</label><input id="edInput" maxlength="60" placeholder="留空表示不填写"></div>
+    <div class="acts"><button class="btn ghost" data-close>取消</button><button class="btn" id="edSave">保存</button></div>
+  </div>
+</div>
+<div class="mask" id="pickMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="pickTitle">选择</h3>
+    <div id="pickList" style="padding:6px 0 8px"></div>
+    <div class="acts"><button class="btn ghost" data-close>取消</button></div>
+  </div>
+</div>
+<div class="mask" id="qrMask">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>我的二维码</h3>
+    <p>本站内展示码，不包含真实账号信息。</p>
+    <div style="display:grid;place-items:center;padding:8px 0"><div id="qrBox" style="width:200px;height:200px;border-radius:14px;background:#fff;display:grid;place-items:center"></div></div>
+    <div style="text-align:center;font-size:12px;color:var(--c-text-2);margin-bottom:8px" id="qrName"></div>
+    <div class="acts"><button class="btn ghost" data-close>关闭</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="avFile" accept="image/*" style="display:none">
+
+<script src="wallet.js"></script>
+<script src="me-store.js"></script>
+<script src="pat-store.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var toastTimer = null;
+  function toast(t){ var el=$('.toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove('on');},1700); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
+  function maskPhone(p){ p=String(p||''); if(!p) return '未填写'; if(p.length<7) return p; return p.slice(0,3)+'****'+p.slice(-2); }
+  function genderText(g){ return g==='female'?'女':(g==='male'?'男':'保密'); }
+  var me = WCCMe.get();
+  function paint(){
+    me = WCCMe.get();
+    [[$('#headAv'),'lg'],[$('#rowAv'),'sm']].forEach(function(pair){
+      var el=pair[0], cls=pair[1];
+      el.className='avatar '+cls;
+      if(me.avatar){ el.innerHTML='<img src="'+esc(me.avatar)+'" alt="">'; el.style.background=''; }
+      else { el.textContent=String(me.name||'我').slice(-1); el.style.background=WCCMe.avatarStyle(me); }
+    });
+    $('#headName').textContent=me.name||'我';
+    $('#vName').textContent=me.name||'—';
+    $('#vGender').textContent=genderText(me.gender);
+    $('#vArea').textContent=me.area||'未设置';
+    $('#vPhone').textContent=maskPhone(me.phone);
+    $('#vWxid').textContent=me.wxid||'—';
+    $('#vPat').textContent=WCCPat.count('me')+' 个动作';
+    $('#vSign').textContent=me.sign||'未填写';
+    /* 第二十轮：铃声以铃声模块为准（预设/本地上传），me.ring 只作旧数据兜底 */
+    $('#vRing').textContent=(window.WCCRingtone ? WCCRingtone.label() : (me.ring||'默认'));
+    $('#vAddress').textContent=me.address||'未填写';
+    $('#vInvoice').textContent=me.invoice||'未填写';
+    $('#vBean').textContent=String(me.wechatBean||0);
+  }
+  function closeAll(){ $$('.mask').forEach(function(m){m.classList.remove('on');}); }
+  $$('.mask').forEach(function(m){ m.addEventListener('click',function(e){ if(e.target===m) m.classList.remove('on'); }); });
+  $$('[data-close]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('.mask').classList.remove('on'); }); });
+
+  var editing = null;
+  function openEdit(field, title, tip, label, value, max){
+    editing = field;
+    $('#edTitle').textContent = title;
+    $('#edTip').textContent = tip || '';
+    $('#edLabel').textContent = label || '内容';
+    $('#edInput').maxLength = max || 60;
+    $('#edInput').value = value || '';
+    $('#editMask').classList.add('on');
+    setTimeout(function(){ $('#edInput').focus(); }, 180);
+  }
+  $('#edSave').addEventListener('click', function(){
+    if (!editing) return;
+    var v = $('#edInput').value.trim();
+    var patch = {}; patch[editing] = v;
+    WCCMe.save(patch); me = WCCMe.get(); paint(); closeAll();
+    toast('已保存');
+  });
+  $$('[data-field]').forEach(function(el){
+    el.addEventListener('click', function(){
+      var f = el.getAttribute('data-field');
+      var map = { name:['名字','最多 20 个字','名字',me.name,20], area:['地区','可以写城市、星球或任何你喜欢的设定','地区',me.area,24], phone:['手机号','仅保存在本机浏览器，不会上传；留空则不显示','手机号',me.phone,20], sign:['签名','一句话介绍自己','签名',me.sign,48], address:['我的地址','收货地址，仅保存在本机','地址',me.address,80], invoice:['发票抬头','个人或公司名称，仅保存在本机','抬头',me.invoice,60] };
+      var m = map[f]; if(!m) return;
+      openEdit(f, m[0], m[1], m[2], m[3], m[4]);
+    });
+  });
+  $('#rowGender').addEventListener('click', function(){
+    showPick('性别', [['female','女'],['male','男'],['secret','保密']], genderText(me.gender), function(v){
+      WCCMe.save({ gender: v === 'secret' ? '' : v }); paint(); toast('已更新性别');
+    });
+  });
+  /* 第二十轮：来电铃声改到这里，直接开真正的铃声选择器（预设 + 本地上传） */
+  $('#rowRing').addEventListener('click', function(){
+    if(!window.WCCRingtone){ toast('铃声模块没加载成功，刷新一下'); return; }
+    WCCRingtone.openPicker(function(){
+      paint();
+      toast('来电铃声：' + WCCRingtone.label());
+    });
+  });
+  $('#rowPat').addEventListener('click', function(){ location.href='pat.html?who=me'; });
+  $('#rowWxid').addEventListener('click', function(){
+    var t = me.wxid || '';
+    if (navigator.clipboard && t) navigator.clipboard.writeText(t).then(function(){ toast('微信号已复制'); }, function(){ toast(t); });
+    else toast(t || '还没有微信号');
+  });
+  $('#rowQr').addEventListener('click', function(){ buildQr(); $('#qrMask').classList.add('on'); });
+  $('#rowBean').addEventListener('click', function(){ toast('微信豆用于站内互动，暂无消耗入口'); });
+  $('#toWallet').addEventListener('click', function(){ location.href='wallet.html'; });
+  $('#back').addEventListener('click', function(){ if(history.length>1) history.back(); else location.href='me.html'; });
+  $('#headEdit').addEventListener('click', function(e){ e.stopPropagation(); openEdit('name','修改名字','最多 20 个字','名字',me.name,20); });
+  $('#pfHead').addEventListener('click', function(e){ if(!e.target.closest('#headEdit') && !e.target.closest('#headAv')) openEdit('name','修改名字','最多 20 个字','名字',me.name,20); });
+  $('#rowAvatar').addEventListener('click', function(){ $('#avFile').click(); });
+  $('#headAv').addEventListener('click', function(e){ e.stopPropagation(); $('#avFile').click(); });
+  $('#avFile').addEventListener('change', function(e){
+    var f=e.target.files && e.target.files[0]; if(!f) return;
+    var img=new Image(), url=URL.createObjectURL(f);
+    img.onload=function(){
+      var s=Math.min(img.width,img.height), c=document.createElement('canvas');
+      c.width=c.height=320; var x=(img.width-s)/2, y=(img.height-s)/2;
+      c.getContext('2d').drawImage(img,x,y,s,s,0,0,320,320);
+      try{ WCCMe.save({ avatar:c.toDataURL('image/jpeg',0.86) }); paint(); toast('头像已更新'); }catch(err){ toast('头像太大，换一张小一点的'); }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror=function(){ toast('这张图片读不出来'); URL.revokeObjectURL(url); };
+    img.src=url; e.target.value='';
+  });
+
+  function showPick(title, options, current, cb){
+    $('#pickTitle').textContent = title;
+    var box=$('#pickList'); box.innerHTML='';
+    options.forEach(function(o){
+      var b=document.createElement('button'); b.className='row';
+      var rm=document.createElement('span'); rm.className='rm';
+      rm.innerHTML='<span class="rt">'+esc(o[1])+'</span>';
+      b.appendChild(rm);
+      if(String(o[1])===String(current)){ var ck=document.createElement('span'); ck.className='badge green'; ck.textContent='当前'; b.appendChild(ck); }
+      b.addEventListener('click',function(){ cb(o[0]); closeAll(); });
+      box.appendChild(b);
+    });
+    $('#pickMask').classList.add('on');
+  }
+
+  function buildQr(){
+    me=WCCMe.get(); var box=$('#qrBox'); box.innerHTML='';
+    var c=document.createElement('canvas'); c.width=c.height=400; var ctx=c.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,400,400);
+    var n=21, cell=16, pad=32; ctx.fillStyle='#111';
+    function seedAt(x,y){ var s=(me.wxid||'')+'|'+me.name+'|'+x+'|'+y, h=0; for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))&0x7fffffff; return (h%7)<3; }
+    function finder(px,py){ ctx.fillStyle='#111'; ctx.fillRect(pad+px*cell,pad+py*cell,7*cell,7*cell); ctx.fillStyle='#fff'; ctx.fillRect(pad+(px+1)*cell,pad+(py+1)*cell,5*cell,5*cell); ctx.fillStyle='#111'; ctx.fillRect(pad+(px+2)*cell,pad+(py+2)*cell,3*cell,3*cell); }
+    for(var y=0;y<n;y++) for(var x=0;x<n;x++){ if((x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9)) continue; if(seedAt(x,y)){ctx.fillStyle='#111';ctx.fillRect(pad+x*cell,pad+y*cell,cell,cell);} }
+    finder(0,0); finder(n-7,0); finder(0,n-7);
+    if(me.avatar){ var av=new Image(); av.onload=function(){ ctx.fillStyle='#fff'; roundRect(ctx,154,154,92,92,12); ctx.fill(); ctx.save(); roundRect(ctx,160,160,80,80,9); ctx.clip(); ctx.drawImage(av,160,160,80,80); ctx.restore(); finish(); }; av.onerror=finish; av.src=me.avatar; }
+    else { ctx.fillStyle='#07c160'; roundRect(ctx,154,154,92,92,12); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='600 42px -apple-system,PingFang SC,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(me.name||'我').slice(-1),200,201); finish(); }
+    function finish(){ c.style.width='100%'; c.style.height='100%'; box.appendChild(c); $('#qrName').textContent=me.name+' · '+(me.wxid||''); }
+  }
+  function roundRect(ctx,x,y,w,h,r){ ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath(); }
+  paint();
+})();
+</script>
+<script src="global-player.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="ringtone.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="global-call.js?v=16"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
+

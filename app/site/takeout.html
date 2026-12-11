@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>外卖</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="storage-guard.js?v=1"></script>
+<script src="beauty-mall.js?v=1"></script>
+<script src="native-bridge.js?v=1"></script>
+  <script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wx.css">
+<style>
+  body{background:var(--c-bg-seam);color:var(--c-text-strong)}
+  .t-nav .title{padding-right:86px}
+  .t-nav .right .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--c-text)}
+  .t-nav .right .ic svg{width:20px;height:20px}
+  .loc{display:flex;align-items:center;gap:5px;padding:2px 14px 8px;font-size:11.5px;color:var(--c-text-2)}
+  .loc svg{width:14px;height:14px;color:var(--c-acc-1)}
+  .loc b{color:var(--c-text);font-weight:600}
+  .loc .ch{margin-left:auto;color:var(--c-acc-1)}
+  .search-y{display:flex;align-items:center;gap:8px;margin:0 12px;height:44px;border-radius:22px;background:linear-gradient(135deg,#ffd76b,#ffc23d);padding:0 5px 0 14px;box-shadow:0 6px 18px rgba(255,190,60,.16)}
+  .search-y svg{width:17px;height:17px;color:#8a5a00;flex:0 0 auto}
+  .search-y input{flex:1;min-width:0;font-size:13.5px;color:#3a2600;background:none;border:0;outline:none;font-weight:500}
+  .search-y input::placeholder{color:#8a6a20}
+  .search-y button{height:34px;padding:0 17px;border-radius:17px;background:#2b2118;color:#ffcf5a;font-size:12.5px;font-weight:600;flex:0 0 auto}
+  .t-tabs{display:flex;align-items:center;gap:22px;padding:15px 16px 4px}
+  .t-tabs button{font-size:14px;color:var(--c-text-2);position:relative;padding-bottom:7px;display:flex;align-items:center;gap:6px}
+  .t-tabs button.on{color:#fff;font-weight:650}
+  .t-tabs button.on::after{content:"";position:absolute;left:0;bottom:0;width:22px;height:2.5px;border-radius:2px;background:linear-gradient(90deg,#ffd76b,#ffb03d)}
+  .t-tabs .badge2{font-size:9px;color:#fff;background:#ff4d3d;border-radius:6px;padding:1px 5px}
+  .t-tabs .net{margin-left:auto;height:26px;padding:0 9px;border-radius:13px;background:rgba(7,193,96,.11);border:.5px solid rgba(7,193,96,.32);color:var(--c-acc-1);font-size:10.5px;display:flex;align-items:center;gap:4px}
+  .filters{display:flex;gap:7px;padding:9px 12px 2px;overflow-x:auto}
+  .filters::-webkit-scrollbar{display:none}
+  .filters button{flex:0 0 auto;height:30px;padding:0 11px;border-radius:9px;background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.07);font-size:11.5px;color:var(--c-text);display:flex;align-items:center;gap:4px}
+  .filters button.on{background:rgba(255,205,80,.12);border-color:rgba(255,205,80,.42);color:#ffd76b}
+  .filters .up{margin-left:auto;background:rgba(7,193,96,.1);border-color:rgba(7,193,96,.3);color:var(--c-acc-1)}
+  .m-list{padding:8px 10px 0}
+  .mcard{display:flex;gap:11px;padding:12px 11px;margin:7px 2px;background:var(--c-bg-page);border-radius:14px;border:.5px solid rgba(255,255,255,.06);position:relative}
+  .mcard .im{width:88px;height:88px;border-radius:11px;overflow:hidden;flex:0 0 auto;background:var(--c-bg-panel);position:relative}
+  .mcard .im img{width:100%;height:100%;object-fit:cover}
+  .mcard .im .tag{position:absolute;left:0;top:0;background:linear-gradient(135deg,#D9560F,#BF3F14);color:#fff;font-size:9px;padding:2px 6px;border-radius:0 0 7px 0}
+  .mcard .in{flex:1;min-width:0;display:flex;flex-direction:column}
+  .mcard .nm{font-size:14.5px;font-weight:650;line-height:1.4;color:var(--c-text-strong);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .mcard .sub{font-size:10px;color:var(--c-text-2);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .mcard .sub .k{color:var(--c-text)}
+  .mcard .sub .w{color:var(--c-acc-1)}
+  .mcard .mid{font-size:10.5px;color:var(--c-text-2);margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mcard .mid .r{color:#ffc06a;font-weight:600}
+  .mcard .mid .e{color:var(--c-acc-1)}
+  .mcard .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .mcard .tags span{font-size:9.5px;color:#ffb08f;background:rgba(255,110,80,.09);border:.5px solid rgba(255,110,80,.22);border-radius:4px;padding:1px 4px}
+  .mcard .coupon{margin-top:7px;display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:var(--c-acc-6);border:.5px dashed rgba(255,110,80,.4);border-radius:4px;padding:2px 5px;align-self:flex-start}
+  .mcard .go{position:absolute;right:11px;bottom:11px;width:30px;height:30px;border-radius:50%;background:rgba(255,180,60,.14);border:.5px solid rgba(255,180,60,.4);display:grid;place-items:center;color:#ffce6b}
+  .mcard .go svg{width:16px;height:16px}
+  .sect-t{display:flex;align-items:center;gap:7px;padding:14px 18px 2px;font-size:11.5px;color:var(--c-text-3)}
+  .sect-t b{font-size:12px;color:var(--c-text);font-weight:600}
+  .sect-t .sp{flex:1}
+  .sect-t button{font-size:10.5px;color:var(--c-acc-1)}
+  .empty{text-align:center;padding:44px 20px;color:var(--c-text-3);font-size:12.5px;line-height:2}
+  .net-mask{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.5);display:none;place-items:center}
+  .net-mask.on{display:grid}
+  .net-box{width:220px;padding:22px 18px;border-radius:15px;background:var(--c-bg-card);border:.5px solid rgba(255,255,255,.09);text-align:center}
+  .net-box .sp{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:2px solid rgba(7,193,96,.25);border-top-color:var(--c-brand);animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .net-box .t{font-size:13px;font-weight:600}
+  .net-box .s{font-size:10.5px;color:var(--c-text-2);margin-top:6px;line-height:1.6}
+  .ta-bar{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:var(--grad-soft);border:.5px solid rgba(7,193,96,.22);display:flex;gap:9px;align-items:center}
+  .ta-bar .av{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#7f7fd5,#86a8e7);display:grid;place-items:center;color:#fff;font-size:12px;flex:0 0 auto;overflow:hidden}
+  .ta-bar .tx{flex:1;font-size:11px;line-height:1.6;color:var(--c-acc-1)}
+  .ta-bar .tx b{display:block;font-size:9.5px;color:var(--c-acc-1);font-weight:600;margin-bottom:2px}
+  .ta-bar button{height:26px;padding:0 9px;border-radius:13px;background:rgba(7,193,96,.16);color:var(--c-acc-1);font-size:10px;flex:0 0 auto}
+  .menu-line{display:flex;gap:10px;padding:11px 16px;border-top:.5px solid rgba(255,255,255,.06);align-items:center}
+  .menu-line .im{width:58px;height:58px;border-radius:10px;overflow:hidden;background:var(--c-bg-panel);flex:0 0 auto}
+  .menu-line .im img{width:100%;height:100%;object-fit:cover}
+  .menu-line .m{flex:1;min-width:0}
+  .menu-line .n{font-size:13px;font-weight:550;line-height:1.4}
+  .menu-line .d{font-size:10px;color:var(--c-text-2);margin-top:4px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .menu-line .pr{font-size:14px;color:#ff9f8e;font-weight:650;margin-top:5px;font-variant-numeric:tabular-nums}
+  .menu-line .stp{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .menu-line .stp .minus{width:24px;height:24px;border-radius:50%;border:.5px solid rgba(255,255,255,.18);display:grid;place-items:center;color:var(--c-text-2);font-size:14px;visibility:hidden}
+  .menu-line .stp .minus.on{visibility:visible}
+  .menu-line .stp .num{min-width:18px;text-align:center;font-size:12px;color:var(--c-text)}
+  .menu-line .stp .plus{width:24px;height:24px;border-radius:50%;background:#ffb03d;display:grid;place-items:center;color:#2a2100;font-size:15px}
+  .cart-fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + var(--safe-b));z-index:40;height:44px;padding:0 18px;border-radius:22px;background:#2b2118;border:.5px solid rgba(255,205,80,.4);color:#ffd76b;font-size:12.5px;font-weight:600;display:none;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+
+  /* —— 浅色美团风覆盖：黄搜索 + 白卡 + 橙色强调 —— */
+  body{background:var(--c-bg-card);color:var(--c-text-3)}
+  .nav{background:#fff;border-bottom:.5px solid #ebebeb;backdrop-filter:none}
+  .nav .back,.nav .right button,.nav .right .ic{color:var(--c-text-3)}
+  .nav .title{color:var(--c-text-3)}
+  .loc{color:var(--c-text-3)}
+  .loc svg{color:#ff8a00}
+  .loc b{color:var(--c-text-3)}
+  .loc .ch{color:#ff7a00}
+  .search-y{background:linear-gradient(135deg,#ffdf7a,#ffd24d);box-shadow:0 4px 12px rgba(255,196,60,.22)}
+  .search-y button{background:#2b2118;color:#ffd24d}
+  .t-tabs button{color:var(--c-text-2)}
+  .t-tabs button.on{color:var(--c-text-3)}
+  .t-tabs button.on::after{background:#ff8a00}
+  .t-tabs .net{background:#fff3e0;border-color:var(--c-acc-3);color:#c46a00}
+  .filters button{background:#fff;border:.5px solid #e7e7ea;color:var(--c-text-3)}
+  .filters button.on{background:#fff4e0;border-color:#ffc46b;color:#a85f00}
+  .filters .up{background:#fff;border-color:var(--c-line-strong);color:var(--c-text-3)}
+  .mcard{background:#fff;border:.5px solid #efeff2;box-shadow:0 2px 10px rgba(20,20,30,.045)}
+  .mcard .im{background:var(--c-bg-card)}
+  .mcard .nm{color:var(--c-text-3)}
+  .mcard .sub{color:var(--c-text-2)}
+  .mcard .sub .k{color:var(--c-text-3)}
+  .mcard .sub .w{color:#e06a00}
+  .mcard .mid{color:var(--c-text-2)}
+  .mcard .mid .r{color:#8A5A00}
+  .mcard .mid .e{color:#e06a00}
+  .mcard .tags span{color:#c86800;background:#fff5e6;border-color:var(--c-acc-3)}
+  .mcard .coupon{color:#d9480f;border-color:#ffc9a3}
+  .mcard .go{background:#fff3df;border-color:#ffcf86;color:#c46a00}
+  .sect-t{color:var(--c-text-2)}
+  .sect-t b{color:var(--c-text-3)}
+  .sect-t button{color:#c46a00}
+  .empty{color:var(--c-text-2)}
+  .net-box{background:#fff;border-color:#eee;color:var(--c-text-3)}
+  .net-box .s{color:var(--c-text-2)}
+  .ta-bar{background:#fff7e8;border-color:#ffe0ae}
+  .ta-bar .tx{color:#6b4a12}
+  .ta-bar .tx b{color:#a86500}
+  .ta-bar button{background:#ffe9c7;color:#a86500}
+  .menu-line{border-top:.5px solid #f0f0f3}
+  .menu-line .im{background:var(--c-bg-card)}
+  .menu-line .n{color:var(--c-text-3)}
+  .menu-line .d{color:var(--c-text-2)}
+  .menu-line .pr{color:#e8552e}
+  .menu-line .stp .minus{border-color:var(--c-line-strong);color:var(--c-text-2)}
+  .menu-line .stp .num{color:var(--c-text-3)}
+  .menu-line .stp .plus{background:#ffb03d;color:#3a2600}
+  .tabbar{background:#fff;border-top:.5px solid #ececef;backdrop-filter:none}
+  .tabbar a{color:var(--c-text-2)}
+  .tabbar a.on{color:#ff7a00}
+  .cart-fab{background:#2b2118;color:#ffd24d;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+  .view{background:var(--c-bg-card)}
+
+  /* 外卖页里的浮层也走浅色，避免黑白混搭 */
+  .t-light .mui-sheet{background:#fff;border-top-color:#eee;color:var(--c-text-3)}
+  .t-light .mui-grab{background:var(--c-bg-card)}
+  .t-light .mui-h h3,.t-light .mui-ln,.t-light .mui-sum{color:var(--c-text-3)}
+  .t-light .mui-x{color:var(--c-text-2)}
+  .t-light .mui-p,.t-light .mui-ls,.t-light .mui-foot-note{color:var(--c-text-2)}
+  .t-light .mui-row,.t-light .mui-line{border-color:var(--c-line-strong);color:var(--c-text-3)}
+  .t-light .mui-row .t{color:var(--c-text-3)}
+  .t-light .mui-row .v{color:var(--c-text-3)}
+  .t-light .mui-btn.ghost{background:var(--c-bg-card);border-color:var(--c-line-strong);color:var(--c-text-3)}
+  .t-light .mui-foot{background:linear-gradient(180deg,rgba(255,255,255,0),#fff 34%)}
+  .t-light .mui-sum b{color:#e8552e}
+  .t-light .mui-thumb{background:var(--c-bg-card)}
+  .t-light .mui-empty{color:var(--c-text-2)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav t-nav">
+    <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">外卖</div>
+    <div class="right"><button class="ic" id="myBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.8-3.6 3.7-5.4 7.2-5.4S18.4 16.4 19.2 20" stroke-linecap="round"/></svg></button></div>
+  </header>
+
+  <div class="view" id="view">
+    <div class="loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s6.4-6.1 6.4-11A6.4 6.4 0 005.6 10c0 4.9 6.4 11 6.4 11z" stroke-linejoin="round"/><circle cx="12" cy="9.8" r="2"/></svg>送到 <b id="addrTxt">未填写地址</b><span class="ch" id="addrEdit">修改</span></div>
+
+    <div class="search-y">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.6" cy="10.6" r="5.6"/><path d="M15 15l4.6 4.6"/></svg>
+      <input id="kw" placeholder="搜商家、菜品，例如「寿司」" autocomplete="off">
+      <button id="searchGo">搜索</button>
+    </div>
+
+    <div class="t-tabs" id="ttabs">
+      <button class="on" data-t="near">附近商家</button>
+      <button data-t="deal">特价外卖 <span class="badge2">券</span></button>
+      <button class="net" id="netBtn"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9.5a12 12 0 0116 0M7 13a8 8 0 0110 0M10 16.4a3.4 3.4 0 014 0" stroke-linecap="round"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>联网</button>
+    </div>
+
+    <div class="filters" id="filters">
+      <button class="on" data-f="全部">全部</button>
+      <button data-f="15分钟">15 分钟</button>
+      <!-- 第49轮：用户要求外卖增加品类（奶茶 / 蛋糕 / 咖啡 / 炸鸡汉堡等） -->
+      <button data-f="奶茶">奶茶</button>
+      <button data-f="蛋糕">蛋糕</button>
+      <button data-f="咖啡">咖啡</button>
+      <button data-f="炸鸡汉堡">炸鸡汉堡</button>
+      <button data-f="烘焙">烘焙</button>
+      <button data-f="火锅">火锅</button>
+      <button data-f="轻食">轻食</button>
+      <button data-f="面食">面食</button>
+      <button data-f="堂食店">堂食店</button>
+      <button data-f="神券商家">神券商家</button>
+      <button data-f="新客立减">新客立减</button>
+      <button class="up" id="upBtn">＋ 上架</button>
+    </div>
+
+    <div id="taSlot"></div>
+    <div class="sect-t"><b>附近商家</b><span class="sp"></span><span id="countTxt">0 家</span></div>
+    <div class="m-list" id="merchants"></div>
+    <div id="empty"></div>
+
+    <div class="sect-t"><b>随手点点</b><span class="sp"></span><button id="moreBtn">换一批 ›</button></div>
+    <div class="m-list" id="items"></div>
+    <div style="height:26px"></div>
+  </div>
+
+  <div class="tabbar">
+    <a href="javascript:;" id="tbRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.4 10.4A7.8 7.8 0 0118 7.2M19.6 13.6A7.8 7.8 0 016 16.8" stroke-linecap="round"/><path d="M18 3.8v3.6h-3.6M6 20.2v-3.6h3.6" stroke-linecap="round"/></svg><span>刷新</span></a>
+    <a href="javascript:;" id="tbCoupon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.6 9.4V6.6h16.8v2.8a2.6 2.6 0 000 5.2v2.8H3.6v-2.8a2.6 2.6 0 000-5.2z" stroke-linejoin="round"/><path d="M9 9.6v4.8" stroke-linecap="round"/></svg><span>神券</span></a>
+    <a href="javascript:;" id="tbOrders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3.6" width="14" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg><span>订单</span></a>
+    <a href="javascript:;" id="tbMe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.8-3.6 3.7-5.4 7.2-5.4S18.4 16.4 19.2 20" stroke-linecap="round"/></svg><span>我的</span></a>
+  </div>
+</div>
+
+<button class="cart-fab" id="cartFab">已选 <b id="fabN">0</b> 件 · <span id="fabP">¥0.00</span> <span style="opacity:.7">去结算 ›</span></button>
+<div class="net-mask" id="netMask"><div class="net-box"><div class="sp"></div><div class="t">正在联网匹配商家…</div><div class="s" id="netTip">按品类补充附近外卖</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="wallet.js"></script>
+<script src="me-store.js"></script>
+<script src="favorites-store.js?v=16"></script>
+  <script src="mall-store.js?v=14"></script>
+<script src="react-core.js?v=1"></script>
+<script src="features.js?v=13"></script>
+<script src="mall-ui.js?v=14"></script>
+<script src="global-player.js?v=16"></script>
+<script src="prob-defaults.js?v=1"></script>
+<script src="msg-core.js?v=1"></script>
+<script src="region-data.js?v=1"></script>
+<script src="event-popup.js?v=1"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="chrome.js?v=16"></script>
+<script src="takeout-page.js"></script>
+<script src="global-call.js?v=16"></script>
+<script src="beautify.js?v=13"></script>
+<script src="nav.js?v=1"></script>
+</body>
+</html>
+
