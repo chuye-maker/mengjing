@@ -1,19 +1,15 @@
-/* 字卡翻译库 · 联网翻译（第51轮重写）
-   原来的实现只有 MyMemory 一个免费接口，中文短句经常被它翻得莫名其妙。
-   现在改成多引擎串联：
-     1) Google 免费端点（translate_a/single）——质量最好，逐句自然
-     2) MyMemory —— Google 不通时兜底
-     3) 都失败由调用方回落到本地意译（C.translateEx）
-   同时加了：源语言自动识别、结果质量闸门、内存 + 本地缓存（批量导入/批量翻译不再重复请求）。 */
+/* 字卡翻译库 · 联网翻译（第52轮重写）
+   上一版把 Google 端点放在第一位，而它在国内经常是直接黑洞（不等 20 秒超时不会降级），
+   结果就是「翻译全部」半天没反应、自动翻译看着像没生效。
+   这一版：
+     1) MyMemory（国内可通）放第一，Google 放第二，两边都限时 5 秒，绝不长时间挂住；
+     2) 语言对按源语言自动拼（zh-CN|en 还是 en|zh-CN），不再把英文当中文翻；
+     3) 结果质量闸门 + 本地缓存，烂结果直接丢弃，由调用方决定是否手写。 */
 (function () {
   'use strict';
 
-  var PAIR = {
-    en: 'zh-CN|en', ja: 'zh-CN|ja', ko: 'zh-CN|ko',
-    fr: 'zh-CN|fr', de: 'zh-CN|de', es: 'zh-CN|es', ru: 'zh-CN|ru'
-  };
   var NAME = { en:'英语', ja:'日语', ko:'韩语', fr:'法语', de:'德语', es:'西班牙语', ru:'俄语' };
-  var GT = { en:'en', ja:'ja', ko:'ko', fr:'fr', de:'de', es:'es', ru:'ru', zh:'zh-CN' };
+  var MM = { en:'en', ja:'ja', ko:'ko', fr:'fr', de:'de', es:'es', ru:'ru', zh:'zh-CN' };
   var CACHE_KEY = 'wcc_tx_cache';
   var mem = null;
 
@@ -21,7 +17,6 @@
   function kanaCount(s) { return (String(s || '').match(/[\u3040-\u30ff]/g) || []).length; }
   function hangulCount(s) { return (String(s || '').match(/[\uac00-\ud7af]/g) || []).length; }
 
-  /* 源语言粗判：中文 / 日文 / 韩文 / 其它（按拉丁处理） */
   function detectLang(s) {
     var t = String(s || '');
     if (!t) return 'zh';
@@ -46,9 +41,7 @@
   function cacheSet(k, v) {
     var c = loadCache();
     var keys = Object.keys(c);
-    if (keys.length > 1200) {            /* 简单淘汰，别把 localStorage 撑爆 */
-      keys.slice(0, 300).forEach(function (x) { delete c[x]; });
-    }
+    if (keys.length > 1200) keys.slice(0, 300).forEach(function (x) { delete c[x]; });
     c[k] = v;
     cacheDirty = true;
     clearTimeout(cacheSet._t);
@@ -56,10 +49,42 @@
       if (!cacheDirty) return;
       cacheDirty = false;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {}
-    }, 500);
+    }, 600);
   }
 
-  /* 结果质量闸门：明显坏结果宁可报错让上层兜底，也不写进字卡库 */
+  /* 第52轮：用户手改过的译文要能「记一辈子」。
+     说明：公共免费翻译源只剩 MyMemory 一家（Google 国内不通、有道旧接口已废、几个第三方站全挂），
+     机器译文难免生硬；所以这里再叠一层「用户记忆库」——凡是你在翻译库里手改过的一句，
+     以后这句再生出来，直接用你改过的版本，不会再被机器覆盖成乱七八糟的样子。 */
+  var UTM_KEY = 'wcc_utx';
+  var utmMem = null;
+  function utmLoad() {
+    if (utmMem) return utmMem;
+    utmMem = {};
+    try { var raw = localStorage.getItem(UTM_KEY); if (raw) utmMem = JSON.parse(raw) || {}; } catch (e) { utmMem = {}; }
+    return utmMem;
+  }
+  function utmKey(t) {
+    return String(t == null ? '' : t).trim().replace(/\s+/g, ' ').replace(/[.!?。！？]+$/, '').toLowerCase();
+  }
+  function utmGet(text, lang) {
+    var m = utmLoad(), k = utmKey(text);
+    if (!k) return '';
+    var e = m[k];
+    return (e && e[lang]) ? String(e[lang]) : '';
+  }
+  function utmSet(text, lang, out) {
+    var k = utmKey(text), v = String(out == null ? '' : out).trim();
+    if (!k || !v || !lang) return;
+    var m = utmLoad();
+    m[k] = m[k] || {};
+    m[k][lang] = v;
+    var ks = Object.keys(m);
+    if (ks.length > 1500) { ks.slice(0, 300).forEach(function (x) { delete m[x]; }); }
+    try { localStorage.setItem(UTM_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+
+  /* 质量闸门：目标语言里混进大量汉字/假名/谚文，或原样返回，一律判不合格 */
   function accept(src, out, lang) {
     var o = String(out || '').trim();
     if (!o) return false;
@@ -67,7 +92,7 @@
     if (lang !== 'zh') {
       var cn = cjkCount(o), kn = kanaCount(o), hg = hangulCount(o);
       var bad = lang === 'ja' ? (cn + hg) : lang === 'ko' ? (cn + kn) : (cn + kn + hg);
-      if (bad > 2 && bad / o.length > 0.15) return false;      /* 目标语言里混进大量中日韩汉字，视为没翻 */
+      if (bad > 2 && bad / o.length > 0.15) return false;
     }
     if (o.length > Math.max(60, String(src).length * 8)) return false;
     return true;
@@ -79,12 +104,53 @@
       .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   }
 
-  /* 引擎一：Google 免费端点 */
+  /* 单个请求限时，避免某个域被墙时一直挂着 */
+  function timedFetch(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var ctrl = null;
+      try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        try { if (ctrl) ctrl.abort(); } catch (e) {}
+        reject(new Error('timeout'));
+      }, ms || 5000);
+      var opt = { cache: 'no-store' };
+      if (ctrl) opt.signal = ctrl.signal;
+      fetch(url, opt).then(function (r) {
+        if (done) return;
+        clearTimeout(timer);
+        done = true;
+        resolve(r);
+      }, function (e) {
+        if (done) return;
+        clearTimeout(timer);
+        done = true;
+        reject(e);
+      });
+    });
+  }
+
+  function viaMyMemory(text, from, to) {
+    var pair = (MM[from] || 'zh-CN') + '|' + (MM[to] || 'en');
+    var u = 'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(String(text).slice(0, 480)) + '&langpair=' + encodeURIComponent(pair);
+    return timedFetch(u, 5000).then(function (r) {
+      if (!r.ok) throw new Error('mm ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var t = j && j.responseData && j.responseData.translatedText;
+      if (!t || j.responseStatus !== 200) throw new Error('empty');
+      return unescapeHtml(t);
+    });
+  }
+
   function viaGoogle(text, from, to) {
     var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t' +
-      '&sl=' + encodeURIComponent(from) + '&tl=' + encodeURIComponent(to) +
+      '&sl=' + encodeURIComponent(MM[from] || 'auto') + '&tl=' + encodeURIComponent(MM[to] || 'en') +
       '&q=' + encodeURIComponent(String(text).slice(0, 1800));
-    return fetch(url, { cache: 'no-store' }).then(function (r) {
+    return timedFetch(url, 5000).then(function (r) {
       if (!r.ok) throw new Error('gt ' + r.status);
       return r.json();
     }).then(function (j) {
@@ -96,24 +162,9 @@
     });
   }
 
-  /* 引擎二：MyMemory */
-  function viaMyMemory(text, lang) {
-    var pair = PAIR[lang] || PAIR.en;
-    var u = 'https://api.mymemory.translated.net/get?q=' +
-      encodeURIComponent(String(text).slice(0, 480)) + '&langpair=' + encodeURIComponent(pair);
-    return fetch(u, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    }).then(function (j) {
-      var t = j && j.responseData && j.responseData.translatedText;
-      if (!t || j.responseStatus !== 200) throw new Error('empty');
-      return unescapeHtml(t);
-    });
-  }
-
   /**
-   * 单条翻译。自动识别源语言，支持中文→外语、外语→中文。
-   * 返回 Promise<string>；所有引擎都不合格时 reject，由调用方走本地兜底。
+   * 单条翻译：自动识别源语言，中文↔外语双向。
+   * 全部引擎都不合格时 reject，由调用方决定（留白 / 手写 / 本地兜底）。
    */
   function online(text, lang) {
     var src = String(text == null ? '' : text).trim();
@@ -124,6 +175,10 @@
     var from = detectLang(src);
     if (from === target) return Promise.resolve(src);
 
+    /* 你自己改过的译文优先于任何机器结果 */
+    var mine = utmGet(src, target);
+    if (mine) return Promise.resolve(mine);
+
     var ck = from + '>' + target + '|' + src;
     var hit = cacheGet(ck);
     if (hit) return Promise.resolve(hit);
@@ -133,14 +188,13 @@
       cacheSet(ck, v);
       return v;
     }
-    return viaGoogle(src, GT[from] || 'auto', GT[target] || 'en')
+    return viaMyMemory(src, from, target)
       .then(ok)
       .catch(function () {
-        return viaMyMemory(src, target === 'zh' ? 'en' : target).then(ok);
+        return viaGoogle(src, from, target).then(ok);
       });
   }
 
-  /* 批量：并发 3，逐条给出结果，单条失败不影响其它 */
   function onlineBatch(list, lang) {
     var arr = (list || []).slice();
     var out = new Array(arr.length);
@@ -164,10 +218,11 @@
   window.WCCTx = {
     LANGS: ['en','ja','ko','fr','de','es','ru'],
     NAME: NAME,
-    PAIR: PAIR,
     detect: detectLang,
     online: online,
     onlineBatch: onlineBatch,
+    utmGet: utmGet,
+    utmSet: utmSet,
     async: async function (text, lang, fallback) {
       try { return await online(text, lang); }
       catch (e) {

@@ -1,9 +1,1 @@
-{
-  "version": "51.0",
-  "build": 51,
-  "size": "37.1MB",
-  "date": "2026-12-12",
-  "minAndroid": "8.0",
-  "download": "https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk",
-  "notes": "翻译整体重做，双语模式落地；相册可发视频；批量导入不再假死；角色语言口径统一。"
-}
+{"name":"梦境字卡","package":"com.dream.cards","version":"52.0","build":52,"date":"2026-12-12","minAndroid":"8.0","size":"约 36 MB（apk）","apk":"download/mengjing.apk","apkZip":"download/mengjing-apk.zip","notes":"第52版：翻译系统整体返工——改成国内能通的引擎并加 5 秒硬限时，自动翻译真的会自动翻；外语消息先反查整句记忆库、再联网、最后才用本地词典兜底，不再出现词不达意的烂译文；翻译库顶部两个按钮不再重叠，卡片里改中文译文的输入框改成跟随主题的深色字，看得清也存得住（失焦即存）；新增「重翻已译」开关，把以前那批坏译文一次性重翻；你手改过的每一句都会记进用户记忆库，以后重译优先用你改的版本。同签名可覆盖安装。"}

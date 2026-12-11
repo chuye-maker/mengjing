@@ -11,6 +11,9 @@
 <script src="native-bridge.js?v=1"></script>
   <script src="theme.js?v=1"></script>
 <script src="trans-store.js?v=1"></script>
+  <!-- 第52轮：聊天页也要能用联网翻译（长按「译成外语」/自动翻译补译文），
+       以前这里只引了本地词典，联网引擎根本没加载 -->
+  <script src="wc-translate.js?v=9"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
 :root{
@@ -5177,7 +5180,9 @@ try{
   if(window.WCCTrans && WCCTrans.cfg().auto){
     var _trFixed = 0;
     msgs.forEach(function(m){
-      if(m && m.side === 'in' && m.type === 'text' && !m.trans && m.transOn !== false){
+      /* 第52轮：和 autoTranslate 的类型口径对齐，关怀 / 语音 / 互动卡也补译文 */
+      var okType = m && (m.type === 'text' || m.type === 'care' || m.type === 'voice' || m.type === 'interact');
+      if(okType && m.side === 'in' && !m.trans && m.transOn !== false){
         autoTranslate(m);
         if(m.trans) _trFixed++;
       }
@@ -6341,23 +6346,57 @@ function autoTranslate(m){
   try{
     if(WCCTrans && WCCTrans.isCn(target)){
       if(!isForeign(m.text)) return;
-      /* 三条路：整句记忆库反查 → 英文固定搭配先换成中文 → 逐词词典兜底 */
+      /* 第52轮（用户：老是乱翻译）：以前这里只有「本地词典逐词拼」一条路，
+         拼出来常常语序错乱、词不达意，就是「翻得莫名其妙」的来源。
+         现在顺序改成：整句记忆库反查 → 联网翻译 → 本地词典兜底。 */
       var cn = tmBack(m.text);
       if(!cn){
         var pre = WCCTrans.idioms(m.text);
-        cn = (pre !== m.text && !isForeign(pre)) ? pre : translate(pre, { lang: detectLang(pre) });
+        if(pre !== m.text && !isForeign(pre)) cn = pre;
       }
-      if(!cn) return;
-      cn = WCCTrans.norm(cn);
-      cn = WCCTrans.scrub(cn);
-      cn = WCCTrans.styleText(cn, cfg.style);
-      if(target === 'zh-TW' || target === 'zh-HK') cn = WCCTrans.toTrad(cn, target);
-      m.trans = cn;
+      function applyCn(v){
+        if(!v) return false;
+        var s = WCCTrans.norm(v);
+        s = WCCTrans.scrub(s);
+        s = WCCTrans.styleText(s, cfg.style);
+        if(target === 'zh-TW' || target === 'zh-HK') s = WCCTrans.toTrad(s, target);
+        m.trans = s;
+        return true;
+      }
+      function localCn(){
+        var lc = '';
+        try{ lc = translate(m.text, { lang: detectLang(m.text) }); }catch(e9){}
+        if(applyCn(lc)){ try{ saveMsgs(); render(true); }catch(e8){} }
+      }
+      if(cn){ applyCn(cn); return; }
+      if(window.WCCTx && WCCTx.online){
+        try{
+          WCCTx.online(m.text, 'zh').then(function(v){
+            if(v && applyCn(v)){ try{ saveMsgs(); render(true); }catch(e7){} }
+            else localCn();
+          }, function(){ localCn(); });
+          return;
+        }catch(e6){}
+      }
+      localCn();
     }else if(!isForeign(m.text)){
       var CC = window.CardCore;
       if(!CC || !CC.translateEx) return;
       var outTx = CC.translateEx(m.text, target, 'neutral').text;
       if(outTx && outTx !== m.text) m.trans = outTx;
+      /* 第52轮：本地词典拼出来的外语经常不成句，这里再用联网引擎重翻一次，
+         只对最近 10 分钟内的新消息做，避免开页面时给几百条旧消息打请求。
+         拿到合格译文就覆盖 local 结果并轻量重绘。 */
+      if(window.WCCTx && WCCTx.online && (Date.now() - (m.ts || 0) < 600000)){
+        try{
+          WCCTx.online(m.text, target).then(function(v){
+            if(!v || v === m.text) return;
+            m.trans = v;
+            try{ saveMsgs(); }catch(e0) {}
+            try{ render(true); }catch(e1) {}
+          }, function(){});
+        }catch(e2){}
+      }
     }
   }catch(e){}
 }
@@ -6491,6 +6530,9 @@ function ensureDreamLang(m){
     }
     /* 译完还带中文，就别硬替换 —— 宁可保留原句，也不要中英混杂 */
     if(out && !hasCJK(out)){
+      /* 第52轮：本地化前把中文原句留一份，自动翻译 / 长按翻译直接回显这句原话，
+         不用再让机器从英文倒推回中文（那才是「翻得莫名其妙」的来源）。 */
+      if(!m.zh) m.zh = body;
       m.text = out;
       if(m.type === 'voice') m.trans = out;
     }
@@ -6500,8 +6542,13 @@ function ensureDreamLang(m){
 
 function push(m){
   if(!m.ts) m.ts = Date.now();
-  autoTranslate(m);
+  /* 第52轮修复（用户：自动翻译开了也不显示译文）：
+     原来先 autoTranslate 再 ensureDreamLang。autoTranslate 看到的还是中文原句，
+     直接判定「不需要翻译」就返回了；紧接着 ensureDreamLang 把句子换成英文，
+     却没人再补译文 —— 于是气泡上永远没有中文。
+     顺序反过来：先本地化，再按 m.zh（原中文）补译文。 */
   ensureDreamLang(m);
+  autoTranslate(m);
   closeMsgMenu();
   /* 被对方删除 / 被我拉黑 / 我删了对方：消息发不出去，但微信的做法不是「吞掉 + 弹个 toast」，
      而是把这条消息留在气泡里、旁边点一个红色感叹号，下面跟一条可点「发送朋友验证」的灰提示。 */
@@ -7182,10 +7229,18 @@ function openMsgMenu(bubble, idx){
   if(m.type === 'text' && m.trans){
     items.push({ act:'trans', label: m.transOn === false ? '显示翻译' : '隐藏翻译' });
   }
-  /* 第50轮：外语消息还没翻译时，长按给一个「翻译」入口 */
-  if(m.side === 'in' && !m.trans && m.text && (m.type === 'text' || m.type === 'care')
-     && (function(){ try{ return isForeign(m.text); }catch(e){ return false; } })()){
+  /* 第50/52轮：外语消息还没翻译时，长按给一个「翻译」入口。
+     语音条、关怀卡、互动卡同样带正文，一起放开；有中文原文（m.zh）时直接回显原话。 */
+  if(m.side === 'in' && !m.trans && (m.text || m.zh || m.trans)
+     && (m.type === 'text' || m.type === 'care' || m.type === 'voice' || m.type === 'interact')
+     && (function(){ try{ return isForeign(m.text || m.zh || ''); }catch(e){ return false; } })()){
     items.push({ act:'transNow', label:'翻译' });
+  }
+  /* 中文消息也想看外语版本：给一个「译成目标语言」入口（设置里选过外语时才有意义） */
+  if(m.side === 'in' && !m.trans && m.text
+     && (function(){ try{ return !isForeign(m.text); }catch(e){ return false; } })()
+     && (function(){ try{ var cf=WCCTrans.cfg(); return cf.auto && !WCCTrans.isCn(cf.target); }catch(e){ return false; } })()){
+    items.push({ act:'transNow', label:'译成外语' });
   }
   if(out) items.push({ act:'undo', label:'撤回', cls: canUndo ? 'warn' : 'warn dim' });
   items.push({ act:'cancel', label:'取消', cls:'dim' });
@@ -7265,27 +7320,60 @@ mmCard.addEventListener('click', function(e){
   /* 第50轮（用户诉求）：长按一条还没显示翻译的外语消息，菜单里要有「翻译」。
      点一下就把中文补上（优先用这张字卡原始的中文，翻不出来再走词典）。 */
   if(act === 'transNow'){
-    var _zh = m.zh || '';
-    if(!_zh){
-      try{
-        if(window.WCCTrans && window.tmBack) _zh = tmBack(m.text) || '';
-      }catch(e){}
+    var _cfgT = (window.WCCTrans ? WCCTrans.cfg() : { target:'zh-CN' });
+    var _target = _cfgT.target || 'zh-CN';
+    var _srcText = m.text || m.zh || '';
+
+    /* 外语消息 → 中文：优先这张卡原始的中文，其次记忆库反查/搭配，最后联网 */
+    if(WCCTrans.isCn(_target)){
+      var _zh = m.zh || '';
+      if(!_zh){
+        try{ if(window.tmBack) _zh = tmBack(_srcText) || ''; }catch(e){}
+      }
       if(!_zh){
         try{
-          var _t = WCCTrans.idioms(m.text);
-          if(_t && _t !== m.text && !isForeign(_t)) _zh = _t;
+          var _t = WCCTrans.idioms(_srcText);
+          if(_t && _t !== _srcText && !isForeign(_t)) _zh = _t;
         }catch(e2){}
       }
       if(!_zh){
-        try{ _zh = translate(m.text, { lang: detectLang(m.text) }) || ''; }catch(e3){}
+        /* 第52轮：本地倒推出来的中文常不成句，先试联网，再退本地 */
+        if(window.WCCTx && WCCTx.online){
+          toast('翻译中…');
+          WCCTx.online(_srcText, 'zh').then(function(v){
+            if(v){ m.trans = v; m.transOn = true; saveMsgs(); render(true); toast('已翻译'); }
+            else { fallbackLocal(); }
+          }, function(){ fallbackLocal(); });
+          function fallbackLocal(){
+            var lz = '';
+            try{ lz = translate(_srcText, { lang: detectLang(_srcText) }) || ''; }catch(e3){}
+            if(lz){ m.trans = lz; m.transOn = true; saveMsgs(); render(true); toast('已翻译（离线）'); }
+            else toast('这句暂时翻不出来，可以在翻译库手写');
+          }
+          return;
+        }
+        try{ _zh = translate(_srcText, { lang: detectLang(_srcText) }) || ''; }catch(e3){}
       }
+      if(_zh){
+        m.trans = _zh; m.transOn = true;
+        saveMsgs(); render(true); toast('已翻译');
+      }else{
+        toast('这句暂时翻不出来');
+      }
+      return;
     }
-    if(_zh){
-      m.trans = _zh; m.transOn = true;
-      saveMsgs(); render(true); toast('已翻译');
-    }else{
-      toast('这句暂时翻不出来');
-    }
+
+    /* 中文消息 → 外语（设置里目标语言是英/日/韩时） */
+    toast('翻译中…');
+    WCCTx.online(_srcText, _target).then(function(v){
+      if(v){ m.trans = v; m.transOn = true; saveMsgs(); render(true); toast('已翻译'); }
+      else toast('这句暂时翻不出来');
+    }, function(){
+      var lv = '';
+      try{ lv = (window.CardCore && CardCore.translateEx) ? CardCore.translateEx(_srcText, _target, 'neutral').text : ''; }catch(e4){}
+      if(lv && lv !== _srcText){ m.trans = lv; m.transOn = true; saveMsgs(); render(true); toast('已翻译（离线）'); }
+      else toast('这句暂时翻不出来');
+    });
     return;
   }
   if(act === 'undo'){

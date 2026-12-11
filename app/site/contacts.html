@@ -1307,11 +1307,24 @@ html[data-theme="light"] .lib-metric + .lib-metric{border-left-color:rgba(0,0,0,
 .tr-grid{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 12px;}
 .tr-edit{background:var(--c-bg-card);border:.5px solid #2c2c2e;border-radius:10px;padding:10px 11px;}
 .tr-edit .l{font-size:10.5px;color:var(--c-text-2);margin-bottom:5px;}
+/* 第52轮（用户：修改栏的字看不清）：原来写死浅灰 #eee 配浅色卡片，
+   白天主题下就是白底浅灰字。改成跟随主题的文字色，并给输入框一个明确边线。 */
 .tr-edit textarea{
-    width:100%;min-height:48px;background:var(--c-bg-elev);border:none;border-radius:7px;color:#eee;
-    padding:8px 9px;font-size:12.5px;line-height:1.55;font-family:inherit;outline:none;resize:vertical;
+    width:100%;min-height:48px;background:var(--c-bg-elev);border:.5px solid var(--c-line,rgba(0,0,0,.12));
+    border-radius:7px;color:var(--c-text-strong,#1a1a1a);
+    padding:8px 9px;font-size:13px;line-height:1.6;font-family:inherit;outline:none;resize:vertical;
 }
-.tr-edit textarea::placeholder{color:var(--c-text-3);}
+.tr-edit textarea:focus{border-color:var(--c-brand,#07c160);}
+.tr-edit textarea::placeholder{color:var(--c-text-2);opacity:.75;}
+.tr-topbar{display:flex;gap:8px;padding:10px 16px 6px;}
+.tr-btn{
+    flex:1;min-width:0;appearance:none;border:.5px solid var(--c-brand,#07c160);
+    background:transparent;color:var(--c-brand,#07c160);
+    font-size:13px;font-family:inherit;padding:9px 6px;border-radius:10px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tr-btn.primary{background:var(--c-brand,#07c160);color:#fff;border-color:var(--c-brand,#07c160);}
+.tr-btn:disabled{opacity:.55;}
 
 @media (max-width:360px){
     .lib-metrics{grid-template-columns:repeat(2,1fr);}
@@ -1474,10 +1487,14 @@ html[data-theme="light"] .lib-metric + .lib-metric{border-left-color:rgba(0,0,0,
                 <svg viewBox="0 0 24 24"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
             </div>
             <div class="page-title">翻译库</div>
-            <div class="hdr-btn" id="trAll">翻译全部</div>
-            <div class="hdr-btn" id="trSwap">替换成译文</div>
         </div>
         <div class="page-scroll" id="trScroll">
+            <!-- 第52轮（用户：顶上按钮重叠）：两个头部按钮挤在 375 宽里必然叠字，
+                 改成正文顶部一整排按钮，各占一半，不再和标题抢位置。 -->
+            <div class="tr-topbar">
+                <button class="tr-btn primary" id="trAll">翻译全部</button>
+                <button class="tr-btn" id="trSwap">替换成译文</button>
+            </div>
             <div class="sec-label" id="trStat"></div>
             <div class="tr-langs" id="trLangs"></div>
             <div class="tr-scope" id="trScope"></div>
@@ -6449,6 +6466,7 @@ window.TM = {
      六、翻译管理（逐卡校对 + 一键意译）
      ============================================================ */
   var trOnlyMissing = false;
+  var trForce = false;
   var trScopeCat = '';        /* docx 第9条：按分类限定翻译范围 */
   var trScopeRole = '';       /* 按角色限定：char:<id> 或 global */
   var TR_LANG = 'en';
@@ -6480,7 +6498,15 @@ window.TM = {
   }
 
   function trComplete(c) {
-    return !!String((c.tr || {})[TR_LANG] || '').trim();
+    var v = String((c.tr || {})[TR_LANG] || '').trim();
+    if (!v) return false;
+    /* 第52轮：以前只看「有没有」，于是早期那批乱译/半中半英的译文一直被算作已译，
+       「翻译全部」永远跳过它们。目标语言不是中文时，汉字占比过高的判为没译好。 */
+    if (TR_LANG !== 'zh') {
+      var cn = (v.match(/[\u4e00-\u9fa5]/g) || []).length;
+      if (cn > 2 && cn / v.length > 0.15) return false;
+    }
+    return true;
   }
 
   function renderTrans() {
@@ -6516,9 +6542,12 @@ window.TM = {
     }
 
     var h = '';
-    h += '<div class="tg-test" style="padding-bottom:4px"><div class="box" style="display:flex;gap:8px;align-items:center">' +
+    h += '<div class="tg-test" style="padding-bottom:4px"><div class="box" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
       '<div class="chip' + (trOnlyMissing ? ' on' : '') + '" data-trmiss="1">只看未译</div>' +
       '<div class="chip' + (!trOnlyMissing ? ' on' : '') + '" data-trmiss="0">全部</div>' +
+      /* 第52轮（用户：翻译库还留着以前那批乱译）：机器旧译文会被当成「已译」跳过，
+         永远不被重翻。这里给一个显式开关，打开后「翻译全部」会把已有译文也重翻一遍。 */
+      '<div class="chip' + (trForce ? ' on' : '') + '" data-trforce="1">重翻已译</div>' +
       '<div style="margin-left:auto;font-size:10.5px;color:#7f8782">改完自动保存</div>' +
       '</div></div>';
 
@@ -6567,9 +6596,9 @@ window.TM = {
     if (btn.dataset.busy) return;
     var all = trScoped();
     if (!all.length) { toast('这个范围里没有可翻译的文字字卡'); return; }
-    /* 只翻还没译的，已译的手工润色不会被覆盖 */
-    var todo = all.filter(function (c) { return !trComplete(c); });
-    if (!todo.length) { toast(trScopeLabel() + ' 已经全部译好了'); return; }
+    /* 只翻还没译的，已译的手工润色不会被覆盖；打开「重翻已译」时全部重来 */
+    var todo = trForce ? all.slice() : all.filter(function (c) { return !trComplete(c); });
+    if (!todo.length) { toast(trScopeLabel() + ' 已经全部译好了，想重来就打开「重翻已译」'); return; }
     all = todo;
     btn.dataset.busy = '1'; btn.textContent = '翻译中…'; btn.style.opacity = '.55';
     var done = 0, fail = 0;
@@ -6590,8 +6619,14 @@ window.TM = {
         var tr = c.tr || {};
         tr[lang] = out;
         /* 第51轮：中文这一侧必须是「翻译前的原中文」，这是双语互换的基础。
-           只有原文本身是中文时才记，避免把外语原文当成中文。 */
-        if (lang !== 'zh' && !tr.zh && /[\u4e00-\u9fa5]/.test(text)) tr.zh = text;
+           只有原文本身是中文时才记，避免把外语原文当成中文。
+           第52轮：老数据里 tr.zh 可能是机器拼的烂句，只要原文是中文就以原文为准重建；
+                    但你在翻译库里手改过的那一版优先（记在用户记忆库里）。 */
+        if (lang !== 'zh' && /[\u4e00-\u9fa5]/.test(text)) {
+          var mineZh = '';
+          try { mineZh = (window.WCCTx && WCCTx.utmGet) ? WCCTx.utmGet(text, 'zh') : ''; } catch (e5) {}
+          tr.zh = mineZh || text;
+        }
         c.tr = tr;
         C.updateCard(c.id, { tr: tr });
       }
@@ -6670,6 +6705,30 @@ window.TM = {
     }, '替换');
   });
 
+  /* 第52轮（用户：改的中文译文存不住）：
+   原来只监听 input 且 400ms 防抖，页面一换/一重绘，没到点的定时器就跟着那个 DOM 一起没了，
+   手一快就等于没保存。现在三管齐下：input 200ms 防抖 + change 立即 + blur 立即，
+   并且统一走 C.updateCard（它内部就是合并 + persist），不再手改对象再 save。 */
+  function trSaveField(box, area, zhArea) {
+    var id = box && box.dataset.trid;
+    if (!id) return;
+    var card = C.cards().filter(function (x) { return x.id === id; })[0];
+    if (!card) return;
+    var tr = Object.assign({}, card.tr || {});
+    if (zhArea) {
+      var zv = String(zhArea.value || '').trim();
+      if (zv) tr.zh = zv; else delete tr.zh;
+      /* 手改的中文译文写进用户记忆库：这句以后重译会直接用你改的版本 */
+      try { if (zv && window.WCCTx && WCCTx.utmSet) WCCTx.utmSet(String(card.text || ''), 'zh', zv); } catch (e1) {}
+    } else if (area) {
+      var lang = area.dataset.trlang;
+      var v = String(area.value || '').trim();
+      if (v) tr[lang] = v; else delete tr[lang];
+      try { if (v && window.WCCTx && WCCTx.utmSet) WCCTx.utmSet(String(card.text || ''), lang, v); } catch (e2) {}
+    }
+    try { C.updateCard(id, { tr: tr }); } catch (e) {}
+  }
+
   document.getElementById('trList').addEventListener('input', function (e) {
     var box = e.target.closest('[data-trid]');
     if (!box) return;
@@ -6677,23 +6736,28 @@ window.TM = {
     var zhArea = e.target.closest('[data-trzh]');
     if (!area && !zhArea) return;
     clearTimeout(box._tm);
-    box._tm = setTimeout(function () {
-      var id = box.dataset.trid;
-      var card = C.cards().filter(function (x) { return x.id === id; })[0];
-      if (!card) return;
-      card.tr = card.tr || {};
-      if (zhArea) {
-        /* 第51轮：中文这一侧可以单独改，改完就作为中文译文 */
-        var zv = zhArea.value.trim();
-        if (zv) card.tr.zh = zv; else delete card.tr.zh;
-      } else {
-        var v = area.value.trim();
-        if (v) card.tr[area.dataset.trlang] = v;
-        else delete card.tr[area.dataset.trlang];
-      }
-      C.save();
-    }, 400);
+    box._tm = setTimeout(function () { trSaveField(box, area, zhArea); }, 200);
   });
+
+  document.getElementById('trList').addEventListener('change', function (e) {
+    var box = e.target.closest('[data-trid]');
+    if (!box) return;
+    var area = e.target.closest('[data-trlang]');
+    var zhArea = e.target.closest('[data-trzh]');
+    if (!area && !zhArea) return;
+    clearTimeout(box._tm);
+    trSaveField(box, area, zhArea);
+  });
+
+  document.getElementById('trList').addEventListener('blur', function (e) {
+    var box = e.target.closest('[data-trid]');
+    if (!box) return;
+    var area = e.target.closest('[data-trlang]');
+    var zhArea = e.target.closest('[data-trzh]');
+    if (!area && !zhArea) return;
+    clearTimeout(box._tm);
+    trSaveField(box, area, zhArea);
+  }, true);
 
   document.getElementById('trList').addEventListener('click', function (e) {
     var one = e.target.closest('[data-trone]');
@@ -6724,7 +6788,9 @@ window.TM = {
       return;
     }
     var miss = e.target.closest('[data-trmiss]');
-    if (miss) { trOnlyMissing = miss.dataset.trmiss === '1'; renderTrans(); }
+    if (miss) { trOnlyMissing = miss.dataset.trmiss === '1'; renderTrans(); return; }
+    var force = e.target.closest('[data-trforce]');
+    if (force) { trForce = !trForce; renderTrans(); }
   });
 
   /* docx 第9条：切分类 / 切角色，只翻这一组，逐句仍可手工润色 */

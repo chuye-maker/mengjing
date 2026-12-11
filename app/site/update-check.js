@@ -13,8 +13,8 @@
     name: '梦境字卡',
     pkg: 'com.dream.cards',
     /* 与 version.json 保持一致；version.json 读不到时用这个兜底 */
-    version: '51.0',
-    build: 51,
+    version: '52.0',
+    build: 52,
     /* 站内可下载的安装包（相对路径）。线上更新走 GitHub Release 的固定资产名，
        每次发版只要把新 APK 传成 mengjing.apk，这个链接永远指向最新版。 */
     apkZip: 'https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk',
