@@ -57,7 +57,11 @@
       /* 第51轮（用户诉求「能不能上传到我的库，让我直接线上更新」）：
          先问 GitHub 上的版本清单，问不到再退回包内自带的 version.json，
          这样没有网络/仓库不通时行为跟以前完全一致。 */
-      var REMOTE = 'https://raw.githubusercontent.com/chuye-maker/mengjing/main/release/version.json';
+      var REMOTE_LIST = [
+        'https://cdn.jsdelivr.net/gh/chuye-maker/mengjing@main/release/version.json',
+        'https://gcore.jsdelivr.net/gh/chuye-maker/mengjing@main/release/version.json',
+        'https://raw.githubusercontent.com/chuye-maker/mengjing/main/release/version.json'
+      ];
       var local = 'version.json?ts=' + Date.now();
       var done = false;
       function fin(v) { if (!done) { done = true; resolve(v); } }
@@ -76,7 +80,10 @@
       var timer = setTimeout(function () { fin(null); }, 6500);
       var realFin = fin;
       fin = function (v) { clearTimeout(timer); realFin(v); };
-      tryOne(REMOTE, function () { tryOne(local, function () { fin(null); }); });
+      (function chain(i) {
+        if (i >= REMOTE_LIST.length) { tryOne(local, function () { fin(null); }); return; }
+        tryOne(REMOTE_LIST[i], function () { chain(i + 1); });
+      })(0);
     });
   }
 
