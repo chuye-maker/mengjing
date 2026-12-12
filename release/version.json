@@ -1,7 +1,7 @@
 {
-  "version": "73.0",
-  "code": 73,
+  "version": "74.0",
+  "code": 74,
   "published": "2026-12-12",
-  "notes": "字卡库自愈：总览有、分类/子类看不到的卡按子类自动归位；去掉子类名里的「（旧）」；送礼/外卖/商城的留言改成从互动性字卡里挑，整库兜底；状态栏取色改到 UI 线程执行并补系统栏绘制 flag，顶部那条缝终于会跟着页面变色。",
+  "notes": "通知栏小图标改用资源图标 ic_notify（系统栏最认这个）；点下载立刻交给系统浏览器并同时直连兜底；旧 release 只留最近 6 版。",
   "url": "https://github.com/chuye-maker/mengjing/releases/latest"
 }
