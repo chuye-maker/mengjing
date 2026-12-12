@@ -1,7 +1,7 @@
 {
-  "version": "74.0",
-  "code": 74,
+  "version": "75.0",
+  "code": 75,
   "published": "2026-12-12",
-  "notes": "通知栏小图标改用资源图标 ic_notify（系统栏最认这个）；点下载立刻交给系统浏览器并同时直连兜底；旧 release 只留最近 6 版。",
+  "notes": "「回应互动字卡」独立成一个大组（原来引擎里写着 cat=reply，分类表里却没有这一类，所以回应卡全挤在触发互动里）；老的回应卡与事件绑定自动迁移过去；App 内的通知诊断不再误报「内核不支持 / 浏览器标签页」。",
   "url": "https://github.com/chuye-maker/mengjing/releases/latest"
 }
