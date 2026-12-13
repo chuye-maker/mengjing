@@ -1,7 +1,7 @@
 {
-  "version": "82.0",
-  "code": 82,
+  "version": "83.0",
+  "code": 83,
   "published": "2026-12-13",
-  "notes": "真凶找到：回复流程里调用了 cards.js 引擎内部的 scopeOK，聊天页这个作用域根本没有这个函数，只要这一轮抽到的卡少于 3 张就抛 ReferenceError，整段回复当场死掉。现在改成页面自己的等价判定，抽不到卡时从库里兜底、全在冷却也强制回一句。",
+  "notes": "补上 cjkRatio（译文判断用的汉字占比函数一直是「有人用没人定义」，梦角设成英文时第一步就抛错，整条回复消失）；单张卡出错不再带走整轮回复；译文异常只影响译文不影响发话。已用真实引擎端到端跑通「发一句→回一句」。",
   "url": "https://github.com/chuye-maker/mengjing/releases/latest"
 }
