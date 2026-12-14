@@ -59,6 +59,12 @@
 
   var css = document.createElement('style');
   css.textContent =
+    /* v90 滚动兜底（用户：有些页面上下滑动卡死、无法滑动）：
+       flex 纵向容器里写了 flex:1 + overflow-y:auto 的子项，默认 min-height:auto，
+       内容一多就会把父容器撑高，滚动条永远不出现，手指划上去像「卡死」。
+       这里是全站兜底；各页面本体也已经补过 min-height:0（样式不动，只补这一条）。 */
+    '.scroll,.page-scroll,.chat-list,.msg-scroll,.letter-body,.order-body,.pay-body,.lyr-list,.gbox-body,.db,.ed-body{min-height:0}' +
+    '.scroll,.page-scroll,.chat-list,.msg-scroll{overscroll-behavior-y:contain}' +
     '.app-container,.app,.phone,.wrap{max-width:520px!important;margin-left:auto!important;margin-right:auto!important}' +
     '@media(min-width:521px){body{max-width:520px!important;margin-left:auto!important;margin-right:auto!important}}' +
     /* 底栏：颜色全部走令牌，不再写死 rgba(250,250,250,.97) */

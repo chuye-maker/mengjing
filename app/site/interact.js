@@ -43,6 +43,7 @@
     {k:'sense',    act:'sense',   txt:''},
     {k:'callcard', act:'callcard',txt:''},
     {k:'readd',    act:'readd',   txt:''},
+    {k:'del',      act:'del',     txt:''},
     {k:'block',    act:'block',   txt:''},
     {k:'unblock',  act:'unblock', txt:''}
   ];
@@ -59,9 +60,26 @@
      键名与 prob-defaults.js 的旋钮键一一对应，设置页自动列出全部 32 项。
      ============================================================ */
   var FKEY = 'wcc_feat_v1';
-  function featMap(){ try{ var v=JSON.parse(localStorage.getItem(FKEY)||'null'); return (v&&typeof v==='object')?v:{}; }catch(e){ return {}; } }
+  /* v90（BUG-02）：featMap 读的是 wcc_feat_v1，而 features.js 读 wcc_features_v1。
+     两份键以前完全独立 → 用户在设置里关了「查岗」，guard 那边仍然是开；
+     反过来也成立。现在读时互相吸收对方的显式值，写时两边一起写。 */
+  var FALIAS = 'wcc_features_v1';
+  function featMap(){
+    var m = {}, al = {};
+    try{ var v=JSON.parse(localStorage.getItem(FKEY)||'null'); if(v&&typeof v==='object') m=v; }catch(e){}
+    try{ var v2=JSON.parse(localStorage.getItem(FALIAS)||'null'); if(v2&&typeof v2==='object') al=v2; }catch(e){}
+    Object.keys(al).forEach(function(k){ if(al[k] !== undefined && al[k] !== null) m[k] = al[k]; });
+    return m;
+  }
   function featOn(k){ var m=featMap(); return m[k]===undefined ? true : m[k]!==false; }
-  function setFeat(k,v){ var m=featMap(); m[k]=!!v; try{ localStorage.setItem(FKEY, JSON.stringify(m)); }catch(e){} }
+  function setFeat(k,v){
+    var m={}; try{ var x=JSON.parse(localStorage.getItem(FKEY)||'null'); if(x&&typeof x==='object') m=x; }catch(e){}
+    m[k]=!!v; try{ localStorage.setItem(FKEY, JSON.stringify(m)); }catch(e){}
+    try{
+      var al={}; var y=JSON.parse(localStorage.getItem(FALIAS)||'null'); if(y&&typeof y==='object') al=y;
+      al[k]=!!v; localStorage.setItem(FALIAS, JSON.stringify(al));
+    }catch(e){}
+  }
   /* 一次事件涉及的键（同一件事受两个旋钮影响时，任一关掉即不触发） */
   var FEAT_GROUP = { feel:['feel','listen'], callcard:['callcard','voice'] };
   function featAllOn(k){
@@ -74,16 +92,47 @@
   function dream(){
     var list=[]; try{ list=JSON.parse(localStorage.getItem('wechat_dreams')||'[]'); }catch(e){}
     if(!Array.isArray(list)) list=[];
-    list=list.filter(function(x){ return x && (x.key||x.name); });
+    /* v85：被删掉的人（墓碑）不算梦角，主动事件整体停摆 */
+    var _gone = {};
+    try{ _gone = JSON.parse(localStorage.getItem('wcc_gone') || '{}') || {}; }catch(e){ _gone = {}; }
+    list=list.filter(function(x){ return x && (x.key||x.name) && !_gone[x.key||x.name] && !_gone[x.name]; });
     var one=list[0];
     if(!one) return null;
     return { key: one.key||one.name, name: one.name||one.key, avatar: one.avatar||'', grad: one.grad||3 };
   }
   function hasDream(){ return !!dream(); }
+  /* v84：这个梦角还在不在 wechat_dreams 里。
+     真删掉联系人以后，主动消息 / 礼物 / 外卖 / 弹窗一律不许再出现
+     （用户反馈：联系人删没了，还能收到「他送了你·一条手链」）。 */
+  function dreamLive(d){
+    var k = (d && (d.key || d.name)) || '';
+    if(!k) return false;
+    try{
+      var gm = JSON.parse(localStorage.getItem('wcc_gone') || '{}') || {};
+      if(gm[k] || gm[d && d.name]) return false;   /* v85：已删除的人，一律不发 */
+    }catch(e){}
+    try{
+      var list = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+      if(!Array.isArray(list)) return false;
+      for(var i=0;i<list.length;i++){
+        var x = list[i];
+        if(x && String(x.key || x.name) === String(k)) return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function msgsKey(k){ return 'wechat_msgs_'+k; }
   function pushMsg(d, m){
+    if(!dreamLive(d)) return;
     m.ts = Date.now();
-    if(window.__chat && window.__chat.push){ try{ window.__chat.push(m); return; }catch(e){} }
+    /* v68：只有「当前打开的这个聊天」就是收信人时才走页面内的 push，
+       否则会把这个人的消息塞进另一个人的聊天窗口（用户反馈：通知说 Charles，点进去没有）。 */
+    var openKey = (window.__chat && window.__chat.key) ? String(window.__chat.key) : '';
+    if(openKey && openKey === String(d.key || '')){
+      try{ window.__chat.push(m); }catch(e){}
+      try{ if(window.__chat.flush) window.__chat.flush(); }catch(e2){}
+      return;
+    }
     try{
       var arr=JSON.parse(localStorage.getItem(msgsKey(d.key))||'[]');
       if(!Array.isArray(arr)) arr=[];
@@ -94,6 +143,7 @@
   /* 卡片统一出口：聊天页开着且就是这个人 → 直接进列表；否则写进队列/记录。
      无论走哪条路，落地前都先过 WCCMsg.build，字段与「我发的卡」一致。 */
   function sendCard(d, card, label){
+    if(!dreamLive(d)) return null;
     try{
       if(window.WCCMsg) card = WCCMsg.build(card);
       else if(!card.ts) card.ts = Date.now();
@@ -169,6 +219,7 @@
     }catch(e){ return false; }
   }
   function banner(d, text, act){
+    if(!dreamLive(d)) return;
     if(!alive('notify', true)) return;
     /* 后台：系统通知（页面里的横幅看不见，画了也没用） */
     if(document.visibilityState === 'hidden' || document.hidden){
@@ -378,6 +429,29 @@
     var settled=false;
     var finish=function(src){ if(settled) return; settled=true; done(src || ''); };
     setTimeout(function(){ finish(''); }, 10000);
+    /* v53：App 内先走原生截图（WebView 里 getDisplayMedia 必然失败，以前就卡在这里报「没权限」）
+       原生回的是整屏 JPEG，体积偏大，先缩到宽 720 再塞进聊天记录，免得撑爆 localStorage。 */
+    try{
+      if(window.WCCNative && typeof WCCNative.capture === 'function'){
+        var nat=WCCNative.capture();
+        if(nat && String(nat).indexOf('data:image')===0){
+          var im=new Image();
+          im.onload=function(){
+            try{
+              var s=Math.min(1, 720/Math.max(1, im.width));
+              if(s>=1){ finish(nat); return; }
+              var c2=document.createElement('canvas');
+              c2.width=Math.round(im.width*s); c2.height=Math.round(im.height*s);
+              c2.getContext('2d').drawImage(im,0,0,c2.width,c2.height);
+              finish(c2.toDataURL('image/jpeg',0.78));
+            }catch(e1){ finish(nat); }
+          };
+          im.onerror=function(){ finish(nat); };
+          im.src=nat;
+          return;
+        }
+      }
+    }catch(e0){}
     try{
       if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
         navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio:false }).then(function(stream){
@@ -424,6 +498,14 @@
   function checkOverlay(d, mode){
     if(window.WCCFeatures && !WCCFeatures.on('check')) return;
     mode = mode || 'check';
+    /* v90（BUG-11：凌晨照样跳「在等你回话」的查岗弹窗）：
+       查岗 / 喝水这类主动打扰只在 08:00–23:00 之间弹；
+       sleep（催睡）本身就是夜间提醒，不受这个时间窗限制。 */
+    try{
+      var _h = dreamHour();
+      if(mode !== 'sleep' && (_h >= 23 || _h < 8)) return;
+    }catch(e){}
+
     var cfg = {
       check: {
         title: '「' + d.name + '」在等你回话',
@@ -501,9 +583,9 @@
           captureScreen(function(src){
             /* 只发真实截图：拿不到就说明原因，不拿合成图糊弄 */
             if(!src){
-              pushMsg(d, {type:'text', side:'out', text:'【截图报备】截图没成功——浏览器没给屏幕权限，我不拿假图糊弄你。'});
+              pushMsg(d, {type:'text', side:'out', text:'【截图报备】截图没成功——这次没抓到画面，等会儿我再试一次。'});
               try{ localStorage.setItem(UAT, String(Date.now())); }catch(err){}
-              toastMini('没拿到屏幕权限，截图没发出去');
+              toastMini('这次没抓到画面，稍后再试');
               goChat();
               return;
             }
@@ -570,6 +652,7 @@
     }catch(e){}
   }  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function sysNotify(d, text){
+    if(!dreamLive(d)) return;
     /* 第40轮定向修复：
        a) 原来这里用 overlay(悬浮层) 当开关，默认是关的，所以「新消息通知」开着也永远不弹；
           改成认真正的「新消息通知」开关 wcc_settings_v1.notify（默认开）。
@@ -579,10 +662,23 @@
     try{
       var N = window.WCCNative;
       if(N && N.native && N.notify && N.notify.post){
+        /* 第53轮：先把梦角头像交给原生，通知的大图标就是他的脸 */
+        try{ if(N.notify.avatar && d.avatar) N.notify.avatar(String(d.key||'dream'), String(d.avatar)); }catch(e0){}
         var r = N.notify.post('「'+d.name+'」', text, {
           tag:'wcc-'+(d.key||'m'), url:'chat.html', silent: !alive('sound', true)
         });
         if(r === 'native') return;
+        /* 【v90 修 G4】r 为 'native-toast' 表示原生 Notifier.post 返回了 false：
+           系统通知被关掉 / POST_NOTIFICATIONS 没授予。以前这里直接往下掉到
+           「浏览器 Notification」分支——WebView 里恒无权限 → 整条提醒彻底消失，
+           用户的感觉就是「我的系统通知没了」。
+           现在改成：原生失败了也一定给出 App 内可感知的横幅，并且不再重复打扰。 */
+        try{
+          if(r === 'native-toast' && window.WCCInteract && WCCInteract.banner){
+            WCCInteract.banner(text, { kind:'msg', from:(d.key||''), name:d.name });
+          }
+        }catch(e2){}
+        return;
       }
     }catch(e){}
     try{
@@ -649,19 +745,62 @@
   }
 
   /* ---------- 概率窗口 ---------- */
-  /* 梦角从他的互动字卡库里挑一张，做成「拍一拍」式的系统提示，而不是当消息发出去 */
+  /* 梦角从他的互动字卡库里挑一张，做成「拍一拍」式的系统提示，而不是当消息发出去
+     v56：拍一拍回复不再只有 3 句写死的话：
+       ① 先从他自己的「拍一拍回应」字卡里抽（这些字卡你能改、能翻译）；
+       ② 没有再退到你自定义的拍一拍列表；
+       ③ 最后才是兜底句池（10 句，且排重，不连着重复同一句）。 */
+  var PAT_LAST = '';
+  var PAT_FALLBACK = [
+    '我摸了摸他的发梢',
+    '我拍了拍他的肩膀',
+    '我戳了戳他的脸颊',
+    '我扯了扯他的袖口',
+    '我把下巴搁在他肩上',
+    '我用指尖碰了碰他的手背',
+    '我从背后抱住他，晃了晃',
+    '我揉乱了他的头发',
+    '我把他的围巾往上拉了拉',
+    '我踮脚弹了下他的额头'
+  ];
   function patAction(d){
     if(window.WCCFeatures && !WCCFeatures.on('pat')) return false;
+    var s = '';
+    /* ① 他的「拍一拍回应」字卡（可编辑 + 可翻译） */
+    try{
+      var C = window.CardCore;
+      if(C && C.interactPool && C.pickOne){
+        var pool = C.interactPool('pat', { charId: d.roleId || d.cid || d.key || d.name, charName: d.name });
+        if(pool && pool.length){
+          var card = C.pickOne({ subs:['touch','reply_pat','pat'], cats:['interact'], avoidRecentMs: 20*60*1000,
+                                 ctx:{ meName:'我', charName:d.name, charId:d.roleId || d.cid || d.key || d.name } });
+          if(card){
+            var r = C.render(card, { meName:'我', charName:d.name, charId:d.roleId || d.cid || d.key || d.name });
+            if(r && r.text) s = String(r.text).trim();
+            if(s && C.rememberTr) { /* 记账已由 pickOne 内部完成 */ }
+          }
+        }
+      }
+    }catch(e){}
+    /* ② 你自定义的拍一拍动作列表 */
     var list=[];
-    try{ if(window.WCCPat && WCCPat.get){ var got=WCCPat.get('dream', d.key || d.name); if(got && got.list) list=got.list; } }catch(e){}
-    if(!list.length) list=['我摸了摸他的发梢','我拍了拍他的肩膀','我戳了戳他的脸颊'];
-    var raw=String(list[Math.floor(Math.random()*list.length)]||'').trim();
-    if(!raw) return false;
-    var s=raw.replace(/^我/, '「'+d.name+'」').replace(/他|她|TA|ta/g,'你');
-    if(s.indexOf('「'+d.name+'」')!==0) s='「'+d.name+'」'+s;
-    pushMsg(d, {type:'interact', side:'in', act:'pat', card:true, text:s});
-    banner(d, s);
-    sysNotify(d, s);
+    if(!s){
+      try{ if(window.WCCPat && WCCPat.get){ var got=WCCPat.get('dream', d.key || d.name); if(got && got.list) list=got.list; } }catch(e){}
+      if(list.length){
+        var avail = list.filter(function(t){ return String(t).trim() !== PAT_LAST; });
+        if(!avail.length) avail = list;
+        s = String(avail[Math.floor(Math.random()*avail.length)] || '').trim();
+      }
+    }
+    /* v68：原来这里还有一层 10 句写死的拍一拍兜底（「我摸了摸他的发梢」等），
+       同属库外造词，一并删掉。抽不到卡就只做动作、不留话。 */
+    if(!s) return false;
+    PAT_LAST = s;
+    var out=s.replace(/^我/, '「'+d.name+'」').replace(/他|她|TA|ta/g,'你');
+    if(out.indexOf('「'+d.name+'」')!==0 && !/^「/.test(out)) out='「'+d.name+'」'+out;
+    pushMsg(d, {type:'interact', side:'in', act:'pat', card:true, text:out});
+    banner(d, out);
+    sysNotify(d, out);
     return true;
   }
   /* 在线歌单推荐：只带歌名/歌手，点进去由 music.html 在线检索并播放完整版。
@@ -705,34 +844,51 @@
              gdId: s.lid || s.bvid || '', gdSource: src, bvid: s.bvid || '',
              lyricId: s.lid || '' };
   }
-  /* 从字卡库里取一张（chat.html 的 CardCore）；取不到就退回一句普通文本 */
-  function libCard(d, mood){
+  /* 从字卡库里取一张（chat.html 的 CardCore）；取不到就退回一句普通文本
+     v56：改成走 CardCore.pickOne —— 按权重抽、先踢掉最近发过的、抽完记账。
+     以前是 Math.random() 纯随机 + 不排重，这就是「翻来覆去那几张」的根因。 */
+  function libCard(d, mood, opt){
+    opt = opt || {};
     try{
       var C=window.CardCore;
       if(!C) return null;
-      var list=(C.cards && C.cards()) || (C.all && C.all()) || [];
-      if(!list.length) return null;
-      var safe=list.filter(function(c){ return c && (c.type==='text'||c.type==='voice'||c.type==='sticker'); });
-      if(mood) {
-        var m=safe.filter(function(c){ return c.mood===mood; });
-        if(m.length) safe=m;
+      var ctx = { meName:'我', charName:d.name, charId:d.roleId || d.cid || d.key || d.name,
+                  msg: opt.msg || '', hour: new Date().getHours(), lang: (window.dream && dream.lang) || 'zh' };
+      var one = null;
+      if(C.pickOne){
+        one = C.pickOne({
+          cats: opt.cats || ['general','emotion','role','world','interact'],
+          subs: opt.subs || null,
+          mood: mood || null,
+          avoidRecentMs: (opt.avoidRecentMs == null) ? 15*60*1000 : opt.avoidRecentMs,
+          ctx: ctx
+        });
       }
-      if(!safe.length) return null;
-      var one=safe[Math.floor(Math.random()*safe.length)];
-      if(C.render) { var r=C.render(one,{meName:'我',charName:d.name}); if(r) return r; }
-      return one.type==='text' ? {type:'text', text:one.text||''} : null;
+      if(!one){
+        var list=(C.cards && C.cards()) || [];
+        var safe=list.filter(function(c){ return c && (c.type==='text'||c.type==='voice'||c.type==='sticker'); });
+        if(mood){ var m=safe.filter(function(c){ return c.mood===mood; }); if(m.length) safe=m; }
+        if(!safe.length) return null;
+        one=safe[Math.floor(Math.random()*safe.length)];
+      }
+      if(C.render) { var r=C.render(one, ctx); if(r){ r.__card = one; return r; } }
+      return one.type==='text' ? {type:'text', text:one.text||'', __card:one} : null;
     }catch(e){ return null; }
   }
-  /* 梦角主动发一张字卡：走消息列表，不是字卡库面板 */
+  /* 梦角主动发一张字卡：走消息列表，不是字卡库面板
+     v56：主动类字卡（interact/pro_action）要真的触发互动动作，而不是只发一句话 */
   function cardAction(d){
-    var r=libCard(d, 'warm');
+    var r=null;
+    try{ r = libCard(d, null, { cats:['general','emotion','role','world'], avoidRecentMs: 20*60*1000 }); }catch(e){}
     if(!r || !r.text){ return false; }
-    pushMsg(d, {type:'text', side:'in', text:r.text, cardId:r.cardId, cat:r.cat, sub:r.sub});
-    banner(d, r.text);
+    pushMsg(d, {type: r.type==='voice'?'voice':'text', side:'in', text:r.text,
+                trans: r.type==='voice'? r.text : '', dur: r.dur,
+                cardId:r.cardId, cat:r.cat, sub:r.sub});
+    banner(d, r.type==='voice' ? ('[语音] '+r.text) : r.text);
     sysNotify(d, r.text);
     return true;
   }
-  var STICKERS=['🐱','🌙','🍊','🌿','☕','🫧','🌧️','🐾','🧣','🍊'];
+  var STICKERS=['🐱','🌙','🍊','🌿','☕','🫧','🌧️','🐾','🧣','🌻'];
   function stickerAction(d){
     var e=STICKERS[Math.floor(Math.random()*STICKERS.length)];
     pushMsg(d, {type:'sticker', side:'in', sticker:{emoji:e, label:''}});
@@ -740,13 +896,31 @@
     return true;
   }
   function vmsgAction(d){
-    var lines=['嗯，我在。','你先忙，我不打扰。','刚才想说什么，忘了。','听见了，别急。','早点回来。'];
-    var t=lines[Math.floor(Math.random()*lines.length)];
+    /* v56：优先从字卡库抽「语音」类型的卡（可编辑、可翻译），抽不到才用兜底句池 */
+    var t = '';
+    try{
+      var C = window.CardCore;
+      if(C && C.pickOne){
+        var card = C.pickOne({ cats:['general','emotion','role','interact'], types:['voice'],
+                               avoidRecentMs: 20*60*1000,
+                               ctx:{ meName:'我', charName:d.name, charId:d.roleId || d.cid || d.key || d.name } });
+        if(card){
+          var r = C.render(card, { meName:'我', charName:d.name, charId:d.roleId || d.cid || d.key || d.name });
+          if(r && r.text) t = String(r.text).trim();
+        }
+      }
+    }catch(e){}
+    /* v68（用户：字卡删完了还有语音卡冒出来）：这里原来有一套写死的 5 句兜底，
+       '早点回来。' '嗯，我在。' 就是从这里出来的 —— 库外的话，删掉。
+       抽不到语音字卡就不发这条语音，改成没有任何输出。 */
+    if(!t) return false;
+    VMSG_LAST = t;
     pushMsg(d, {type:'voice', side:'in', text:t, trans:t, dur:Math.max(1, Math.round(t.length/5))});
     banner(d, '[语音] '+t);
     sysNotify(d, t);
     return true;
   }
+  var VMSG_LAST = '';
 
   /* 取我上一条说过的话（捡取原话 / 复述用） */
   function lastUserText(d){
@@ -798,7 +972,11 @@
         sysNotify(d, '通过了你的好友申请。');
         return true;
       }
-      if(kind === 'block'){
+      /* v78：以前 kind='block' 实际做的是「删除好友」，和设置里的名字「拉黑」对不上，
+         所以永远只能看到「被删」，从来没见过「被拉黑」。现在拆成两件事：
+           del   = 对方把你删了（要重新发朋友验证）
+           block = 对方把你拉黑（消息一律拒收，可申请解除） */
+      if(kind === 'del'){
         if(rel.deletedByPeer) return false;
         rel.deletedByPeer = true;
         localStorage.setItem(k, JSON.stringify(rel));
@@ -807,7 +985,23 @@
         sysNotify(d, '对方开启了朋友验证。');
         return true;
       }
+      if(kind === 'block'){
+        if(rel.blockedByPeer) return false;
+        rel.blockedByPeer = true;
+        localStorage.setItem(k, JSON.stringify(rel));
+        pushMsg(d, {type:'sys', text: '你已被 ' + d.name + ' 拉黑，消息会被拒收。'});
+        banner(d, '把你拉黑了');
+        sysNotify(d, '你已被拉黑。');
+        return true;
+      }
       if(kind === 'unblock'){
+        if(rel.blockedByPeer){
+          rel.blockedByPeer = false;
+          localStorage.setItem(k, JSON.stringify(rel));
+          pushMsg(d, {type:'sys', text: d.name + ' 把你移出黑名单了。'});
+          banner(d, '把你移出黑名单了');
+          return true;
+        }
         if(!rel.deletedByPeer) return false;
         rel.deletedByPeer = false;
         localStorage.setItem(k, JSON.stringify(rel));
@@ -819,20 +1013,86 @@
     return false;
   }
 
+  /* ============================================================
+     v62：他主动说的话，一律从「主动互动字卡」（cat=proact）里取
+     ------------------------------------------------------------
+     用户原话：「我字卡都删完了还有这样的回复」「翻来覆去就那几句」。
+     真实原因就是本文件 EVENTS 里写死的 txt 和 burstExtra 里写死的 5 句。
+     现在：事件 key → 主动互动事件（pro.talk / pro.care / pro.call…）→ 取一张卡；
+     取不到就返回空，这一条不发（互动/来电本身照常发生）。
+     ============================================================ */
+  var PRO_EVT = {
+    idle:'pro.talk', care:'pro.care', feel:'pro.feel', shop:'pro.shop', ticket:'pro.ticket',
+    ride:'pro.food', room:'pro.room', tarot:'pro.feel', listen:'pro.listen', watch:'pro.watch',
+    call:'pro.call', video:'pro.video', letter:'pro.letter', moments:'pro.moments',
+    redpack:'pro.money', gift:'pro.gift', food:'pro.food', callcard:'pro.call',
+    pat:'pro.pat', pickup:'pro.talk', repeat:'pro.talk'
+  };
+  /* 这些事件必须有一句话才能算发生过；没有卡就当这次没发生，不硬造一句 */
+  var TXT_REQUIRED = { idle:1, care:1, feel:1, shop:1, ticket:1, ride:1, room:1, tarot:1,
+                       listen:1, watch:1, letter:1, moments:1, callcard:1, pickup:1, repeat:1 };
+  function proLine(key, d){
+    try{
+      if(!window.CardCore || !CardCore.iePick) return '';
+      var evt = PRO_EVT[key];
+      if(!evt) return '';
+      var c = CardCore.iePick(evt, { meName:'我', charName:(d && d.name) || '', msg:'' });
+      if(!c || !c.text) return '';
+      var txt = String(c.text);
+      var lang=''; try{ lang = (window.dream && window.dream.lang) || ''; }catch(e){}
+      if(lang && lang !== 'zh'){
+        /* v89（与 chat.html 的 judgeTrOK 同一把尺子）：
+           原来写的是 `c.tr[lang] || c.tr['en']` —— 目标语种没译文就直接拿英文顶上，
+           于是「选俄语」的梦角主动消息变成一句 Good morning.；
+           而且旧译文缓存里可能存着被旧版闸门放过的中文残句，也要一并拦住。 */
+        var _hasKana = function(s){ return /[\u3040-\u309F\u30A0-\u30FF]/.test(s); };
+        var _hasHangul = function(s){ return /[\uAC00-\uD7AF]/.test(s); };
+        /* 只收「简体中文独有」的字；着/要/暖/累/点 等在日语里也常用，不能算中文标志 */
+        var _zhOnly = /[们吗么这谁呢吧啊过还给让从对说觉馋凉饭伞门钱样时应车见听话爱动电头买卖边题请谢认识讲语课读书很]/;
+        var _ok = function(s, L){
+          if(!s) return false;
+          if(L === 'ja') return _hasKana(s) ? !_zhOnly.test(s) : false;
+          if(L === 'ko') return _hasHangul(s);
+          return !/[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/.test(s);
+        };
+        var _cand = (c.tr && _ok(c.tr[lang], lang)) ? c.tr[lang] : '';
+        if(!_cand && CardCore.translateEx){
+          var tx = CardCore.translateEx(txt, lang, c.mood || 'neutral');
+          if(tx && tx.text && tx.source !== 'loose' && _ok(tx.text, lang)) _cand = tx.text;
+        }
+        if(!_cand && CardCore.translateEx){
+          /* 整句库/词典都没命中 → 允许 loose（7 语齐全的口语意译），但仍要过语言尺 */
+          var tx2 = CardCore.translateEx(txt, lang, c.mood || 'neutral');
+          if(tx2 && tx2.text && _ok(tx2.text, lang)) _cand = tx2.text;
+        }
+        /* 真的翻不出来：宁可发中文原文，也绝不冒充成英文 */
+        if(_cand) txt = _cand;
+      }
+      return txt;
+    }catch(e){ return ''; }
+  }
+
   function fire(d, ev){
     /* 第26轮：功能开关在事件真正落地前再复核一次。
        此前只有 tick() 做了门控，设置页的「测试」按钮（WCCInteract.test）和手动
        fire(k) 都能绕开关掉的项，用户看到的就是「关掉了还会来」。
        放在最前面，check/pat 等副作用事件同样受控；返回 false 时调用方不占每日上限。 */
     if(ev && ev.k && !featAllOn(ev.k)) return false;
+    /* v84：梦里人已经被删掉了，任何主动事件都不落地 */
+    if(!dreamLive(d)) return false;
+    /* v62：把「写死的那句话」换成字卡库里的一句话；库里没有 → 空 */
+    if(ev && ev.k){
+      var _t = proLine(ev.k, d);
+      ev = { k: ev.k, act: ev.act, txt: _t };
+      if(!_t && TXT_REQUIRED[ev.k]) return false;
+    }
     if(ev.k==='check'){ checkOverlay(d); return; }
     if(ev.k==='pat'){ return patAction(d); }
     if(ev.k==='pickup' || ev.k==='repeat'){
-      var u = lastUserText(d);
-      if(!u) return false;
-      var one = u.length > 24 ? u.slice(0, 24) + '…' : u;
-      var t = ev.k==='pickup' ? ('你之前说过「' + one + '」。我一直记着。')
-                              : ('「' + one + '」——你当时是这么说的，我学得像不像。');
+      /* v62：不再用「你之前说过『…』我一直记着」这种拼接模板造句子，
+         直接用字卡库里那句话（绑在 pro.talk 上的卡）。 */
+      var t = ev.txt;
+      if(!t) return false;
       pushMsg(d, {type:'text', side:'in', text:t});
       banner(d, t); sysNotify(d, t);
       return true;
@@ -844,12 +1104,14 @@
       return false;
     }
     if(ev.k==='callcard'){
-      var cl = pickOne(['刚才没说完的那句，我补上：别一个人扛。','挂了电话还在想你说的那句。','通话的时候想说的，忘了说：早点睡。']);
+      /* v62：这句话也来自「主动互动字卡 → 主动打语音电话」那一组，不再写死三句 */
+      var cl = ev.txt || proLine('callcard', d);
+      if(!cl) return false;
       pushMsg(d, {type:'text', side:'in', text:cl});
       banner(d, cl); sysNotify(d, cl);
       return true;
     }
-    if(ev.k==='readd' || ev.k==='block' || ev.k==='unblock'){ return relAction(d, ev.k); }
+    if(ev.k==='readd' || ev.k==='del' || ev.k==='block' || ev.k==='unblock'){ return relAction(d, ev.k); }
     if(ev.k==='card'){ return cardAction(d); }
     if(ev.k==='sticker'){ return stickerAction(d); }
     if(ev.k==='vmsg'){ return vmsgAction(d); }
@@ -858,9 +1120,9 @@
       banner(d, ev.txt); sysNotify(d, ev.txt); return true;
     }
     if(ev.k==='feel'){
-      /* 一起听感想：若本地有最近播放，就带歌名，否则说通用一句 */
-      var last=rd('wcc_music_last',null);
-      var t = (last && last.title) ? ('刚听完《'+last.title+'》。'+ev.txt) : ev.txt;
+      /* v62：不再拼「刚听完《歌名》。+写死的那句」，直接用字卡库里那张卡 */
+      var t = ev.txt;
+      if(!t) return false;
       pushMsg(d, {type:'text', side:'in', text:t});
       banner(d, t); sysNotify(d, t); return true;
     }
@@ -893,34 +1155,40 @@
     if(ev.k==='listen'){
       var song = songFor(d);
       try{ localStorage.setItem('wcc_music_open', JSON.stringify(song)); }catch(e){}
-      return goAct(d, 'listen', '一起听《' + song.title + '》吧，我开好房间了。', {song:song});
+      return goAct(d, 'listen', ev.txt || ('一起听《' + song.title + '》吧，我开好房间了。'), {song:song});
     }
     if(ev.k==='watch'){
       var title = pickOne(WATCH_LIST);
-      return goAct(d, 'watch', '一起看《' + title + '》？我这边房间已经开好了。', {title:title});
+      return goAct(d, 'watch', ev.txt || ('一起看《' + title + '》？我这边房间已经开好了。'), {title:title});
     }
     if(ev.k==='redpack'){
-      /* 梦角侧红包：必须是真卡片，字段和我发红包时完全一致 */
+      /* 梦角侧红包：必须是真卡片，字段和我发红包时完全一致
+         v62：留言从字卡库「收到红包 → 他发红包时附的留言」取，没写就不留言 */
       var rp = [52, 66, 88.88, 131.4, 200][Math.floor(Math.random()*5)];
-      var rpTitle = pickOne(['给你的，收一下。','今天也顺顺利利。','不多，买点想吃的。','别嫌少。','收着，图个吉利。']);
+      var rpTitle = '';
+      try{ if(window.CardCore && CardCore.iePick){ var _rc = CardCore.iePick('money.packet_note',{meName:'我',charName:(d&&d.name)||''}); if(_rc&&_rc.text) rpTitle = String(_rc.text); } }catch(e){}
       sendCard(d, { type:'redpacket', side:'in', amount:Number(rp).toFixed(2), title:rpTitle,
         status:'待领取', note:'', sentAt:Date.now() }, '微信红包');
-      banner(d, '[红包] ' + rpTitle); sysNotify(d, '[红包] ' + rpTitle);
+      banner(d, '[红包] ' + (rpTitle || '')); sysNotify(d, '[红包] ' + (rpTitle || '给你发了个红包'));
       return;
     }
     if(ev.k==='transfer'){
       var amt = [200, 520, 888, 1314][Math.floor(Math.random()*4)];
-      var tNote = pickOne(['零花钱，别省着。','这个月的生活费，收好。','看到喜欢的就买。','不用还。','先拿着，不够再说。']);
+      /* v62：转账附言同样来自字卡库「他转账时附的留言」，没写就不写附言 */
+      var tNote = '';
+      try{ if(window.CardCore && CardCore.iePick){ var _tc = CardCore.iePick('money.transfer_note',{meName:'我',charName:(d&&d.name)||''}); if(_tc&&_tc.text) tNote = String(_tc.text); } }catch(e){}
       sendCard(d, { type:'transfer', side:'in', amount:Number(amt).toFixed(2), note:tNote,
         status:'待收款', sentAt:Date.now() }, '转账');
-      banner(d, '[转账] ' + tNote); sysNotify(d, '[转账] ' + tNote);
+      banner(d, '[转账] ' + (tNote || '')); sysNotify(d, '[转账] ' + (tNote || '给你转了一笔'));
       return;
     }
     if(ev.k==='gift' || ev.k==='food'){
       var mode = ev.k==='food' ? 'takeout' : 'gift';
       /* 有商城模块时走它，卡片和订单能对上；没有就自己组一张同结构的卡 */
       if(window.WCCMall && WCCMall.dreamAct){
-        var got = WCCMall.dreamAct(mode, d);
+        /* 商品库万一抛错也不能把整条互动打断（会连礼物都发不出来），出错就走兜底 */
+        var got = null;
+        try{ got = WCCMall.dreamAct(mode, d); }catch(e0){ got = null; }
         if(got && got.item){
           var label = ev.k==='food' ? ('给你点了 ' + got.item.name) : ('送了你 ' + got.item.name);
           banner(d, label, {kind: mode==='takeout' ? 'takeout' : 'gift'});
@@ -943,15 +1211,27 @@
           return true;
         }
       }
+      /* 第54轮（用户：不要再从写死的几件里挑，他应该从商城上架商品和梦境礼物里选）：
+       这里的写死池只作「商品库彻底不可用」时的最后应急，不再当作正常来源；
+       顺手把最容易被吐槽的「一本旧书」拿掉，避免又落到同一件。 */
       var pool = mode==='takeout'
-        ? [['热汤面','一份热汤面，别又不吃。'],['小笼包','刚出笼的，趁热。'],['一杯热拿铁','给你点了杯热的，少糖。']]
-        : [['一条围巾','看到就想到你，买了。'],['一本旧书','扉页有句话很像你。'],['一只小夜灯','你怕黑，我记得。']];
-      var one = pickOne(pool);
+        ? [['热汤面','一份热汤面，别又不吃。'],['小笼包','刚出笼的，趁热。'],['一杯热拿铁','给你点了杯热的，少糖。'],
+           ['一份寿司','挑了你不讨厌的几样。'],['一碗甜汤','睡前喝，暖一点。'],['一份牛排','今天你该好好吃一顿。']]
+        : [['一条围巾','看到就想到你，买了。'],['一只小夜灯','你怕黑，我记得。'],
+           ['一束洋桔梗','路过花店，觉得像你。'],['一副耳机','你说想听得清楚一点。'],['一盒手写糖','甜的东西留给你。'],
+           ['一条项链','挑了很久，还是这个最像你。'],['一瓶香水','前调是雨后的味道。'],['一条手链','戴左手，离心跳近一点。'],
+           ['一只手袋','装得下你那些乱七八糟的小东西。'],['一块表','想让你知道，我一直在等。'],['一枚银戒','不贵，但只给你。']];
+      var lastGift = '';
+      try{ lastGift = localStorage.getItem('wcc_last_gift_' + (d.key||'d')) || ''; }catch(e){}
+      var cand = pool.filter(function(x){ return x[0] !== lastGift; });
+      if(!cand.length) cand = pool;
+      var one = pickOne(cand);
+      try{ localStorage.setItem('wcc_last_gift_' + (d.key||'d'), one[0]); }catch(e){}
       var etaAt = Date.now() + (mode==='takeout' ? 28 : 40) * 60000;
       var gcard = sendCard(d, { type:'gift', side:'in', mode:mode,
         title:(mode==='takeout' ? '给你点的外卖 · ' : '送给你 · ') + one[0],
         status:(mode==='takeout' ? '骑手已取餐 · 正在路上' : '待签收'),
-        note:one[1], img:'', pid:'', orderId:'', etaAt:etaAt,
+        note:((window.DreamLib && DreamLib.line(mode==='takeout'?'pro_care':'pro_gift')) || one[1]), img:'', pid:'', orderId:'', etaAt:etaAt,
         etaMin:(mode==='takeout' ? 28 : 40), fromDreamKey:d.key, fromDreamName:d.name }, mode==='takeout'?'外卖':'礼物');
       banner(d, mode==='takeout' ? ('给你点了 ' + one[0]) : ('送了你 ' + one[0]), {kind:mode==='takeout'?'takeout':'gift'});
       if(window.WCCPopup){
@@ -1003,14 +1283,29 @@
   function tick(){
     /* 第十九轮：后台也要跑 —— 用户要的就是「App 在后台时在设备上弹通知」 */
     if(window.__chat && window.__chat.busy && window.__chat.busy()) return;
-    /* 第二十一轮：他在睡觉，不主动发消息 */
+    /* v89（用户：主动闲聊好像被改没了）
+       机理：这里原来只要 WCCTimeSense.canReply() 为假，就整轮 return ——
+       一旦梦角那边是夜里（或时差把「他的白天」算成了我的夜里），
+       主动闲聊从头到尾一次都不会发生，看起来就是「功能被删了」。
+       现在改成降级：他在睡就只发「低频、短句」的那一小撮事件，其余照常跳过；
+       睡醒时间一到自然恢复全量。这样既不会半夜刷屏，也不会整天死寂。 */
+    var _sleepy = false;
     try{
       var _d = dream();
       if(!_d) return;                  /* 第二十四轮：没有梦角，不产生任何主动事件 */
-      if(window.WCCTimeSense && !WCCTimeSense.canReply(_d.key || _d.name)) return;
+      if(window.WCCTimeSense && !WCCTimeSense.canReply(_d.key || _d.name)) _sleepy = true;
     }catch(e){}
     var p=probs();
     if(!Object.keys(p).length) return;
+    /* 睡眠时段：只保留「轻度」主动行为，概率砍到四成，重事件一律不发 */
+    var SLEEPY_OK = { idle:1, care:1, feel:1, vmsg:1, moments:1, sense:1, letter:1, card:1 };
+    if(_sleepy){
+      p = Object.assign({}, p);
+      Object.keys(p).forEach(function(k){
+        if(!SLEEPY_OK[k]) { p[k] = 0; return; }
+        p[k] = Math.max(1, Math.round(Number(p[k] || 0) * 0.4));
+      });
+    }
 
     /* 1) 各自独立命中的键（第26条：功能开关关掉的项直接跳过，不参与掷骰） */
     var hitKeys={};
@@ -1046,25 +1341,66 @@
     var _td = dream(); if(!_td) return;
     var ok = fire(_td, ev);
     if(ok !== false && window.WCCProb) WCCProb.bumpDaily(key);
+    /* v89（用户：主动闲聊好像被改没了 / 一次糊一屏）
+       机理：主动消息有两条独立通路 —— 本文件的 tick() 与 chat.html 的 initIdleTalk()。
+       两边各自跑各自的定时器，互相不知道对方刚说过话：有时整段时间两条都不响
+       （看起来「功能被删了」），有时几乎同时各发一条（看起来「一次糊一屏」）。
+       现在统一到同一个节流键 wcc_proact_at_<梦角>：任何一条通路真正发出消息，
+       就把时间戳写进去，另一条在冷却窗内自动让路。 */
+    if(ok !== false){
+      try{
+        localStorage.setItem('wcc_proact_at_' + (_td.key || _td.name || 'd'), String(Date.now()));
+      }catch(e){}
+    }
 
-    /* 4) 一次连发：按「一次连发条数」追加几条，间隔 1.4–2.6 秒，像真的在连着发 */
-    var burst = Math.max(1, Math.min(10, Math.round(Number(p.burst) || 1)));
-    if(burst > 1) burstExtra(_td, key, burst - 1);
+    /* 4) 一次连发：间隔 1.4–2.6 秒，像真的在连着发
+       v89.1（用户：一次性发多条消息被改没了）
+        以前这里只看 p.burst，而 prob-defaults 里 burst 默认是 1，
+        于是「1..burst 之间取条数」永远只能取到 1 —— 连发等于不存在。
+        现在和 chat.html 的 initIdleTalk 统一成两个旋钮：
+          burst_p = 这次要不要连发（%，默认 55，对应 V3 表10-1 第2项）
+          burst   = 连发时最多几条（默认 3）
+        算法一致：2 条最常见，3 条次之，不会一次糊一屏。 */
+    var _bMax = Math.max(1, Math.min(10, Math.round(Number(p.burst) || 3)));
+    var _bP = Number(p.burst_p);
+    if(!isFinite(_bP)) _bP = 55;
+    _bP = Math.max(0, Math.min(100, _bP));
+    var _bN = 1;
+    if(_bMax > 1 && Math.random() * 100 < _bP){
+      var _br = Math.random();
+      if(_bMax <= 2) _bN = 2;
+      else if(_bMax === 3) _bN = _br < 0.62 ? 2 : 3;
+      else _bN = _br < 0.55 ? 2 : (_br < 0.85 ? 3 : Math.min(_bMax, 4));
+      _bN = Math.max(2, Math.min(_bMax, _bN));
+    }
+    if(_bN > 1) burstExtra(_td, key, _bN - 1);
   }
   /* 连发只补「说话类」事件；卡片（红包/转账/礼物…）不重复发，避免一次刷一堆卡 */
   var BURST_OK = { idle:1, feel:1, care:1, pickup:1, repeat:1, callcard:1, shop:1, ticket:1, ride:1 };
   function burstExtra(d, key, n){
     if(!BURST_OK[key] || n <= 0) return;
-    var pool = EVENTS.filter(function(x){ return x.k === key && x.txt; });
+    /* v62：连发也是从字卡库继续取卡，不再发那 5 句写死的「还有，别熬夜。」「……说完了。」
+       v89：① 同一次连发不许抽出重复的一句（以前纯随机，常常连发两条一模一样的话）；
+            ② 连发的第 2 条起也要走系统通知，以前只有首条通知，
+               锁屏状态下只看得到一句，剩下的悄悄躺在会话里；
+            ③ 取不到卡就跳过这一条，不再用写死句子硬凑。 */
+    var used = {};
+    var lastAt = 0;
     for(var i=0;i<n;i++){
       (function(i){
         setTimeout(function(){
           try{
-            var pick = pool.length ? pool[Math.floor(Math.random()*pool.length)] : null;
-            var base = pick ? pick.txt : '';
-            var extra = ['还有，别熬夜。','……说完了。','你在忙就当我没说。','看到回我一句。','算了，我先不说这个。'][i % 5];
-            var text = base && i === 0 ? base : extra;
+            if(!dreamLive(d)) return;
+            var text = '';
+            for(var t=0; t<4; t++){
+              var cand = proLine(key, d);
+              if(cand && !used[cand]) { text = cand; break; }
+            }
+            if(!text) return;
+            used[text] = 1;
             pushMsg(d, {type:'text', side:'in', text: text});
+            banner(d, text);
+            sysNotify(d, text);
           }catch(e){}
         }, 1400 + i * 1200 + Math.random()*600);
       })(i);
