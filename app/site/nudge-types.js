@@ -104,11 +104,25 @@
   /* 权限诊断：说明「该浏览器不支持」到指的是哪一件事 */
   function diagnose() {
     var r = { inPageOk: true, notify: 'unknown', persist: 'unknown', overlay: 'page-only', notes: [] };
-    try {
-      r.notify = ('Notification' in window) ? Notification.permission : 'unsupported';
-    } catch (e) { r.notify = 'unsupported'; }
+    /* v75：App 原生壳自己发系统通知，跟 WebView 的 Notification 接口没关系，
+       原来一律判成 unsupported，用户就被告诉「内核不支持」——错的。 */
+    var _nat = null;
+    try { _nat = window.WCCNative; } catch (e0) {}
+    var _inApp = !!(window.WCC_APP && window.WCC_APP.native) || !!(document.documentElement.getAttribute('data-native') === '1');
+    if (_nat && _nat.native) {
+      var _st = 'default';
+      try { _st = String((_nat.notify && _nat.notify.state && _nat.notify.state()) || 'default'); } catch (e1) {}
+      r.notify = _st === 'off' ? 'default' : _st;
+      r.inApp = true;
+    } else {
+      try {
+        r.notify = ('Notification' in window) ? Notification.permission : 'unsupported';
+      } catch (e) { r.notify = 'unsupported'; }
+    }
 
-    if (r.notify === 'unsupported') {
+    if (r.inApp) {
+      r.notes.push('当前在 App 内，系统通知由 App 原生通道发出（不经过 WebView 的 Notification 接口），所以这里不会显示「内核不支持」。收不到就检查系统设置里「梦境字卡」的通知权限。');
+    } else if (r.notify === 'unsupported') {
       r.notes.push('这个浏览器内核不提供系统通知接口（常见于部分 App 内置 WebView），所以只能弹页面内横幅——横幅本身是能用的，与「悬浮窗权限」无关。');
     } else if (r.notify === 'denied') {
       r.notes.push('系统通知权限被拒绝过。要在浏览器/App 的网站设置里手动改回「允许」，网页无法再次弹窗申请。');
@@ -119,9 +133,9 @@
     }
 
     try {
-      r.standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      r.standalone = r.inApp || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
         (navigator.standalone === true);
-    } catch (e) { r.standalone = false; }
+    } catch (e) { r.standalone = !!r.inApp; }
 
     if (!r.standalone) {
       r.notes.push('当前是浏览器标签页。想让它更像 App（图标、全屏、后台更稳），用「添加到主屏幕」打开。');

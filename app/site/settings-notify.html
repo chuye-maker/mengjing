@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>新消息通知</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M16 8a5 5 0 00-5 5v4l-2 3h14l-2-3v-4a5 5 0 00-5-5z' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
 <script src="nudge-types.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -107,8 +107,18 @@
     </section>
 
     <section class="sec">
-      <h3>为什么提示「该浏览器不支持」</h3>
+      <h3>通知自检 <em>收不到时先看这里</em></h3>
       <div class="hintbar" id="diagBox">正在检查…</div>
+      <div class="btnrow">
+        <button class="btn ghost" id="diagRun">重新自检</button>
+        <button class="btn ghost" id="trySysNoti">发一条真通知</button>
+      </div>
+      <div class="hintbar">「发一条真通知」会真的调用系统通知栏：如果手机顶部没有任何反应，说明是系统层面关掉了通知（不是 App 的问题），去手机「设置 → 应用 → 梦境 → 通知」打开即可。</div>
+    </section>
+
+    <section class="sec">
+      <h3>为什么提示「该浏览器不支持」</h3>
+      <div class="hintbar" id="diagBox2">正在检查…</div>
     </section>
 
     <section class="sec">
@@ -163,6 +173,8 @@
       }
     } catch(e){ t = ''; }
     $('#permHint').textContent = t;
+    var b2 = document.getElementById('diagBox2');
+    if(b2) b2.textContent = t;
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-sw]'), function(b){
     b.addEventListener('click', function(){
@@ -194,6 +206,49 @@
     if(Notification.permission === 'denied'){ toast('已被拒绝，需要去浏览器的网站设置里改'); return; }
     Notification.requestPermission().then(function(p){ paint(); toast('结果：' + p); });
   });
+
+  /* ---------- v90 新增：通知自检 ---------- */
+  function paintDiag(){
+    var box = document.getElementById('diagBox');
+    if(!box) return;
+    var nat = window.WCCNative;
+    var t = '';
+    if(nat && nat.native && nat.notify && nat.notify.diag){
+      var g = nat.notify.diag();
+      var why = {
+        ok: '权限正常，原生通道可用',
+        off: '「新消息通知」开关是关的，所以不发通知',
+        'system-denied': '手机系统把本应用的通知关掉了（最常见原因）',
+        'not-asked': '还没授权（Android 13+ 需要授予通知权限）',
+        unsupported: '系统内核不支持通知'
+      }[g.reason] || g.reason;
+      t = '开关：' + (g.on ? '开' : '关')
+        + '　权限：' + g.state
+        + '　结论：' + why;
+      if(g.lastFail) t += '（最近一次投递：原生返回 false）';
+      if(g.reason === 'system-denied' || g.reason === 'not-asked'){
+        t += '　→ 点上面「申请通知权限」；仍不行就去手机设置里手动打开本应用通知。';
+      }
+    } else if('Notification' in window){
+      t = '浏览器通知权限：' + Notification.permission + '（网页里只能弹横幅，系统通知需要装 App）';
+    } else {
+      t = '当前环境没有原生桥也没有浏览器通知：只会走页面内横幅。';
+    }
+    box.textContent = t;
+  }
+  var dr = document.getElementById('diagRun');
+  if(dr) dr.addEventListener('click', function(){ paintDiag(); toast('已重新自检'); });
+  var ts = document.getElementById('trySysNoti');
+  if(ts) ts.addEventListener('click', function(){
+    var nat = window.WCCNative;
+    if(!nat || !nat.native){ toast('只有在 App 里才能发系统通知'); return; }
+    if(!isOn('notify')){ toast('先把「新消息通知」打开'); return; }
+    var r = nat.notify.post('「梦境」通知测试', '看到这一条就说明系统通知正常', { tag:'wcc-selftest', count:false, float:false });
+    if(r === 'native') toast('已投递到系统通知栏，看手机顶部');
+    else { toast('投递失败：' + ((nat.notify.diag && nat.notify.diag().reason) || r)); }
+    paintDiag();
+  });
+  setTimeout(paintDiag, 60);
 
   /* 试运行：有 interact 就用真弹窗，没有就用本地演示 */
   function demoPop(kind){
@@ -420,16 +475,16 @@
 })();
 </script>
 <script src="global-call.js?v=16"></script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <script src="beautify.js?v=13"></script>
 <script src="nav.js?v=1"></script>
 <!-- 第二十轮：「试一条横幅 / 试查岗弹窗」要出真东西，不能只出演示小条。
      NO_TICK：不在设置页自动跑心跳。 -->
 <script>window.WCC_NO_TICK = 1;</script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="interact.js?v=20"></script>
+<script src="interact.js?v=91"></script>
 </body>
 </html>

@@ -153,28 +153,200 @@
     });
   }
   /* 消息横幅（重要：heads-up，锁屏/桌面都能看到） */
+  /* 第53轮（用户：弹窗里要显示有几条新消息，而不是只显示最新一条）：
+     同一个会话（tag）在 90 秒内连续来消息时，标题后面累加成「· N 条新消息」，
+     正文仍然是最后一条的内容——和微信的观感一致，又不会丢掉"到底堆了几条"。 */
+  var UNREAD = {};
+  function bumpUnread(tag) {
+    var now = Date.now();
+    var e = UNREAD[tag];
+    if (!e || now - e.t > 90000) { e = { n: 0, t: now }; UNREAD[tag] = e; }
+    e.n++; e.t = now;
+    return e.n;
+  }
+  function clearUnread(tag) {
+    if (tag) delete UNREAD[tag]; else UNREAD = {};
+  }
+
+  /* 跨桌面悬浮提醒（v53）：App 在后台/桌面上也能显示一条浮动提醒。
+     没开「显示在其他应用上层」权限时，原生会自己跳去授权页并返回 false，这里不报错。 */
+  function floatAlert(title, body) {
+    if (!native) return false;
+    return safe(function () {
+      if (typeof raw().floatWin !== 'function') return false;
+      return raw().floatWin(String(title || ''), String(body || '')) === true;
+    }, false) === true;
+  }
+
+  /* ---------- v90 新增：通知失效自检 + 一次性引导 ---------- */
+  var lastFail = '';
+  var lastFailAt = 0;
+  var GUIDE_KEY = 'wcc_notify_guide_v90';
+  /* 每会话只劝一次，避免每条消息都弹提示把用户烦死 */
+  function guideOnce() {
+    var seen = safe(function () { return sessionStorage.getItem(GUIDE_KEY); }, '');
+    if (seen) return false;
+    safe(function () { sessionStorage.setItem(GUIDE_KEY, '1'); }, null);
+    var st = permState();
+    var msg = st === 'denied'
+      ? '系统通知被关掉了，去「设置 → 新消息通知 → 申请通知权限」打开'
+      : '系统通知还没授权，去「设置 → 新消息通知」点一下申请';
+    setTimeout(function () { toast(msg); }, 600);
+    return true;
+  }
+  /* 给设置页用的自检结果：一条能直接告诉用户「为什么收不到」的字符串 */
+  function diag() {
+    var st = permState();
+    return {
+      native: native,
+      on: notifyOn(),
+      state: st,
+      lastFail: lastFail,
+      lastFailAt: lastFailAt,
+      reason: (!notifyOn() ? 'off'
+        : (st === 'granted' ? 'ok'
+          : (st === 'denied' ? 'system-denied'
+            : (st === 'default' ? 'not-asked' : 'unsupported'))))
+    };
+  }
+  /* 进 App 补一次通知授权：每会话只做一次，且只在「还没授权」时做。
+     授权成功后原生侧 areNotificationsEnabled() 变真，Notifier.post 才会真的发通知。 */
+  function ensure() {
+    if (!native) return 'unsupported';
+    if (!notifyOn()) return 'off';
+    var st = permState();
+    if (st === 'granted') return 'granted';
+    var k = 'wcc_notify_ens_v90';
+    if (safe(function () { return sessionStorage.getItem(k); }, '')) return st;
+    safe(function () { sessionStorage.setItem(k, '1'); }, null);
+    requestPermission();
+    return st;
+  }
+
   function post(title, body, opts) {
     opts = opts || {};
     if (!notifyOn()) return 'off';
+    var tag = String(opts.tag || '');
+    var t2 = String(title || '');
+    if (tag && opts.count !== false) {
+      var n = bumpUnread(tag);
+      if (n > 1) t2 = t2 + ' · ' + n + ' 条新消息';
+    }
+    /* 重要消息同时弹一条桌面浮窗（查岗/系统提醒），和通知栏互不影响 */
+    if (opts.float !== false) {
+      try { floatAlert(t2, String(body || '')); } catch (e) {}
+    }
     if (native) {
       var ok = safe(function () {
         /* 原生侧顺序是 notify(tag, title, body, url)，别按页面习惯传 */
-        return raw().notify(String(opts.tag || ''), String(title || ''),
+        return raw().notify(tag, String(t2 || ''),
           String(body || ''), String(opts.url || '')) === true;
       }, false);
       if (ok) return 'native';
-      /* 通知被系统关掉时别静默：退回 App 内 Toast */
-      toast(title ? (title + '：' + body) : body);
+      /* 【v90 修 G4】原来这里只发一条 App 内 Toast 就 return 'native-toast'，
+         调用方（interact.js sysNotify）看到不是 'native' 就静默丢弃，
+         于是「系统通知没了」在用户侧完全无感、也无从得知原因。
+         原生 Notifier.post 只在 can()==false 时返回 false，也就是：
+           areNotificationsEnabled()==false（用户关了通知）或 POST_NOTIFICATIONS 未授予。
+         这里把原因记下来给设置页自检，并在每会话第一次失败时给一次可感知的引导。 */
+      lastFail = 'native-post-false';
+      lastFailAt = Date.now();
+      try { guideOnce(); } catch (eG) {}
+      toast(t2 ? (t2 + '：' + body) : body);
       return 'native-toast';
     }
     return safe(function () {
       if (!('Notification' in g) || g.Notification.permission !== 'granted') return 'no-perm';
-      var n = new g.Notification(String(title || '梦境字卡'), {
-        body: String(body || ''), tag: opts.tag || '', silent: opts.silent === true
+      var n = new g.Notification(String(t2 || '梦境字卡'), {
+        body: String(body || ''), tag: tag || '', silent: opts.silent === true
       });
       n.onclick = function () { try { g.focus(); if (opts.url) location.href = opts.url; n.close(); } catch (e) {} };
       return 'web';
     }, 'fail');
+  }
+
+  /* 把角色头像交给原生（通知大图标用）：缩到 96px 转 base64 再写进 App 私有目录。
+     只在 App 内有意义；图片跨域被 canvas 污染时静默跳过，不影响发通知。 */
+  function syncAvatar(tag, url) {
+    if (!native || !tag || !url) return false;
+    if (!safe(function () { return typeof raw().saveAvatar === 'function'; }, false)) return false;
+    var key = 'wcc_av_' + tag;
+    try {
+      if (g.sessionStorage && sessionStorage.getItem(key) === url) return true;
+    } catch (e0) {}
+    try {
+      var img = new g.Image();
+      img.onload = function () {
+        try {
+          var S = 96;
+          var cv = doc.createElement('canvas');
+          cv.width = S; cv.height = S;
+          var cx = cv.getContext('2d');
+          var w = img.width, h = img.height, s = Math.min(w, h);
+          cx.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, S, S);
+          var data = cv.toDataURL('image/jpeg', 0.86);
+          /* v54：再生成一张「白色剪影 PNG」给通知栏左侧的小图标用。
+             系统对通知小图标只取 alpha 通道，JPEG 没有透明度会变成一块白方块，
+             所以按亮度转成 alpha，人像轮廓就会被系统染成单色显示。
+             另外做两件事：圆形裁切（通知图标本身就是圆的，方形会顶边）；
+             算一下平均不透明度，铺满整块（>82%）说明这张头像根本没有明暗层次，
+             那就干脆不写，让原生回退成 MJ 标，免得通知栏出现一个白方块。 */
+          var sil = '';
+          try {
+            var idt = cx.getImageData(0, 0, S, S);
+            var px = idt.data;
+            var R = S / 2 - 0.5, R2 = R * R, cx0 = S / 2 - 0.5, cy0 = S / 2 - 0.5;
+            var lumArr = new Float32Array(S * S), sumL = 0, nIn = 0;
+            for (var yy = 0; yy < S; yy++) {
+              for (var xx = 0; xx < S; xx++) {
+                var i = (yy * S + xx) * 4;
+                var dx = xx - cx0, dy = yy - cy0;
+                var inside = (dx * dx + dy * dy) <= R2;
+                var lum = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
+                lumArr[yy * S + xx] = lum;
+                if (inside) { sumL += lum; nIn++; }
+              }
+            }
+            /* v55：改成自适应阈值再二分。
+               之前是「亮度线性映射成 alpha」，深色头像（比如深背景的人像）
+               整体亮度低，剪影几乎全透明，通知栏上看着就是「头像没了」。
+               现在取圆形区域的平均亮度当阈值，亮于平均值的给满 alpha、
+               暗于的剔掉，再用 36 个灰阶做柔性过渡，形状稳、不会空。 */
+            var thr = nIn ? (sumL / nIn) : 128;
+            var cover = 0;
+            for (var k = 0; k < S * S; k++) {
+              var xx2 = k % S, yy2 = (k - xx2) / S;
+              var ddx = xx2 - cx0, ddy = yy2 - cy0;
+              var ins = (ddx * ddx + ddy * ddy) <= R2;
+              var a = ins ? ((lumArr[k] - thr + 18) / 36) * 255 : 0;
+              if (a < 0) a = 0; else if (a > 255) a = 255;
+              var j = k * 4;
+              px[j] = 255; px[j + 1] = 255; px[j + 2] = 255; px[j + 3] = a;
+              if (a > 128) cover++;
+            }
+            cover = cover / (S * S);
+            /* 覆盖率太极端（几乎没有轮廓 / 糊成一整块）就放弃，回退成 MJ 标 */
+            if (cover >= 0.12 && cover <= 0.88) {
+              cx.putImageData(idt, 0, 0);
+              sil = cv.toDataURL('image/png');
+            }
+          } catch (eSil) { sil = ''; }
+          /* 通知的 tag 有两种写法（"角色key" 与 "wcc-角色key"），两种都存一份，
+             原生按 tag 的 hashCode 找图，省得对不上号。 */
+          safe(function () { raw().saveAvatar(tag, data); }, null);
+          if (tag.indexOf('wcc-') === 0) safe(function () { raw().saveAvatar(tag.substring(4), data); }, null);
+          else safe(function () { raw().saveAvatar('wcc-' + tag, data); }, null);
+          if (sil) {
+            safe(function () { raw().saveAvatar(tag + '.sil', sil); }, null);
+            if (tag.indexOf('wcc-') === 0) safe(function () { raw().saveAvatar(tag.substring(4) + '.sil', sil); }, null);
+            else safe(function () { raw().saveAvatar('wcc-' + tag + '.sil', sil); }, null);
+          }
+          try { if (g.sessionStorage) sessionStorage.setItem(key, url); } catch (e1) {}
+        } catch (e2) {}
+      };
+      img.src = url;
+      return true;
+    } catch (e) { return false; }
   }
   /* 事件卡片通知（外卖/快递/日程这类，优先级低一档、不抢横幅） */
   function card(title, body, opts) {
@@ -265,6 +437,17 @@
     });
   }
 
+  /* 截图报备（v53）：网页里的 getDisplayMedia 在 WebView 里永远拿不到权限，
+     改由原生把 WebView 画面绘成 JPEG 回传。返回 dataURL，失败返回空串。 */
+  function capture() {
+    if (!native) return '';
+    return safe(function () {
+      if (typeof raw().capture !== 'function') return '';
+      var s = raw().capture();
+      return (s && String(s).indexOf('data:image') === 0) ? String(s) : '';
+    }, '') || '';
+  }
+
   /* ---------- 7. 对外 ---------- */
   g.WCCNative = {
     get native() { return native; },
@@ -274,7 +457,22 @@
     download: download,
     exportApk: exportApk,
     shareApk: shareApk,
-    notify: { on: notifyOn, state: permState, request: requestPermission, post: post, card: card, cancel: cancel },
+    capture: capture,
+    floatAlert: floatAlert,
+    notify: { on: notifyOn, state: permState, request: requestPermission, post: post, card: card, cancel: cancel,
+      avatar: syncAvatar, clearUnread: clearUnread, diag: diag, ensure: ensure },
+    /* v90 新增：外链统一出口。原生命令表里没有 openUrl（已从 dex 核实），
+       但 MainActivity.handleUrl(String) 会拦主框架跳转并 startActivity 交系统浏览器，
+       所以 location.href 就是 App 内最可靠的外链通道；浏览器里退回 window.open。 */
+    openUrl: function (u) {
+      u = String(u || '');
+      if (!u) return false;
+      if (native) {
+        var ok = safe(function () { g.location.href = u; return true; }, false);
+        if (ok) return 'native';
+      }
+      return safe(function () { g.open(u, '_blank'); return 'web'; }, 'fail');
+    },
     /* 常驻保活：让 App 退到后台/桌面时进程不被回收，通知才发得出来 */
     keepAlive: function (on) {
       if (!native) return 'unsupported';
@@ -296,6 +494,28 @@
       sessionStorage.setItem(k, '1');
       raw().keepAlive();
     });
+  }
+
+  /* v77：进 App 就补一次通知权限申请（页面侧，不动原生）。
+     Android 13+ 上 POST_NOTIFICATIONS 没授予，系统通知一条都发不出来，横幅更不会有；
+     以前只有用户手动点「申请」才会问，冷启动从来不问，就一直停在未授权。 */
+  if (native) {
+    setTimeout(function () {
+      safe(function () {
+        /* 【v90 修 G4】原逻辑：只在 permState()==='default' 时申请。
+           如果用户在系统里把通知关掉（areNotificationsEnabled()==false），
+           permState() 返回 'denied'，这里直接 return，之后永远没人再问，
+           前端又对失败静默 → 表现就是「系统通知没了」且毫无提示。
+           现在改成走 ensure()：未授权就补一次申请/跳系统设置，并把状态摆到设置页。 */
+        var st = ensure();
+        if (st === 'denied' && !safe(function () { return sessionStorage.getItem('wcc_notify_denied_v90'); }, '')) {
+          safe(function () { sessionStorage.setItem('wcc_notify_denied_v90', '1'); }, null);
+          setTimeout(function () {
+            toast('系统通知被系统关闭了：设置 → 新消息通知 → 申请通知权限');
+          }, 2200);
+        }
+      });
+    }, 1200);
   }
 
   /* 兼容别名：部分历史代码按 WCC_APP 取版本，原生桥就绪后补上（不覆盖原生注入的） */

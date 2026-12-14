@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>名片</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -460,16 +460,26 @@ input.rng[type=range]::-moz-range-thumb{
 "use strict";
 
 /* 第39轮：语言习惯统一口径——历史数据可能是 ['英文'] 数组或 '英文' 中文名，
-   这里一律折算成 zh/en/ja/ko 再渲染，避免「添加好友时选了英文，资料页仍显示中文」。 */
+   这里一律折算成代码值再渲染，避免「添加好友时选了英文，资料页仍显示中文」。
+   v89：从 4 种扩到 7 种（需求 4.17：英/日/韩/法/德/西/俄）。 */
 function langCode(v){
   if(typeof window.__normLang === 'function') return window.__normLang(v);
   if(Array.isArray(v)) v = v[0];
   var t = String(v == null ? '' : v).trim();
-  if(/^(en|english|英文|英语)$/i.test(t)) return 'en';
-  if(/^(ja|japanese|日文|日语)$/i.test(t)) return 'ja';
-  if(/^(ko|korean|韩文|韩语)$/i.test(t)) return 'ko';
+  if(/^(en|eng|english|英文|英语)$/i.test(t)) return 'en';
+  if(/^(ja|jp|jpn|japanese|日文|日语|日本語)$/i.test(t)) return 'ja';
+  if(/^(ko|kr|kor|korean|韩文|韩语|한국어)$/i.test(t)) return 'ko';
+  if(/^(ru|rus|russian|俄文|俄语|русский)$/i.test(t)) return 'ru';
+  if(/^(fr|fra|fre|french|法文|法语|français)$/i.test(t)) return 'fr';
+  if(/^(de|deu|ger|german|德文|德语|deutsch)$/i.test(t)) return 'de';
+  if(/^(es|spa|spanish|西班牙文|西班牙语|español)$/i.test(t)) return 'es';
   return 'zh';
 }
+/* v89：语言显示名统一表，资料行与下拉框共用，避免两处各写一份 */
+var LANG_LABEL = {
+  zh:'中文', en:'English', ja:'日本語', ko:'한국어',
+  ru:'Русский', fr:'Français', de:'Deutsch', es:'Español'
+};
 
 var P = new URLSearchParams(location.search);
 var WHO = (P.get('who') === 'me') ? 'me' : 'peer';
@@ -767,7 +777,7 @@ function renderCard(){
      +     '<div class="prof-line">微信号：' + esc(o.wxid||'未设置') + '</div>'
      +     '<div class="prof-line">地区：' + esc(o.area||'未设置') + '</div>'
      +     (isMe() ? '' : '<div class="prof-line">性别：' + (o.gender === 'female' ? '女' : '男') +
-            ' · 语言习惯：' + ({zh:'中文',en:'English',ja:'日本語',ko:'한국어'}[langCode(o.lang)] || '中文') + '</div>')
+            ' · 语言习惯：' + (LANG_LABEL[langCode(o.lang)] || '中文') + '</div>')
      +   '</div>'
      + '</div>';
 
@@ -981,11 +991,10 @@ function renderRemark(){
 
     h += '<div class="fld"><div class="fld-lb">语言习惯</div>'
        + '<div class="fld-box"><select id="rmLang">' +
-       '<option value="zh"' + (langCode(o.lang) === 'zh' ? ' selected' : '') + '>中文</option>' +
-       '<option value="en"' + (langCode(o.lang) === 'en' ? ' selected' : '') + '>English</option>' +
-       '<option value="ja"' + (langCode(o.lang) === 'ja' ? ' selected' : '') + '>日本語</option>' +
-       '<option value="ko"' + (langCode(o.lang) === 'ko' ? ' selected' : '') + '>한국어</option>' +
-       '</select></div><div class="fld-hint">选 English / 日本語 / 한국어 后，梦角会优先挑并发送对应语言的字卡</div></div>';
+       ['zh','en','ja','ko','ru','fr','de','es'].map(function(k){
+         return '<option value="' + k + '"' + (langCode(o.lang) === k ? ' selected' : '') + '>' + LANG_LABEL[k] + '</option>';
+       }).join('') +
+       '</select></div><div class="fld-hint">选定后，这个梦角发出的每条字卡都会优先用该语言；选中文则只发中文</div></div>';
   }
 
   h += '<div class="fld"><div class="fld-lb">电话</div>'
@@ -1502,18 +1511,55 @@ function bindAvatarName(){
 /* 删除联系人：同时从首页、邀请列表、会话、聊天记录里移除，示例角色永久不再补回 */
 function purgeDeletedContact(clearChat){
   var names = [rawName, peer.name, dreamName].filter(Boolean);
+  /* v85：name 参数可能只是昵称，先用会话行 / 名片缓存把真实 key 反查出来，
+     否则 names 里没有 c_xxx 这种 key，wechat_dreams 里那一条就删不掉。 */
+  try{
+    var _cs = JSON.parse(localStorage.getItem('wechat_chatlist_v2') || '[]');
+    if(Array.isArray(_cs)){
+      _cs.forEach(function(c){
+        if(!c) return;
+        var ck = c.key ? String(c.key) : '', cn = c.name ? String(c.name) : '';
+        if(names.indexOf(ck) > -1 || names.indexOf(cn) > -1){
+          if(ck && names.indexOf(ck) < 0) names.push(ck);
+          if(cn && names.indexOf(cn) < 0) names.push(cn);
+        }
+      });
+    }
+  }catch(e){}
+  try{
+    var _pe = JSON.parse(localStorage.getItem('wechat_peer_' + rawName) || 'null');
+    if(_pe && _pe.key && names.indexOf(_pe.key) < 0) names.push(_pe.key);
+  }catch(e){}
   /* 第24轮：是不是示例看记录上的 sample 标记，不再死写梦角1/2/3 */
   var isSample = false;
   try{
     var _ds = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
     isSample = (Array.isArray(_ds) ? _ds : []).some(function(d){ return d && d.sample === true && names.indexOf(d.key || d.name) > -1; });
   }catch(e){}
+  /* v85：按 key / 昵称 / 去掉 c_ 前缀三种写法各比一次。
+     原来只比 key 和 name 两个字段，遇到「name 是昵称、key 是 c_xxx」对不上就删不掉，
+     结果人还在 wechat_dreams 里 → 主动互动继续，礼物照送。 */
   try{
     var ds = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
     if(Array.isArray(ds)){
-      ds = ds.filter(function(d){ return d && names.indexOf(d.key || d.name) < 0 && names.indexOf(d.name) < 0; });
+      var norm = function(x){ return String(x == null ? '' : x).trim().replace(/^c_/i, ''); };
+      var nm = names.map(norm);
+      ds = ds.filter(function(d){
+        if(!d) return false;
+        if(names.indexOf(d.key) > -1 || names.indexOf(d.name) > -1) return false;
+        if(nm.indexOf(norm(d.key)) > -1 || nm.indexOf(norm(d.name)) > -1) return false;
+        return true;
+      });
       localStorage.setItem('wechat_dreams', JSON.stringify(ds));
     }
+  }catch(e){}
+  /* v85：墓碑。删掉之后不管哪个页面、哪份缓存又把他写回来，
+     主动消息 / 礼物 / 外卖 / 朋友圈 / 弹窗都不会再找他。重新加好友时清掉。 */
+  try{
+    var gone = JSON.parse(localStorage.getItem('wcc_gone') || '{}');
+    if(!gone || typeof gone !== 'object' || Array.isArray(gone)) gone = {};
+    names.forEach(function(n){ if(n) gone[String(n).trim()] = Date.now(); });
+    localStorage.setItem('wcc_gone', JSON.stringify(gone));
   }catch(e){}
   if(isSample){
     try{
@@ -1527,12 +1573,23 @@ function purgeDeletedContact(clearChat){
   try{
     var chats = JSON.parse(localStorage.getItem('wechat_chatlist_v2') || '[]');
     if(Array.isArray(chats)){
-      chats = chats.filter(function(c){ return c && names.indexOf(c.key || c.name) < 0 && names.indexOf(c.name) < 0; });
+      if(clearChat){
+        chats = chats.filter(function(c){ return c && names.indexOf(c.key || c.name) < 0 && names.indexOf(c.name) < 0; });
+      }else{
+        /* v85：勾了「保留聊天记录」→ 会话行留着（微信也是这样：删人不删会话），标成非好友 */
+        chats.forEach(function(c){
+          if(!c) return;
+          if(names.indexOf(c.key || c.name) > -1 || names.indexOf(c.name) > -1) c.gone = 1;
+        });
+      }
       localStorage.setItem('wechat_chatlist_v2', JSON.stringify(chats));
     }
     var hm = JSON.parse(localStorage.getItem('wechat_hidden_chats') || '{}') || {};
-    names.forEach(function(n){ hm[n] = 1; });
-    localStorage.setItem('wechat_hidden_chats', JSON.stringify(hm));
+    /* v85：只有「连聊天记录一起删」才隐藏这一行；保留记录还打隐藏标记 = 会话永远看不见 */
+    if(clearChat){
+      names.forEach(function(n){ hm[n] = Date.now(); });
+      localStorage.setItem('wechat_hidden_chats', JSON.stringify(hm));
+    }
   }catch(e){}
   /* 摘要 / 未读 / 置顶 / 免打扰 / 星标 */
   ['wechat_home_summary','wechat_unread','wechat_mutes','wechat_pins','wechat_newfriend','wechat_star'].forEach(function(k){
@@ -1544,8 +1601,9 @@ function purgeDeletedContact(clearChat){
       }
     }catch(e){}
   });
-  /* 好友申请 / 朋友圈 / 信箱：不留这个人的动态 */
-  ['wcc_reqs','wechat_moments','wechat_letters'].forEach(function(k){
+  /* v87：以前这里把 wcc_reqs 里属于他的申请一起删掉了 —— 删完就再也没有「他来加你」这条路。
+     申请记录改为保留（见下面新写入的一条）。 */
+  ['wechat_moments','wechat_letters'].forEach(function(k){
     try{
       var list = JSON.parse(localStorage.getItem(k) || '[]');
       if(Array.isArray(list)){
@@ -1561,11 +1619,45 @@ function purgeDeletedContact(clearChat){
       localStorage.setItem('wechat_star', JSON.stringify(stars));
     }
   }catch(e){}
+  /* v87：删掉他之后，他自己会来加你（「新的朋友」里的一条申请）。
+     否则删完这个会话就彻底找不回来了。同意后会走 contacts.html 的 accept()：
+     清隐藏标记、清墓碑、复原关系，会话重新出现。 */
+  try{
+    var _n0 = String(peer.name || rawName || '');
+    var _k0 = String(rawName || '');
+    var _g0 = peer.grad || '';
+    var _av0 = peer.avatar || '';
+    var _del = JSON.parse(localStorage.getItem('wcc_deleted') || '[]');
+    if(!Array.isArray(_del)) _del = [];
+    if(!_del.some(function(x){ return x && (x.key === _k0 || x.name === _n0); }) && (_k0 || _n0)){
+      _del.push({ key:_k0, name:_n0 || _k0, grad:_g0, avatar:_av0, ts:Date.now() });
+      localStorage.setItem('wcc_deleted', JSON.stringify(_del));
+    }
+    var _rq = JSON.parse(localStorage.getItem('wcc_reqs') || '[]');
+    if(!Array.isArray(_rq)) _rq = [];
+    if(!_rq.some(function(x){ return x && x.key === _k0 && x.status === 'pending'; }) && _k0){
+      var _ln = ['我是{n}', '是我，{n}', '我是{n}，加一下'];
+      _rq.push({
+        id: 'r' + Date.now().toString(36),
+        key:_k0, name:_n0 || _k0, grad:_g0, avatar:_av0,
+        msg: _ln[Math.floor(Math.random() * _ln.length)].replace(/\{n\}/g, _n0 || _k0),
+        ts: Date.now(), status:'pending', reapplies:0, nextAt:0
+      });
+      localStorage.setItem('wcc_reqs', JSON.stringify(_rq));
+    }
+  }catch(e){}
+
   /* 聊天记录：勾选“同时清空”才删；不勾选保留记录但联系人已移除 */
   names.forEach(function(n){
     try{
       localStorage.removeItem('wechat_peer_' + n);
-      localStorage.removeItem('wechat_rel_' + n);
+      /* v85：原来这里把刚写进去的 deletedByMe 一起删掉了，聊天页于是不知道「我删了他」。
+         现在保留关系标记：聊天页会显示「你已删除对方」，并且发不出消息。 */
+      try{
+        localStorage.setItem('wechat_rel_' + n, JSON.stringify({
+          deletedByPeer:false, deletedByMe:true, blockedByMe:false, blockedByPeer:false, anger:0
+        }));
+      }catch(e){}
       localStorage.removeItem('wechat_clear_' + n);
       localStorage.removeItem('wechat_keepchat_' + n);
       if(clearChat) localStorage.removeItem('wechat_msgs_' + n);
@@ -1669,14 +1761,14 @@ window.__profile = {
 };
 })();
 </script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <script src="beautify.js?v=13"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="time-sense.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="interact.js?v=20"></script>
+<script src="interact.js?v=91"></script>
 <script src="chrome.js?v=16"></script>
 <script src="global-call.js?v=16"></script>
 <script src="nav.js?v=1"></script>

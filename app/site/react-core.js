@@ -222,22 +222,62 @@
     return Math.random() * 100 < p * f;
   }
 
-  /* 取一句：优先取「最近没说过的」，全说过就清空重来 */
-  function pickLine(k, salt) {
-    var pool = POOLS[k];
-    if (!pool || !pool.length) return '';
-    var used = rd(UKEY, {});
-    var recent = Array.isArray(used[k]) ? used[k] : [];
-    var fresh = pool.filter(function (s) { return recent.indexOf(s) < 0; });
-    if (!fresh.length) { recent = []; fresh = pool.slice(); }
-    var line = fresh[Math.floor(Math.random() * fresh.length)];
-    if (salt && Math.random() < 0.35) line = salt + line;
-    recent.push(line);
-    /* 每类只记最近 6 句，够避免撞车又不会把池子清空得太慢 */
-    if (recent.length > 6) recent = recent.slice(-6);
-    used[k] = recent;
-    wr(UKEY, used);
-    return line;
+  /* 取一句：优先取「最近没说过的」，全说过就清空重来
+     v56：先从他自己的「互动回应字卡」（cat=reply）里抽一句 —— 这些卡你能改、能翻译，
+     命中就用它；抽不到才退回下面写死的内置语料池。
+     这样「你转账 / 发红包 / 送礼物 / 点外卖 / 邀同住」时他回什么，由你的字卡决定。 */
+  /* 事件表：把「互动种类」翻译成字卡库里的事件 key。
+     v60：不再按固定子类名取卡，而是按事件取 —— 用户在字卡库给某个子类绑了哪个事件，
+     这个互动就取哪一组；没绑 / 那组没卡 → 返回空，互动照常，但没有字卡发言。 */
+  var EVENT_OF = {
+    redpacket: 'money', transfer: 'money', gift: 'gift', mall: 'mall',
+    takeout: 'takeout', call: 'call', pat: 'pat', room: 'room',
+    ticket: 'ticket', hotel: 'hotel', ride: 'ride',
+    moments: 'moments', letter: 'letter', care: 'care'
+  };
+  function cardLine(k, opt) {
+    try {
+      var C = window.CardCore;
+      if (!C || !C.iePick) return '';
+      var evt = (opt && opt.evt) || EVENT_OF[k] || k;
+      var card = C.iePick(evt, { meName: '我', charName: (opt && opt.name) || '', msg: '' });
+      if (!card || !card.text) return '';
+      var txt = String(card.text);
+      var lang = '';
+      try { lang = (window.dream && window.dream.lang) || ''; } catch (e) {}
+      if (lang && lang !== 'zh') {
+        /* v89.1（用户：选了英文就必须全英文）
+           这里原来是 card.tr[lang] || card.tr['en'] —— 只要你选的语种没译文，
+           就悄悄退回英文；更糟的是退回后仍是中文（translateEx 走不通时原样返回）。
+           现在按「目标语 → 规则翻译 → 目标语的保底句」三级来，绝不返回中文。 */
+        var _ok = false;
+        try {
+          if (card.tr && card.tr[lang]) { txt = card.tr[lang]; _ok = true; }
+        } catch (e1) {}
+        if (!_ok && C.translateEx) {
+          try {
+            var tx = C.translateEx(txt, lang, card.mood || 'neutral');
+            if (tx && tx.text) { txt = tx.text; _ok = true; }
+          } catch (e2) {}
+        }
+        if (!_ok && C.translate) {
+          try {
+            var tx2 = C.translate(txt, lang);
+            if (tx2 && String(tx2).trim() && !/[\u4e00-\u9fa5]/.test(String(tx2))) { txt = tx2; _ok = true; }
+          } catch (e3) {}
+        }
+        if (!_ok) {
+          /* 最后一道：目标语言的通用保底句，宁短勿串语言 */
+          var FB = { en: 'Mm.', ko: '응.', ja: 'うん。', ru: 'Мм.', fr: 'Mm.', de: 'Mm.', es: 'Mm.' };
+          txt = FB[lang] || txt;
+        }
+      }
+      return txt;
+    } catch (e) { return ''; }
+  }
+  function pickLine(k, salt, opt) {
+    /* v59/v60：只认字卡库。库里没有绑到这件事的卡，就一个字都不说。 */
+    return cardLine(k, opt);
   }
 
   /* ---------------------------------------------------------------
@@ -263,14 +303,14 @@
     if (!roll(kind, sleepFactor)) return { ok: false, reason: 'roll' };
 
     var lines = [];
-    var head = pickLine(kind);
+    var head = pickLine(kind, null, opt);
     if (head) lines.push(head);
     /* 约 25% 的机会再补一句，让回应不那么「一问一答」 */
-    if (Math.random() < 0.25) {
+    if (head && Math.random() < 0.25) {
       var extra = Array.isArray(opt.extra) ? opt.extra.filter(Boolean) : [];
       if (extra.length) lines.push(extra[Math.floor(Math.random() * extra.length)]);
       else {
-        var l2 = pickLine(kind);
+        var l2 = pickLine(kind, null, opt);
         if (l2 && l2 !== head) lines.push(l2);
       }
     }
@@ -297,7 +337,7 @@
   }
 
   /* 只取一句话，不落库：给「自己已经有消息通道」的页面用（如朋友圈评论） */
-  function line(kind, salt) { return pickLine(kind, salt); }
+  function line(kind, salt, opt) { return pickLine(kind, salt, opt || {}); }
 
   g.WCCReact = {
     KINDS: KINDS, DEF: DEF, POOLS: POOLS,

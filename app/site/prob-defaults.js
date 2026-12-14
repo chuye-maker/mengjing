@@ -15,7 +15,9 @@
      分组顺序 = 设置页展示顺序 */
   var ROWS = [
     ['grp', '主动消息'],
-    ['burst',     '一次连发条数',    '一次触发最多连着发几条（1–10 条）',      1],
+    ['burst_p',   '连发概率',        '每次主动消息之后，有多大机会连着再发几条（%）', 55],
+    ['burst',     '一次连发条数',    '连发时最多连着发几条（1–10 条）',        3],
+    ['logic',     '触发词命中优先',  '听懂了你的话时，优先用对得上话的字卡（%）', 90],
     ['idle',      '主动闲聊',        '没事找你说两句',                        55],
     ['card',      '发字卡',          '从字卡库里挑一张发过来',                45],
     ['sticker',   '发表情',          '只丢一个表情不说话',                    30],
@@ -57,9 +59,10 @@
     ['letter',    '主动写信',        '给你写一封新的信，进「信箱」里看',      12],
 
     ['grp', '关系变化'],
+    ['del',       '删除好友',        '直接把你删掉，需要重新发朋友验证',      2],
     ['readd',     '重新加好友',      '删过之后又申请回来',                    4],
-    ['block',     '拉黑',            '气到极点时的极端反应',                  3],
-    ['unblock',   '解除拉黑',        '自己想通了主动放出来',                  60],
+    ['block',     '拉黑',            '气到极点时把你拉黑，消息一律拒收',      6],
+    ['unblock',   '解除拉黑',        '自己想通了，把你好友加回来或放出黑名单', 12],
 
     ['grp', '感应'],
     ['sense',     '方位感应',        '走近你身边，或在你身后站了一会儿',      30],
@@ -80,8 +83,10 @@
      用户把概率调到 100% 也只发一条，看起来像「概率没生效」。
      现在默认给足（5 条/天），并且可以在设置页里改。 */
   var CAPS_KEY = 'wcc_prob_caps_v1';
-  var DAILY = { redpack: 5, transfer: 5, gift: 5, food: 5, shop: 3, ticket: 3, ride: 5, room: 3, block: 1, readd: 2 };
-  var CAP_KEYS = ['redpack', 'transfer', 'gift', 'food', 'shop', 'ticket', 'ride', 'room'];
+  var DAILY = { redpack: 5, transfer: 5, gift: 5, food: 5, shop: 3, ticket: 3, ride: 5, room: 3, block: 1, del: 1, readd: 2 };
+  /* v90：block / del / readd 以前在 caps() 里被硬赋值，用户在设置页改不了、
+     也看不到；现在一并纳入可调上限（0 = 不限），settings-prob.html 会自动渲染输入框。 */
+  var CAP_KEYS = ['redpack', 'transfer', 'gift', 'food', 'shop', 'ticket', 'ride', 'room', 'block', 'del', 'readd'];
   function caps() {
     var o = {};
     try { o = JSON.parse(localStorage.getItem(CAPS_KEY) || '{}') || {}; } catch (e) { o = {}; }
@@ -90,7 +95,6 @@
       var v = o[k];
       out[k] = (v === undefined || v === null || v === '') ? DAILY[k] : Math.max(0, Math.min(99, Number(v) || 0));
     });
-    out.block = DAILY.block; out.readd = DAILY.readd;
     return out;
   }
   function setCap(k, v) {

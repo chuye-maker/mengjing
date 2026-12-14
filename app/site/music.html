@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <title>一起听</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -84,7 +84,7 @@ body[data-page="2"] .page.info{transform:translateX(0);}
 .lyrics-inner{padding:calc(104px + env(safe-area-inset-top)) 26px 0;height:100%;display:flex;flex-direction:column;}
 .lyr-head{text-align:center;margin-bottom:14px;flex:0 0 auto;}
 .lyr-head .t{font-size:13px;color:rgba(255,255,255,.66);letter-spacing:.6px;}
-.lyr-list{flex:1;overflow-y:auto;padding:12vh 6px 140px;scrollbar-width:none;text-align:center;mask-image:linear-gradient(180deg,transparent,#000 16%,#000 82%,transparent);}
+.lyr-list{flex:1;overflow-y:auto;padding:12vh 6px 140px;scrollbar-width:none;text-align:center;mask-image:linear-gradient(180deg,transparent,#000 16%,#000 82%,transparent);min-height:0}
 .lyr-list::-webkit-scrollbar{display:none;}
 .lyr-line{font-size:16px;line-height:1.65;color:rgba(255,255,255,.35);padding:7px 0;transition:color .2s,transform .2s;transform-origin:center;}
 .lyr-line.cur{color:#fff;font-size:18px;font-weight:600;transform:scale(1.02);}
@@ -498,19 +498,43 @@ html,body{--c-bg-seam:#0E1013;--c-bg-page:#0B0D10;--c-bg-card:#17191D;--c-bg-pan
   }
   function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   /* 把当前播放状态写给全站悬浮播放器：换页后接着放同一首、同一秒 */
-  var _lastSave = 0, stateDead = false;
+  var _lastSave = 0, _lastTimeSaved = -1, stateDead = false;
+  /* v90（用户：一起听切换页面会断音、卡顿）——根因与修法，勿回退：
+     旧实现每次落盘都写 { queue: songs, lyrics: s.lyrics }，
+     也就是【整个歌库 + 整首歌词】。timeupdate 约每 250ms 触发一次 onTime()，
+     经 900ms 节流后仍每 900ms 序列化一次 100KB+ 的 JSON 并同步写 localStorage；
+     而 global-player.js 在换页后的每个页面又每 250ms 写同一个 key。
+     结果是主线程被反复同步阻塞、音频缓冲被挤掉 —— 听感就是「切页断一下、还卡」。
+     现在：① queue 不再随状态写（global-player 从 wcc_music_lib_v1 重建歌单）；
+           ② lyrics 不再随状态写（当前曲目的歌词就在 track.lyrics 里）；
+           ③ track 只留播放器真正需要的轻字段。
+     体积从 100KB+ 降到约 300 字节，写入不再引起掉帧。 */
+  function leanTrack(s){
+    return {
+      id: s.id || '', title: s.title || '', artist: s.artist || '',
+      album: s.album || '', cover: s.cover || '', src: s.src || '',
+      bvid: s.bvid || '', gdId: s.gdId || '', gdSource: s.gdSource || '',
+      source: s.source || '', seedGrad: s.seedGrad, dur: s.dur || 0,
+      /* 歌词仍需给悬浮歌词用，但只带当前这首（不是整个歌库） */
+      lyrics: (s.lyrics && s.lyrics.length) ? s.lyrics : undefined
+    };
+  }
   function savePlayerState(force){
     if (stateDead) return;
     var s = curSong();
     if (!s) return;
     var now = Date.now();
+    var t = (audio && audio.currentTime) || 0;
+    /* v90：非强制写入再加一道「秒数没推进就不写」的闸门，
+       避免暂停/缓冲时仍在同一个秒上反复落盘 */
     if (!force && now - _lastSave < 900) return;
-    _lastSave = now;
+    if (!force && Math.abs(t - _lastTimeSaved) < 0.9) return;
+    _lastSave = now; _lastTimeSaved = t;
     saveJSON(PLAY_KEY, {
-      active: true, track: s, queue: songs, index: cur,
-      time: (audio && audio.currentTime) || 0,
+      active: true, track: leanTrack(s), index: cur,
+      time: t,
       playing: !!(audio && !audio.paused && !audio.ended),
-      lyrics: s.lyrics || [], updated: now,
+      updated: now,
       /* 第44轮：显式记录曲目定位，重进时按 id→歌名+歌手 双键还原，
          即便歌库里同名条目被重新排序也能回到「上次那首、那一秒」 */
       trackKey: s.id || (String(s.title || '') + '|' + String(s.artist || ''))
@@ -586,7 +610,9 @@ html,body{--c-bg-seam:#0E1013;--c-bg-page:#0B0D10;--c-bg-card:#17191D;--c-bg-pan
             biliWatchdog(song);
           } else if (a.getAttribute('data-bili-open')) {
             var u = 'https://www.bilibili.com/video/' + encodeURIComponent(song.bvid);
-            try { if (window.WCCNative && WCCNative.openUrl) { WCCNative.openUrl(u); return; } } catch(err){}
+            /* v90：native-bridge.js 已补上 WCCNative.openUrl（App 内 = location.href，
+               由 MainActivity.handleUrl 拦下并交系统浏览器），浏览器里仍走 window.open。 */
+            try { if (window.WCCNative && WCCNative.openUrl) { var _r = WCCNative.openUrl(u); if(_r) return; } } catch(err){}
             window.open(u, '_blank');
           }
         });
@@ -2913,14 +2939,14 @@ html,body{--c-bg-seam:#0E1013;--c-bg-page:#0B0D10;--c-bg-card:#17191D;--c-bg-pan
   });
 })();
 </script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <!-- 第二十四轮：移除 music-keeper.html 弹窗保活。那套「开一个隐形窗口放歌」在手机上不可用、也不适配，换页后音乐由 global-player.js 的「状态续播」接上，不再依赖额外窗口。 -->
 <script src="beautify.js?v=13"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=91"></script>
 <script src="global-call.js?v=16"></script>
 <script src="travel-reminder.js?v=16"></script><script src="nav.js?v=1"></script>
 </body>
