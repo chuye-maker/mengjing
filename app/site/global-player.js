@@ -37,7 +37,17 @@
   if (!state.active || !state.track || (!state.track.src && !state.track.title)) return;
 
   var track = state.track || { title: '', src: '' };
-  var queue = Array.isArray(state.queue) ? state.queue.slice() : [];
+  /* v90（一起听切页卡顿）：歌单不再从 state 里带（那份 state 以前是「整个歌库 + 全部歌词」，
+     写/读都上百 KB，换页时同步解析就是卡顿源）。现在统一从一起听自己的歌库键重建：
+       · priority 1：wcc_music_lib_v1（music.html 维护的完整歌库，字段齐全、可直接换源播放）
+       · priority 2：旧版 state.queue（兼容升级前遗留的 state） */
+  var queue = (function () {
+    try {
+      var lib = JSON.parse(localStorage.getItem('wcc_music_lib_v1') || 'null');
+      if (Array.isArray(lib) && lib.length) return lib.slice();
+    } catch (e) {}
+    return Array.isArray(state.queue) ? state.queue.slice() : [];
+  })();
   var qIndex = Number(state.index || 0);
   var audio = new Audio();
   audio.preload = 'auto';
@@ -62,7 +72,10 @@
     }
     if (audio.readyState >= 1) locate();
     else audio.addEventListener('loadedmetadata', locate, { once: true });
-    setTimeout(locate, 1200);   /* 兜底：个别内核不给 loadedmetadata */
+    /* v90：兜底从 1200ms 放宽到 2600ms —— 慢网下 1200ms 时 metadata 还没到，
+       locate() 会带着 seekTo 提前跑一次（seek 落空），随后 loadedmetadata 再跳一次，
+       听感就是「咔一下、跳一下」。放宽后正常网络一律走 loadedmetadata，只跳一次。 */
+    setTimeout(locate, 2600);
     if (state.playing) {
       /* 冷启动不自动播（见上方 sameSession 说明），只把界面摆成「可继续播」 */
       if (sameSession) { desired = true; playing = true; icon(); hint('续播中…'); }
@@ -282,13 +295,36 @@
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5v14M15 5v14"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M8 5.4v13.2L19 12z" fill="currentColor"/></svg>';
   }
+  /* v90（一起听切页卡顿 / 断音）：
+     这个函数挂在 timeupdate 上，旧实现是「每 250ms 无条件把整份 state 写回 localStorage」，
+     而 state 里带着 queue（整个歌库）与 lyrics（整首歌词）—— 手机上就是持续的主线程
+     同步写盘，直接把音频缓冲挤掉，听感是断音 + 卡。
+     现在：① 1000ms 节流；② 秒数没推进就不写；③ 写出的 state 明确不带 queue/lyrics
+     （queue 由上面的 wcc_music_lib_v1 重建，歌词由 track/悬浮层各自取）。 */
+  var _lastWrite = 0, _lastSec = -1;
   function save(force) {
     if (closed) return;
-    state.time = audio.currentTime || 0;
+    var t = audio.currentTime || 0;
+    var now = Date.now();
+    if (!force) {
+      if (now - _lastWrite < 1000) return;
+      if (Math.abs(t - _lastSec) < 1) return;
+    }
+    _lastWrite = now; _lastSec = t;
+    state.time = t;
     state.playing = desired;
     state.active = true;
-    state.updated = Date.now();
-    write(state);
+    state.index = qIndex;
+    state.track = track;
+    state.updated = now;
+    /* 只写轻量定位，绝不回写歌库/歌词 */
+    var out = {
+      active: true, track: track, index: qIndex, time: t,
+      playing: desired, updated: now,
+      trackKey: track.id || (String(track.title || '') + '|' + String(track.artist || ''))
+    };
+    if (track && track.lyrics && track.lyrics.length) out.track = track;
+    write(out);
   }
   var closed = false;
   function setPlaying(v) {

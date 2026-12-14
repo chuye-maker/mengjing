@@ -1302,32 +1302,74 @@
     var mode = kind === 'takeout' ? 'takeout' : (kind === 'mall' ? 'mall' : 'gift');
     /* 第49轮（用户：梦角基本只会购买女士品类送给用户）：
        礼物场景下排除标记 who==='man' 的男士品类，不会出现「梦角送男士领带给你」这种错配。 */
-    var source = all(mode).filter(function(p){
-      if(p.custom) return false;
-      if(mode === 'gift' && p.who === 'man') return false;
-      return true;
-    });
+    /* 第54轮（用户：「他应该能选我上架到商城和梦境礼物里的任意商品，主要权重放在梦境礼物」）：
+       选品不再只从内置 gift 目录里抓，而是四路合并后再按权重抽：
+         自己上架的商品 / 梦境礼物（最高权重） / 联网候选 / 商城常规商品；
+       男士品类仍然排除（不会出现梦角送男款给你），外卖品类也不进礼物池。 */
+    var source;
+    if(mode === 'gift'){
+      var s0 = read();
+      var cand = [];
+      var put = function(arr, w){
+        (arr || []).forEach(function(p){
+          if(!p || !p.name) return;
+          if(p.who === 'man') return;
+          if(p.kind === 'takeout') return;
+          cand.push({ p: p, w: w });
+        });
+      };
+      put(s0.custom.filter(function(p){ return p.kind !== 'takeout'; }), 3);
+      put(CATALOG.filter(function(p){ return p.kind === 'gift'; }), 6);
+      put(s0.online.filter(function(p){ return p.kind !== 'takeout'; }), 2);
+      put(CATALOG.filter(function(p){ return p.kind === 'mall'; }), 1.5);
+      /* 上一件送过的先剔除，避免连着两次一模一样 */
+      var lastId = '';
+      try{ lastId = localStorage.getItem('wcc_last_gift_id_' + (d.key || 'd')) || ''; }catch(e){}
+      var usable = cand.filter(function(x){ return x.p.id !== lastId; });
+      if(!usable.length) usable = cand;
+      var total = 0;
+      usable.forEach(function(x){ total += x.w; });
+      var chosen = null;
+      if(total > 0){
+        var r = Math.random() * total, acc = 0;
+        for(var ci = 0; ci < usable.length; ci++){
+          acc += usable[ci].w;
+          if(r <= acc){ chosen = usable[ci].p; break; }
+        }
+        if(!chosen) chosen = usable[usable.length - 1].p;
+      }
+      if(chosen){
+        try{ localStorage.setItem('wcc_last_gift_id_' + (d.key || 'd'), chosen.id); }catch(e){}
+      }
+      source = chosen ? [chosen] : [];
+    }else{
+      source = all(mode).filter(function(p){
+        if(p.who === 'man') return false;
+        return true;
+      });
+    }
     var item = pick(source);
+    if(!item) return null;
     var text, title, status, note, etaMin = 0, etaAt = 0;
     if(mode === 'takeout'){
       text = pick(['给你点了一份，别又不吃。', '今天路过这家，想着你可能喜欢。', '到楼下了记得接一下。']);
       title = '给你点的外卖 · ' + item.name;
       status = '骑手已取餐 · 正在路上';
-      note = pick(['趁热吃，别拖。', '餐具我备注了两份。', '到了先拍照给我看。']);
+      note = (window.DreamLib && DreamLib.line('pro_care')) || '';
       etaMin = 12 + Math.floor(Math.random() * 15);
       etaAt = Date.now() + etaMin * 60000;
     }else if(mode === 'mall'){
       text = pick(['看到这个就想到你，顺手买了。', '你上次说想要，我记着了。', '别嫌我乱花钱，收着。']);
       title = '给你买的 · ' + item.name;
       status = '已下单 · 正在配送';
-      note = pick(['放你门口了，记得拿。', '不急，到了再说。', '别又说我乱买。']);
+      note = (window.DreamLib && DreamLib.line('pro_gift')) || '';
       etaMin = 18 + Math.floor(Math.random() * 18);
       etaAt = Date.now() + etaMin * 60000;
     }else{
       text = pick(['看到这个就想到你。', '不知道你喜不喜欢，但我还是买了。', '先别问价格，收下就好。']);
       title = '送给你 · ' + item.name;
       status = '待签收';
-      note = pick(['拆的时候慢一点。', '不喜欢也先收着。', '看到它就想到你。', '别问价格，收下就好。']);
+      note = (window.DreamLib && DreamLib.line('pro_gift')) || '';
     }
     var mer = item.merchant ? merchant(item.merchant) : null;
     var now = Date.now();

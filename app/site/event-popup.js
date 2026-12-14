@@ -98,8 +98,26 @@
     clearTimeout(timer);
   }
 
+  /* v84：联系人已经删掉（wechat_dreams 里没有这个 key）时，
+     排队 / 延迟的弹窗也不再冒出来。 */
+  function dreamAlive(k){
+    if(!k) return false;
+    try{
+      var list = JSON.parse(localStorage.getItem('wechat_dreams') || '[]');
+      if(!Array.isArray(list)) return false;
+      for(var i=0;i<list.length;i++){
+        var x = list[i];
+        if(x && String(x.key || x.name) === String(k)) return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function show(o) {
     o = o || {};
+    if(o.dream){
+      var _dk = o.dream.key || o.dream.name;
+      if(_dk && !dreamAlive(_dk)) return null;
+    }
     css();
     close();
     cur = o;

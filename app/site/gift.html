@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>梦境礼物</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="wx.css">
@@ -164,7 +164,7 @@ html[data-theme="light"] .tbar *{color:#3A2F1E}
 .gbox-tabs button{height:27px;padding:0 11px;border-radius:8px;font-size:11.5px;color:#a99a80;
   background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07)}
 .gbox-tabs button.on{background:rgba(200,168,106,.16);border-color:rgba(200,168,106,.45);color:#ecd8a8}
-.gbox-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 16px}
+.gbox-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 16px;min-height:0}
 .gbox-day{padding:12px 18px 3px;font-size:10.5px;color:#8d7b57;letter-spacing:1px}
 .gbox-it{display:flex;align-items:center;gap:11px;margin:0 14px 8px;padding:10px 12px;border-radius:12px;
   background:linear-gradient(135deg,rgba(200,168,106,.07),rgba(200,168,106,.015));border:.5px solid rgba(200,168,106,.16)}
@@ -268,15 +268,15 @@ html[data-theme="light"] .gbox-it .th{background:#EFE7D8;color:#B9A98C}
 <script src="me-store.js"></script>
 <script src="favorites-store.js?v=16"></script>
   <script src="mall-store.js?v=14"></script>
-<script src="react-core.js?v=1"></script>
-<script src="features.js?v=13"></script>
+<script src="react-core.js?v=2"></script>
+<script src="features.js?v=16"></script>
 <script src="mall-ui.js?v=14"></script>
-<script src="global-player.js?v=16"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="global-player.js?v=17"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=91"></script>
 <script src="chrome.js?v=16"></script>
 <!-- 第61轮新增：梦境礼物盒（双方礼物往来 + 时间）。独立节点，不参与原有 #view 布局。 -->
 <div class="gbox-mask" id="gboxMask"></div>
@@ -400,6 +400,31 @@ html[data-theme="light"] .gbox-it .th{background:#EFE7D8;color:#B9A98C}
         });
       }
     }catch(e2){}
+    /* 第53轮（用户：礼物盒不随真实互动消息更新）：
+       梦角在聊天里送出的礼物卡（gift 类型）以前只在「签收」那一刻才写记录，
+       所以刚收到礼物时盒子里是空的。现在把每个会话（wechat_msgs_<key>）里的
+       礼物卡一并扫进来：还没签收的显示「待签收」，签收后状态自然变成「已签收」。 */
+    try{
+      for(var j=0; j<localStorage.length; j++){
+        var mk = localStorage.key(j);
+        if(!mk || mk.indexOf('wechat_msgs_') !== 0) continue;
+        var arr2 = [];
+        try{ arr2 = JSON.parse(localStorage.getItem(mk) || '[]') || []; }catch(e){ arr2 = []; }
+        for(var n=0; n<arr2.length; n++){
+          var m0 = arr2[n];
+          if(!m0 || m0.type !== 'gift' || m0.side !== 'in') continue;
+          var nm0 = String(m0.title || '礼物').replace(/^送给你\s*·\s*/, '').replace(/^给你点的外卖\s*·\s*/, '');
+          out.push({
+            id: m0.orderId || m0.id || ('gm_' + m0.ts), mode: 'gift', by: 'dream', direction: 'in',
+            ts: m0.ts || Date.now(),
+            items: [{ name: nm0, img: m0.img || '' }],
+            total: m0.total || m0.amount || 0, note: m0.note || '',
+            status: m0.status || '待签收',
+            fromDreamName: m0.fromDreamName || 'TA', _recv: 1
+          });
+        }
+      }
+    }catch(e3){}
     return out;
   }
   function allGifts(){
