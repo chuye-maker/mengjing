@@ -37,7 +37,11 @@
     'wcc_added', 'wcc_reqs', 'wcc_deleted', 'wcc_groups',
     'wcc_cards_v2', 'wcc_wallet_v1', 'wcc_me_v1', 'wcc_beauty_v1',
     'wcc_features_v1', 'wcc_chat_prefs_v1', 'wcc_prob_v1', 'wcc_translate_v1',
-    'wcc_music_lib_v1', 'wcc_tarot_prefs_v1', 'wechat_demo_trim_v7'
+    'wcc_music_lib_v1', 'wcc_tarot_prefs_v1', 'wechat_demo_trim_v7',
+    /* v90：设置类键以前不在保护名单，恢复备份/清缓存后通知开关被重置成默认，
+       叠加权限被系统关掉，就成了「通知彻底没了且查不出原因」。 */
+    'wcc_settings_v1', 'wcc_feat_v1', 'wcc_prob_caps_v1', 'wcc_sense_v1',
+    'wcc_nudge_custom', 'wcc_notify_guide_v90'
   ];
 
   /* 可再生的缓存键：写入失败时可以安全丢弃 */
@@ -225,6 +229,60 @@
   };
 
   g.WCCStore = API;
+
+  /* ============================================================
+     v90（BUG-03：出错就白屏 / 什么都不回，用户完全查不到原因）
+     全站 46 个页面都引了本文件，所以把「错误捕获」挂在这里最省事：
+       · window.onerror            —— 同步运行时错误
+       · unhandledrejection        —— Promise 未捕获
+     只做两件事：① 记进 wcc_err_v1（最多 30 条，含时间/页面/消息/栈首行）；
+               ② 页面上出一个可关闭的小提示条，让人知道「哪一步坏了」，
+                  而不是像功能被删了一样静默。
+     不改任何业务逻辑，不吞异常（依旧继续抛给控制台）。
+     ============================================================ */
+  var ERR_KEY = 'wcc_err_v1';
+  var errShown = 0;
+  function errLog(kind, msg, extra) {
+    try {
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem(ERR_KEY) || '[]') || []; } catch (e0) { arr = []; }
+      arr.unshift({
+        at: Date.now(), kind: kind, page: (location.pathname || '').split('/').pop(),
+        msg: String(msg || '').slice(0, 300), extra: String(extra || '').slice(0, 300)
+      });
+      localStorage.setItem(ERR_KEY, JSON.stringify(arr.slice(0, 30)));
+    } catch (e1) {}
+  }
+  function errToast(text) {
+    try {
+      if (errShown >= 3) return;       /* 一次页面最多提示 3 条，避免刷屏 */
+      errShown++;
+      var el = document.createElement('div');
+      el.textContent = text;
+      el.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:2600;'
+        + 'background:rgba(24,25,28,.95);color:#ffd9d2;font-size:12px;line-height:1.6;padding:9px 13px;'
+        + 'border-radius:10px;border:.5px solid rgba(255,140,120,.35);max-width:84vw;text-align:center';
+      el.addEventListener('click', function () { try { el.remove(); } catch (e) {} });
+      (document.body || document.documentElement).appendChild(el);
+      setTimeout(function () { try { el.remove(); } catch (e) {} }, 4200);
+    } catch (e2) {}
+  }
+  try {
+    g.addEventListener('error', function (ev) {
+      var msg = (ev && ev.message) ? ev.message : '页面脚本出错';
+      var src = (ev && ev.target && ev.target.tagName) ? (' <' + ev.target.tagName.toLowerCase() + '>') : '';
+      errLog('error', msg, (ev && ev.filename ? ev.filename + ':' + ev.lineno : '') + src);
+      errToast('这页出了点问题：' + String(msg).slice(0, 60));
+    }, true);
+    g.addEventListener('unhandledrejection', function (ev) {
+      var r = ev && ev.reason;
+      var msg = (r && r.message) ? r.message : String(r || '未处理的异步错误');
+      errLog('reject', msg, (r && r.stack) ? String(r.stack).split('\n')[1] || '' : '');
+      errToast('有一处后台任务没跑完：' + String(msg).slice(0, 50));
+    });
+  } catch (e3) {}
+  API.errors = function () { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]') || []; } catch (e) { return []; } };
+  API.clearErrors = function () { try { localStorage.removeItem(ERR_KEY); } catch (e) {} };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

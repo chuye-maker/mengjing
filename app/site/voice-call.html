@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>语音通话</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="react-core.js?v=1"></script>
-<script src="storage-guard.js?v=1"></script>
+<script src="react-core.js?v=2"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -1081,9 +1081,15 @@ function recordCall(reason, connected, sec, dur){
       if(!Array.isArray(arr)) arr = [];
       arr.push(rec); localStorage.setItem(k2, JSON.stringify(arr.slice(-400)));
     }
-    /* 第55轮：通话结束后他有机会补一句（接了才回，没接不回，避免「没接还在说话」） */
+    /* 第55轮：通话结束后他有机会补一句。
+       v59（用户：「我打电话他会拒接，也可能触发的文字回应」）：
+       以前只有接通了才回，被拒/没接就一个字都没有。现在没接通也有机会回一句，
+       内容同样只从你的「回应·通话」字卡里取，取不到就不发。 */
     if(connected && window.WCCReact){
-      try{ WCCReact.reply('call', { key: key }); }catch(e){}
+      try{ WCCReact.reply('call', { key: key, evt: 'call.connected' }); }catch(e){}
+    }else if(side === 'out' && window.WCCReact && Math.random() < 0.45){
+      var _evt = /忙/.test(String(reason||'')) ? 'call.busy' : 'call.reject';
+      try{ WCCReact.reply('call', { key: key, evt: _evt }); }catch(e){}
     }
   }catch(e){}
 }
@@ -1140,13 +1146,13 @@ if(RESUME && RESUME_CONNECTED){
 })();
 </script>
 <script src="beautify.js?v=13"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=91"></script>
 <script src="travel-reminder.js?v=16"></script><script src="global-call.js?v=16"></script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <script src="nav.js?v=1"></script>
 </body>
 </html>

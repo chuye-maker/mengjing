@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>微信</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -1142,6 +1142,11 @@
                             <div class="chip on" data-v="中文">中文</div>
                             <div class="chip" data-v="英文">英文</div>
                             <div class="chip" data-v="日文">日文</div>
+                            <div class="chip" data-v="韩文">韩文</div>
+                            <div class="chip" data-v="俄文">俄文</div>
+                            <div class="chip" data-v="法文">法文</div>
+                            <div class="chip" data-v="德文">德文</div>
+                            <div class="chip" data-v="西班牙文">西班牙文</div>
                             <div class="chip" data-v="中英夹杂">中英夹杂</div>
                         </div>
                     </div>
@@ -1559,11 +1564,30 @@ function syncDreamChats(removeMissing){
     const ds = readDreams();
     const live = {};
     const hidden = jread(HIDDEN_KEY, {}) || {};
+    /* v84：「删除该聊天 / 不显示该聊天」只是把这一行藏起来，人还在。
+       微信的真实行为是——他再发来消息，这一行就自己回到列表。
+       旧版本把标记存成 1（没有时间），升级后直接放出来，免得会话永远找不回来。 */
+    (function restoreHidden(){
+        var changed = false;
+        Object.keys(hidden).forEach(function(k){
+            var t = Number(hidden[k]) || 0;
+            if(t < 1000000000000){ delete hidden[k]; changed = true; return; }
+            var last = 0;
+            try{
+                var arr = JSON.parse(localStorage.getItem('wechat_msgs_' + k) || '[]');
+                if(Array.isArray(arr)) arr.forEach(function(m){ if(m && Number(m.ts) > last) last = Number(m.ts); });
+            }catch(e){}
+            if(last > t){ delete hidden[k]; changed = true; }
+        });
+        if(changed){ try{ jwrite(HIDDEN_KEY, hidden); }catch(e){} }
+    })();
     ds.forEach(function(d){ live[d.key || d.name] = true; });
 
     if(removeMissing){
         chatData = chatData.filter(function(c){
             if(c.kind !== 'dream') return true;
+            /* v85：已经删掉、但勾了「保留聊天记录」的会话，行要继续留着 */
+            if(c.gone) return true;
             if(hidden[c.key || c.name]) return false;
             return !!live[c.key || c.name];
         });
@@ -1687,7 +1711,8 @@ function setPinned(chat, v){
 function removeChat(chat){
     if(chat && chat.kind === 'dream'){
         const hm = jread(HIDDEN_KEY, {}) || {};
-        hm[chat.key || chat.name] = 1;
+        /* v84：记下藏起来的时间（原来写死 1），有更新的消息进来就自动恢复这一行 */
+        hm[chat.key || chat.name] = Date.now();
         jwrite(HIDDEN_KEY, hm);
     }
     chatData = chatData.filter(function(c){ return c !== chat; });
@@ -1754,8 +1779,10 @@ function saveDreamsCache(){
         function isRemoved(d){ return removed.indexOf(d.name) > -1 || removed.indexOf(d.key) > -1; }
 
         /* ① dreams 里已有的梦角：优先沿用旧缓存里的 key / 已随机换过的昵称头像 */
+        var _gone1 = jread('wcc_gone', {}) || {};
         (dreams||[]).forEach(d=>{
             if(isRemoved(d)) return;
+            if(_gone1[d.key || d.name] || _gone1[d.name]) return;   /* v85：删掉的人不许被缓存写回来 */
             const k = (oldByKey[d.name] && oldByKey[d.name].key) || d.key || d.name;
             const old = oldByKey[k] || null;
             out.push({
@@ -1781,6 +1808,7 @@ function saveDreamsCache(){
             const k = o.key || o.name;
             if(!k || seen[k]) return;
             if(isRemoved({key:k,name:o.name})) return;
+            if(_gone1[k] || _gone1[o.name]) return;   /* v85：同上，墓碑优先 */
             seen[k] = 1;
             out.push({ key: k, name: o.name || k, avatar: o.avatar || '', grad: o.grad || '', wxid: o.wxid || '', area: o.area || '', roleId: o.roleId || '', custom: !!o.custom,
                 country: o.country || '', region: o.region || '', tz: o.tz || '', regionLabel: o.regionLabel || '' });
@@ -2736,8 +2764,13 @@ document.querySelectorAll('#newGender span').forEach(sp=>{
     });
 });
 
-/* 语言习惯：中文名（中文/英文/日文/中英夹杂）→ 标准码 zh/en/ja/ko
-   第39轮新增，供「添加好友」落库与好友资料页共用同一套口径。 */
+/* 语言习惯：中文名（中文/英文/日文/韩文/俄文/法文/德文/西班牙文/中英夹杂）
+   → 标准码 zh/en/ja/ko/ru/fr/de/es
+   第39轮新增，供「添加好友」落库与好友资料页共用同一套口径。
+   v89（用户诉求 1/5）：原来只认 zh/en/ja/ko，选俄/法/德/西会被折算回 zh，
+   导致 dream.lang 在进翻译链路前就被打回中文。这里补齐到 7 语。
+   注意：资料页 profile.html 会优先调用本函数（window.__normLang），
+   所以这张表必须与 chat.html 的 _LANGMAP 保持同一口径。 */
 function normLang(v){
     if (Array.isArray(v)) {
         for (var i = 0; i < v.length; i++) {
@@ -2748,10 +2781,14 @@ function normLang(v){
     }
     var t = String(v == null ? '' : v).trim();
     if (!t) return 'zh';
-    if (/^(zh|cn|中文|汉语|简体|中英夹杂|混排)$/i.test(t)) return 'zh';
+    if (/^(zh|cn|chs|中文|汉语|简体|中英夹杂|混排)$/i.test(t)) return 'zh';
     if (/^(en|eng|english|英文|英语)$/i.test(t)) return 'en';
     if (/^(ja|jp|jpn|japanese|日文|日语|日本語)$/i.test(t)) return 'ja';
     if (/^(ko|kr|kor|korean|韩文|韩语|한국어)$/i.test(t)) return 'ko';
+    if (/^(ru|rus|russian|俄文|俄语|русский)$/i.test(t)) return 'ru';
+    if (/^(fr|fra|fre|french|法文|法语|français|francais)$/i.test(t)) return 'fr';
+    if (/^(de|deu|ger|german|德文|德语|deutsch)$/i.test(t)) return 'de';
+    if (/^(es|spa|spanish|西班牙文|西班牙语|西语|español|espanol)$/i.test(t)) return 'es';
     return 'zh';
 }
 window.__normLang = normLang;
@@ -3291,6 +3328,14 @@ window.addEventListener('storage', function(e){
         jwrite(HIDDEN_KEY, hm2);
       }
     } catch (e) {}
+    /* v85：加回来就把墓碑清掉，否则他永远被当成「已删除」 */
+    try {
+      var gm2 = jread('wcc_gone', {});
+      if (gm2 && typeof gm2 === 'object' && (gm2[key] || gm2[r.name])) {
+        delete gm2[key]; if (r.name) delete gm2[r.name];
+        jwrite('wcc_gone', gm2);
+      }
+    } catch (e) {}
     return true;
   }
 
@@ -3398,13 +3443,13 @@ try{
 }catch(e){}
 </script>
 <script src="beautify.js?v=13"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=91"></script>
 <script src="chrome.js?v=16"></script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <style id="lightfix">
 /* 首页底色/顶栏/底栏一律走语义令牌，不再硬编码 #fff。
    原来这里写死 #fff，导致：① 深色模式首页永远白得刺眼（日夜交叉）；

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>设置</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="wx.css">
@@ -345,10 +345,10 @@
 <script src="me-store.js"></script>
 <script src="wallet.js"></script>
 <script src="mall-store.js?v=14"></script>
-<script src="react-core.js?v=1"></script>
+<script src="react-core.js?v=2"></script>
 <script src="mall-ui.js?v=14"></script>
-<script src="features.js?v=13"></script>
-<script src="update-check.js?v=1"></script>
+<script src="features.js?v=16"></script>
+<script src="update-check.js?v=3"></script>
 <script src="ringtone.js?v=20"></script>
 <script>
 (function(){
@@ -803,11 +803,11 @@
       + '</div>'
       + '<div style="display:flex;gap:8px;padding:10px 16px 0">'
       +   '<button class="btn" id="upCheck" style="flex:1">检查更新</button>'
-      +   '<button class="btn ghost" id="upDl" style="flex:1">下载安装包</button>'
+      +   '<button class="btn ghost" id="upDl" style="flex:1">下载并安装</button>'
       + '</div>'
       + '<div id="upBox" style="padding:10px 16px 0;font-size:12px;color:var(--c-text-2);line-height:1.75"></div>'
       + '<div style="padding:12px 16px 0;font-size:11.5px;color:var(--c-text-2);line-height:1.8">'
-      +   (U && U.isNative && U.isNative() ? '你正在用 App 打开这一页，站点资源已随安装包发布，离线也能用。' : '安装包是一个 zip，里面放着 apk。把它存到手机后，用「文件管理 / 下载」打开 zip，点里面的 apk 就能装。')
+      +   (U && U.isNative && U.isNative() ? '你正在用 App 打开这一页，站点资源已随安装包发布，离线也能用。' : '点「下载并安装」会直接下载 apk 安装包；下载完成后在「下载」里点它就能装（同签名覆盖安装，记录都保留）。')
       +   '<br>不连接真实账号、支付或票务系统；所有资料、余额和订单都保存在当前浏览器。'
       + '</div>';
     info('关于本站', '梦境字卡 · 本地静态版', html);
@@ -830,7 +830,7 @@
         ol.textContent = r.latest;
         lines.push('有新版本 <b>' + esc2(r.latest) + '</b>' + (r.date ? '（' + esc2(r.date) + '）' : '') + '，当前是 ' + esc2(r.cur) + '。');
         if (r.size) lines.push('包大小：' + esc2(r.size) + '；最低安卓 ' + esc2(r.minAndroid) + '。');
-        lines.push('点「下载安装包」保存 zip，打开 zip 点里面的 apk 安装。覆盖安装前如果签名不同，需要先卸载旧版。');
+        lines.push('点「下载并安装」，App 会直接下载新版安装包并拉起系统安装器；同签名覆盖安装，聊天记录、字卡、余额都保留。');
       } else {
         st.textContent = '已是最新';
         ol.textContent = r.latest;
@@ -848,9 +848,11 @@
     });
     if (db) db.addEventListener('click', function(){
       var how = window.WCCUpdate ? WCCUpdate.download() : 'fail';
-      if (how === 'fail') { toast('下载失败，请手动到 download 文件夹取安装包'); return; }
-      if (how === 'native-latest') { toast('当前已是最新安装包，无需重复下载'); return; }
-      toast(how === 'native' ? '正在下载安装包…' : '已开始下载 zip，打开后点里面的 apk 安装');
+      if (how === 'fail') { toast('下载失败，请到 GitHub Release 页面手动下载安装包'); return; }
+      /* v66（用户：显示开始下载但没下）：文案里的版本号以前取的是「本机版本」，
+         所以会出现「已开始下载 v63.0」却在下 65 的包。这里改成页面上显示的「最新版本」。 */
+      if (how === 'native') { toast('已开始下载 v' + ((ol && ol.textContent && ol.textContent !== '—') ? ol.textContent : (window.WCCUpdate ? WCCUpdate.APP.version : '')) + '，完成后会拉起安装器；一分钟没弹出安装器就是线路不通，会弹窗让你用浏览器打开'); return; }
+      toast('已开始下载安装包，完成后点它安装');
     });
   }
   function esc2(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
@@ -867,15 +869,15 @@
   if(window.WCCRingtone) $('#ringVal').textContent = WCCRingtone.label();
 })();
 </script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <script src="beautify.js?v=13"></script>
 <script src="mood-store.js?v=15"></script>
 <script src="chat-prefs.js?v=15"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=91"></script>
 <script src="trans-store.js?v=1"></script>
 <script src="receipt.js?v=14"></script>
 <script src="selfcheck.js?v=15"></script>
@@ -895,9 +897,9 @@
   });
   try{
     if(window.WCCProb && document.getElementById('probSum')){
-      var a = WCCProb.all(), k = (WCCProb.ROWS.filter(function(r){ return r[0] === 'proactive'; })[0] || [])[0];
+      var a = WCCProb.all(), k = (WCCProb.ROWS.filter(function(r){ return r[0] === 'idle'; })[0] || [])[0];
       var v = k ? a[k] : null;
-      document.getElementById('probSum').textContent = (v == null ? '32 项可调' : ('主动 ' + v + '%'));
+      document.getElementById('probSum').textContent = (v == null ? (WCCProb.ROWS.filter(function(r){return r[0]!=='grp';}).length + ' 项可调') : ('主动闲聊 ' + v + '%'));
     }
   }catch(e){}
   try{
@@ -970,9 +972,20 @@
     if(nEl){
       var st = {};
       try{ st = JSON.parse(localStorage.getItem('wcc_settings_v1') || '{}') || {}; }catch(e2){}
+      /* 【v90 修】原来按 truthy 计数：四个键都没写过（= 全部按默认开启）时，
+         显示成「全关」，和实际行为完全相反，用户就会以为通知被关了。
+         现在按与 native-bridge.js notifyOn() 一致的语义取值（undefined 视为开）。 */
       var nOn = 0, nKeys = ['notify','sound','overlay','keepalive'];
-      nKeys.forEach(function(k){ if(st[k]) nOn++; });
-      nEl.textContent = (nOn ? (nOn + '/4 已开') : '全关');
+      nKeys.forEach(function(k){ if(st[k] === undefined ? true : st[k] !== false) nOn++; });
+      var nTxt = nOn + '/4 已开';
+      try{
+        var N = window.WCCNative;
+        if(N && N.native && N.notify && N.notify.state){
+          var ps = N.notify.state();
+          nTxt = (ps === 'granted' ? '已允许' : (ps === 'denied' ? '系统已关闭' : '未授权')) + ' · ' + nTxt;
+        }
+      }catch(eN){}
+      nEl.textContent = nTxt;
     }
   }catch(e){}
   try{

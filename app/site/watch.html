@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>一起看</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307C160'/%3E%3Cpath d='M9 21V11h3l4 6 4-6h3v10h-2.6v-5.6L16 21l-4.4-5.6V21z' fill='%23fff'/%3E%3C/svg%3E">
-<script src="storage-guard.js?v=1"></script>
+<script src="storage-guard.js?v=91"></script>
 <script src="beauty-mall.js?v=1"></script>
-<script src="native-bridge.js?v=1"></script>
+<script src="native-bridge.js?v=90"></script>
   <script src="theme.js?v=1"></script>
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -583,6 +583,9 @@ body.fsxlock{overflow:hidden}
   /* 第41轮：全屏状态下直接离开本页（返回/切页），方向必须还原成竖屏，
      否则会把整个 App 留在横屏。 */
   window.addEventListener('pagehide', function(){ fsOrient(false); });
+  /* v58：离开本页一定要把方向还原成竖屏，否则整个 App 会留在横屏 */
+  window.addEventListener('beforeunload', function(){ fsOrient(false); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) fsOrient(false); });
   document.addEventListener('webkitfullscreenchange', syncFsBtn);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && screen.classList.contains('fsx')) cssFs(false); });
   var fb = $('fullBtn');
@@ -644,7 +647,9 @@ body.fsxlock{overflow:hidden}
     if(isDirect(u)){
       if(playDirect(u)) setSrcMode('直链 · 就地播放：' + u.split('?')[0].split('/').pop().slice(0, 48));
       closeWeb();
-      enterTheater();
+      /* v58（用户：点开一起看整机就横过来，退出去别的页面还是横的）：
+         这里原来会自动进影院＝自动全屏＋自动切横屏。现在只装片不自动全屏，
+         要不要横屏由用户自己点右上角「全屏」决定。 */
       return;
     }
     stopHls();
@@ -660,7 +665,7 @@ body.fsxlock{overflow:hidden}
     setSrcMode('网页 · 嵌入播放：' + hostOf(u));
     $('srcTip').textContent = '正在载入 ' + hostOf(u) + ' …如果一直黑屏，说明这个站不允许被嵌套，换直链，或用「新窗口打开」。';
     closeWeb();
-    enterTheater();
+    /* v58：同上，嵌入播放也不再自动全屏/自动横屏 */
     setTimeout(function(){
       if(!web.dataset.loaded){
         $('srcTip').textContent = '大概被拦住了：' + hostOf(u) + ' 不让嵌在别的页面里。点「新窗口打开（会被带出应用）」，或者直接把它的视频直链贴进来。';
@@ -895,16 +900,31 @@ body.fsxlock{overflow:hidden}
   }catch(e){}
 })();
 </script>
-<script src="global-player.js?v=16"></script>
+<script src="global-player.js?v=17"></script>
 <script src="beautify.js?v=13"></script>
-<script src="prob-defaults.js?v=1"></script>
+<script src="prob-defaults.js?v=2"></script>
 <script src="msg-core.js?v=1"></script>
 <script src="region-data.js?v=1"></script>
 <script src="event-popup.js?v=1"></script>
-<script src="time-sense.js?v=1"></script><script src="interact.js?v=20"></script>
+<script src="time-sense.js?v=1"></script><script src="interact.js?v=91"></script>
 <script src="chrome.js?v=16"></script>
 <script src="global-call.js?v=16"></script>
 <script src="nav.js?v=1"></script>
+<script>
+/* v65（用户：点开一起看就变横屏，连其他页面也变横屏）：
+   原因——全屏时给原生 Activity 下了 landscape，但直接返回/切到别的页面时没人把它改回来，
+   Activity 就一直锁在横屏。这里在离开本页时把方向还原成竖屏，只补这一处，不动原本的全屏逻辑。 */
+(function(){
+  function back(){
+    try{ if(window.WCCApp && typeof WCCApp.orient === 'function') WCCApp.orient('portrait'); }catch(e){}
+  }
+  window.addEventListener('pagehide', back);
+  window.addEventListener('beforeunload', back);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden') back();
+  });
+})();
+</script>
 </body>
 </html>
 

@@ -13,14 +13,16 @@
     name: '梦境字卡',
     pkg: 'com.dream.cards',
     /* 与 version.json 保持一致；version.json 读不到时用这个兜底 */
-    version: '52.0',
-    build: 52,
-    /* 站内可下载的安装包（相对路径）。线上更新走 GitHub Release 的固定资产名，
-       每次发版只要把新 APK 传成 mengjing.apk，这个链接永远指向最新版。 */
+    version: '90.2',
+    build: 93,
+    /* 站点内可下载的安装包（相对路径）。线上更新走 GitHub Release 的固定资产名，
+       每次发版只要把新 APK 传成 mengjing.apk，这个链接永远指向最新版。
+       v63：GitHub 的资源域名在部分网络下连不上（下载失败的真因），
+       所以改成「多线路」，原生下载会一条条试。 */
     apkZip: 'https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk',
     apkRaw: 'https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk',
     /* 安装包只以压缩包形式交付（用户明确要求：APK 必须放进 zip） */
-    notes: '修复互动回应不触发；字卡导入全格式；站内下载源补齐。'
+    notes: 'v90.2：与 v90.1 功能一致（字卡内核 subs()/characters() 补齐、自检误报与子类识别已修、v90 的子类归属/滑动卡死/一起听断音/系统通知保持），仅升级 versionCode 到 93，确保已装 89.4 的设备能正常收到并覆盖安装。'
   };
 
   var KEY_LAST = 'wcc_update_last_v1';
@@ -57,33 +59,55 @@
       /* 第51轮（用户诉求「能不能上传到我的库，让我直接线上更新」）：
          先问 GitHub 上的版本清单，问不到再退回包内自带的 version.json，
          这样没有网络/仓库不通时行为跟以前完全一致。 */
+      /* v58（用户：「明明发了新版，检查更新还显示 56」）：
+         实测 jsDelivr 的 @main 别名会长期驻留一个旧副本（purge 也刷不掉），
+         而「不带分支」的写法会走默认分支、能立刻拿到最新内容。
+         所以首选改成不带 @main 的地址，并带一个时间戳参数破掉本地缓存。 */
+      var _ts = '?v=' + Date.now();
+      /* v63（用户：能检查到新版，点了下载/安装就是不成功）：
+         1) 多个清单源同时问，取其中「版本号最高」的那份。jsDelivr 各边缘缓存新旧不一
+            （实测 release 路径会长期回 59.0），单源串行必然拿到过期版本；
+         2) 全部问不到才判定离线，行为与以前一致。 */
       var REMOTE_LIST = [
-        'https://cdn.jsdelivr.net/gh/chuye-maker/mengjing@main/release/version.json',
-        'https://gcore.jsdelivr.net/gh/chuye-maker/mengjing@main/release/version.json',
-        'https://raw.githubusercontent.com/chuye-maker/mengjing/main/release/version.json'
+        'https://raw.githubusercontent.com/chuye-maker/mengjing/main/release/version.json' + _ts,
+        'https://cdn.jsdelivr.net/gh/chuye-maker/mengjing/release/version.json' + _ts,
+        'https://gcore.jsdelivr.net/gh/chuye-maker/mengjing/release/version.json' + _ts,
+        'https://fastly.jsdelivr.net/gh/chuye-maker/mengjing/release/version.json' + _ts,
+        'https://gh-proxy.com/https://raw.githubusercontent.com/chuye-maker/mengjing/main/release/version.json' + _ts,
+        'https://ghfast.top/https://raw.githubusercontent.com/chuye-maker/mengjing/main/release/version.json' + _ts
       ];
       var local = 'version.json?ts=' + Date.now();
-      var done = false;
-      function fin(v) { if (!done) { done = true; resolve(v); } }
-      function tryOne(url, next) {
-        try {
-          if (typeof fetch !== 'function') { next(); return; }
-          fetch(url, { cache: 'no-store' })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (j) {
-              if (j && j.version) fin(j);
-              else next();
-            })
-            .catch(function () { next(); });
-        } catch (e) { next(); }
+      var best = null, left = REMOTE_LIST.length, done = false, timer = null;
+
+      function fin(v) {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        resolve(v || null);
       }
-      var timer = setTimeout(function () { fin(null); }, 6500);
-      var realFin = fin;
-      fin = function (v) { clearTimeout(timer); realFin(v); };
-      (function chain(i) {
-        if (i >= REMOTE_LIST.length) { tryOne(local, function () { fin(null); }); return; }
-        tryOne(REMOTE_LIST[i], function () { chain(i + 1); });
-      })(0);
+      function take(j) {
+        if (!j || !j.version) return;
+        if (!best || cmp(String(j.version), String(best.version)) > 0) best = j;
+      }
+      function ask(url) {
+        if (typeof fetch !== 'function') return Promise.resolve(null);
+        try {
+          return fetch(url, { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+        } catch (e) { return Promise.resolve(null); }
+      }
+      timer = setTimeout(function () { fin(best); }, 6000);
+      REMOTE_LIST.forEach(function (u) {
+        ask(u).then(function (j) {
+          take(j);
+          left--;
+          if (left <= 0) {
+            if (best) fin(best);
+            else ask(local).then(function (j2) { fin(j2 && j2.version ? j2 : null); });
+          }
+        });
+      });
     });
   }
 
@@ -129,7 +153,8 @@
       if (!d) {
         d = document.createElement('div');
         d.id = 'wccUpdateToast';
-        d.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:9999;' +
+        d.style.cssText = 'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));' +
+          'transform:translateX(-50%);z-index:9999;pointer-events:none;' +
           'max-width:78vw;padding:10px 14px;border-radius:12px;font-size:12.5px;line-height:1.65;' +
           'background:rgba(20,22,26,.92);color:#eee;box-shadow:0 8px 26px rgba(0,0,0,.35);' +
           'transition:opacity .25s;opacity:0';
@@ -158,42 +183,59 @@
     });
   }
 
+  /* v63：安装包的多条线路。GitHub 的 release 资源域名（release-assets.githubusercontent.com）
+     在国内网络下经常连不上，表现就是「检查得到新版，点下载直接失败」。
+     这里给四条线路，原生下载按顺序试，哪条能下完整就用哪条。 */
+  var MIRRORS = [
+    /* v66：实测能连的排前面；每条线路原生都会读 Content-Length 核对长度，
+       截断的包直接丢掉换下一条，不会再出现「下一半就装错版本」。 */
+    'https://ghfast.top/https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk',
+    'https://gh-proxy.com/https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk',
+    'https://github.com/chuye-maker/mengjing/releases/latest/download/mengjing.apk'
+  ];
+
   function download() {
     var native = safe(function () { return g.WCC_UPDATE; }, null);
     if (native && typeof native.download === 'function') {
       try {
-        /* App 内置站点：站点已随包发布，无需再下载自身安装包 */
-        if (isNative()) {
-          toast('当前就是最新版本（v' + APP.version + '），无需重复下载');
-          return 'native-latest';
-        }
-        native.download(APP.apkRaw);
+        /* 第53轮（用户：能检查到新版本，但点了无法下载）：
+           上一版在这里写了一句「App 内置站点，无需下载自身安装包」就直接 return，
+           等于把 App 内的下载按钮彻底堵死——检查得到新版本却永远下不来。
+           v63：把四条线路拼成 "url1|url2|url3|url4" 交给原生，原生逐条重试并校验文件完整性。 */
+        native.download(MIRRORS.join('|'));
+        /* v70（用户：只显示「开始下载安装包」，实际没开始下载、也没有安装入口）：
+           原生下载器是「先试第一条线路，失败再换下一条」，中途不会回话，
+           所以这句提示必须说实话——成功会自动弹安装器，超时就点浏览器兜底。 */
+        toast('开始下载安装包（约 40MB）。下载完会自动弹出安装界面；' +
+              '线路不通会自动用浏览器帮你打开下载地址，不用再找入口。');
         return 'native';
       } catch (e) {}
     }
-    /* web 路径：先探测再下载，避免「点了没反应」 */
-    probe(APP.apkZip).then(function (ok) {
-      if (!ok && APP.apkRaw !== APP.apkZip) return probe(APP.apkRaw);
-      return ok;
-    }).then(function (ok) {
-      if (!ok) {
-        toast('站点内没有打包好的安装包文件。请直接用收到的压缩包（内含 APK 与源码）安装，' +
-              '或在电脑上解压后把 APK 传到手机。');
+    /* web 路径：按顺序探测，第一条通的才触发下载，避免「点了没反应」 */
+    (function next(i, tried) {
+      if (i >= MIRRORS.length) {
+        toast('下载线路都连不上。请换一个网络（比如切到手机流量/WiFi）后重试，' +
+              '或直接用收到的压缩包（内含 APK 与源码）安装。');
         return;
       }
-      safe(function () {
-        var a = document.createElement('a');
-        /* 安卓/微信内：给 zip；桌面：给 zip 也一样能解压出 apk */
-        a.href = APP.apkZip;
-        a.setAttribute('download', 'mengjing-apk.zip');
-        a.rel = 'noopener';
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () { try { a.remove(); } catch (e) {} }, 800);
-        toast('已开始下载安装包压缩包');
+      probe(MIRRORS[i]).then(function (ok) {
+        if (!ok) { next(i + 1, tried); return; }
+        safe(function () {
+          var a = document.createElement('a');
+          /* 第57轮（用户：显示 56，下载装上的还是 53）：
+             以前这里给的是「同名 mengjing.apk」，手机下载目录里已经有旧的那个文件，
+             点开装上的就是旧的。现在直接用带版本号的文件名，绝不会撞车。 */
+          a.href = MIRRORS[i];
+          a.setAttribute('download', 'mengjing-v' + String(APP.version || '').replace(/[^\d.]/g, '') + '.apk');
+          a.rel = 'noopener';
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { try { a.remove(); } catch (e) {} }, 800);
+          toast('已开始下载安装包（第 ' + (i + 1) + ' 条线路）');
+        });
       });
-    });
+    })(0, 0);
     return 'web';
   }
 
